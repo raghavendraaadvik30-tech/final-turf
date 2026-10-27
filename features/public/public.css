@@ -1,0 +1,2408 @@
+/* Public homepage styles */
+
+
+
+.home-page {
+
+    --public-bg: #061a14;
+
+    --public-surface: #0a2119;
+
+    --public-border: #1d392c;
+
+    --public-text: #f7faf5;
+
+    --public-muted: #c0cbc4;
+
+    --public-accent: #c6ff4d;
+
+
+
+    min-height: 100vh;
+
+    color: var(--public-text);
+
+    background: var(--public-bg);
+
+}
+
+
+
+.public-container,
+
+.home-header__inner {
+
+    width: min(1200px, calc(100% - 40px));
+
+    margin-inline: auto;
+
+}
+
+
+
+.home-header {
+
+    position: relative;
+
+    z-index: 5;
+
+    border-bottom: 1px solid var(--public-border);
+
+    background: var(--public-bg);
+
+}
+
+
+
+.home-header__inner {
+
+    min-height: 64px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 24px;
+
+}
+
+
+
+.home-header__brand,
+
+.home-footer__brand {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    color: var(--public-text);
+
+    text-decoration: none;
+
+    font-weight: 900;
+
+}
+
+
+
+.home-header__logo {
+
+    color: var(--public-accent);
+
+    font-size: 26px;
+
+}
+
+
+
+.home-header__brand-text {
+
+    display: grid;
+
+    font-size: 14px;
+
+    line-height: 1.1;
+
+}
+
+
+
+.home-header__brand-text small {
+
+    margin-top: 4px;
+
+    color: var(--public-accent);
+
+    font-size: 8px;
+
+    letter-spacing: 1px;
+
+}
+
+
+
+.home-header__nav,
+
+.home-header__actions {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 22px;
+
+}
+
+
+
+.home-header__nav a,
+
+.home-footer nav a {
+
+    color: var(--public-muted);
+
+    text-decoration: none;
+
+    font-size: 13px;
+
+}
+
+
+
+.home-header__nav a:hover,
+
+.home-header__nav .is-active {
+
+    color: var(--public-accent);
+
+}
+
+
+
+.home-header__actions a {
+
+    padding: 10px 15px;
+
+    border: 1px solid var(--public-border);
+
+    border-radius: 7px;
+
+    color: var(--public-text);
+
+    text-decoration: none;
+
+    font-size: 12px;
+
+}
+
+
+
+.home-header__actions .home-header__start {
+
+    background: var(--public-accent);
+
+    color: #10200a;
+
+    font-weight: 800;
+
+}
+
+
+
+.home-hero {
+
+    min-height: 395px;
+
+    display: grid;
+
+    place-items: center;
+
+    padding: 64px 20px 80px;
+
+    border-bottom: 1px solid var(--public-border);
+
+    text-align: center;
+
+}
+
+
+
+.home-hero__content {
+
+    width: min(850px, 100%);
+
+}
+
+
+
+.home-hero__title {
+
+    margin: 0 0 14px;
+
+    font-size: clamp(2rem, 5.2vw, 3.8rem);
+
+    line-height: 1.08;
+
+    font-weight: 900;
+
+    letter-spacing: -1.5px;
+
+}
+
+
+
+.home-hero__title span {
+
+    color: var(--public-accent);
+
+}
+
+
+
+.home-hero__description {
+
+    max-width: 620px;
+
+    margin: 10px auto;
+
+    color: var(--public-muted);
+
+    font-size: 14px;
+
+    line-height: 1.7;
+
+}
+
+
+
+.home-hero__tagline {
+
+    margin-top: 22px;
+
+    font-size: 13px;
+
+    font-weight: 800;
+
+}
+
+
+
+.public-section,
+
+.featured-section,
+
+.steps-section {
+
+    padding-block: 76px;
+
+}
+
+
+
+.steps-section,
+
+.featured-section {
+
+    border-block: 1px solid var(--public-border);
+
+    background: #081b14;
+
+}
+
+
+
+.public-section__heading {
+
+    max-width: 680px;
+
+    margin: 0 auto 36px;
+
+    text-align: center;
+
+}
+
+
+
+.public-section__tag {
+
+    color: var(--public-accent);
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    letter-spacing: 1.4px;
+
+    text-transform: uppercase;
+
+}
+
+
+
+.public-section__heading h2 {
+
+    margin: 12px 0;
+
+    font-size: clamp(1.7rem, 4vw, 2.5rem);
+
+    font-weight: 900;
+
+}
+
+
+
+.public-section__heading p,
+
+.public-placeholder {
+
+    color: var(--public-muted);
+
+    font-size: 14px;
+
+    line-height: 1.8;
+
+}
+
+
+
+.sport-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 24px;
+
+}
+
+
+
+.sport-card {
+
+    min-height: 300px;
+
+    display: flex;
+
+    align-items: end;
+
+    overflow: hidden;
+
+    padding: 28px;
+
+    border: 1px solid var(--public-border);
+
+    border-radius: 14px;
+
+    background-position: center;
+
+    background-size: cover;
+
+    text-decoration: none;
+
+    transition: transform 180ms ease, border-color 180ms ease;
+
+}
+
+
+
+.sport-card--cricket {
+
+    background-image:
+
+        linear-gradient(0deg, #061a14 0%, transparent 90%),
+
+        url("https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1000&q=80");
+
+}
+
+
+
+.sport-card--football {
+
+    background-image:
+
+        linear-gradient(0deg, #061a14 0%, transparent 90%),
+
+        url("https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=80");
+
+}
+
+
+
+.sport-card:hover {
+
+    transform: translateY(-4px);
+
+    border-color: var(--public-accent);
+
+}
+
+
+
+.sport-card__content h3 {
+
+    margin: 0 0 8px;
+
+    color: white;
+
+    font-size: 26px;
+
+}
+
+
+
+.sport-card__content span {
+
+    color: var(--public-accent);
+
+    font-size: 13px;
+
+}
+
+
+
+.venue-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 24px;
+
+}
+
+
+
+.venue-card {
+
+    overflow: hidden;
+
+    border: 1px solid var(--public-border);
+
+    border-radius: 12px;
+
+    background: var(--public-surface);
+
+}
+
+
+
+.venue-card__image-wrap {
+
+    height: 190px;
+
+    overflow: hidden;
+
+}
+
+
+
+.venue-card__image {
+
+    width: 100%;
+
+    height: 100%;
+
+    object-fit: cover;
+
+}
+
+
+
+.venue-card__body {
+
+    padding: 20px;
+
+}
+
+
+
+.venue-card__body h3 {
+
+    margin: 0 0 10px;
+
+    font-size: 18px;
+
+}
+
+
+
+.venue-card__location,
+
+.venue-card__sports {
+
+    color: var(--public-muted);
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+}
+
+
+
+.venue-card__footer {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    gap: 12px;
+
+    margin-block: 20px;
+
+}
+
+
+
+.venue-card__price,
+
+.venue-card__rating {
+
+    color: var(--public-accent);
+
+    font-weight: 800;
+
+}
+
+
+
+.venue-card__link {
+
+    display: inline-block;
+
+    color: var(--public-text);
+
+    text-decoration: none;
+
+    font-size: 13px;
+
+}
+
+
+
+.steps-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    gap: 24px;
+
+}
+
+
+
+.step-card__number {
+
+    color: var(--public-accent);
+
+    font-size: 38px;
+
+    font-weight: 900;
+
+}
+
+
+
+.step-card h3 {
+
+    font-size: 17px;
+
+}
+
+
+
+.step-card p {
+
+    color: var(--public-muted);
+
+    font-size: 13px;
+
+    line-height: 1.8;
+
+}
+
+
+
+.featured-section__empty {
+
+    text-align: center;
+
+    color: var(--public-muted);
+
+}
+
+
+
+.public-placeholder {
+
+    text-align: center;
+
+}
+
+
+
+.home-footer {
+
+    padding-block: 32px;
+
+    border-top: 1px solid var(--public-border);
+
+}
+
+
+
+.home-footer__inner {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 20px;
+
+}
+
+
+
+.home-footer p {
+
+    color: var(--public-muted);
+
+    font-size: 12px;
+
+}
+
+
+
+.home-footer nav {
+
+    display: flex;
+
+    gap: 18px;
+
+}
+
+
+
+@media (max-width: 850px) {
+
+    .home-header__inner {
+
+        flex-wrap: wrap;
+
+        padding-block: 14px;
+
+    }
+
+
+
+    .home-header__nav {
+
+        order: 3;
+
+        width: 100%;
+
+        justify-content: center;
+
+    }
+
+
+
+    .venue-grid {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    }
+
+
+
+    .steps-grid {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    }
+
+}
+
+
+
+@media (max-width: 560px) {
+
+
+
+    .public-container,
+
+    .home-header__inner {
+
+        width: calc(100% - 28px);
+
+    }
+
+
+
+    .home-header__nav {
+
+        gap: 14px;
+
+    }
+
+
+
+    .home-header__nav a {
+
+        font-size: 12px;
+
+    }
+
+
+
+    .home-header__actions {
+
+        gap: 8px;
+
+    }
+
+
+
+    .home-header__actions a {
+
+        padding: 8px 10px;
+
+    }
+
+
+
+    .home-hero {
+
+        min-height: 360px;
+
+        padding-block: 50px;
+
+    }
+
+
+
+    .home-hero__title {
+
+        letter-spacing: -0.8px;
+
+    }
+
+
+
+    .sport-grid,
+
+    .venue-grid,
+
+    .steps-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+
+
+    .sport-card {
+
+        min-height: 240px;
+
+    }
+
+
+
+    .public-section,
+
+    .featured-section,
+
+    .steps-section {
+
+        padding-block: 52px;
+
+    }
+
+
+
+    .home-footer__inner {
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+    }
+
+}
+
+
+
+/* Reviews page */
+
+
+
+.reviews-page {
+
+    min-height: 75vh;
+
+    padding: 64px 6%;
+
+    background: #071b16;
+
+    color: #fff;
+
+}
+
+
+
+.reviews-heading {
+
+    max-width: 760px;
+
+    margin: 0 auto 36px;
+
+    text-align: center;
+
+}
+
+
+
+.reviews-heading>span {
+
+    color: #c6ff4d;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    letter-spacing: 2px;
+
+}
+
+
+
+.reviews-heading h1 {
+
+    margin: 14px 0;
+
+    font-size: clamp(30px, 5vw, 46px);
+
+}
+
+
+
+.reviews-heading p,
+
+.reviews-message {
+
+    color: #bdc9c4;
+
+    line-height: 1.7;
+
+}
+
+
+
+.reviews-summary {
+
+    display: flex;
+
+    justify-content: center;
+
+    gap: 60px;
+
+    margin: 32px auto 40px;
+
+    text-align: center;
+
+}
+
+
+
+.reviews-summary div {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+}
+
+
+
+.reviews-summary strong {
+
+    color: #c6ff4d;
+
+    font-size: 30px;
+
+}
+
+
+
+.reviews-summary span {
+
+    color: #bdc9c4;
+
+    font-size: 14px;
+
+}
+
+
+
+.reviews-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 22px;
+
+    max-width: 1100px;
+
+    margin: 0 auto;
+
+}
+
+
+
+.review-card {
+
+    padding: 24px;
+
+    border: 1px solid rgb(198 255 77 / 18%);
+
+    border-radius: 14px;
+
+    background: #050907;
+
+}
+
+
+
+.review-card__top {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+}
+
+
+
+.review-avatar {
+
+    display: grid;
+
+    place-items: center;
+
+    width: 42px;
+
+    height: 42px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    background: #c6ff4d;
+
+    color: #050907;
+
+    font-weight: 800;
+
+}
+
+
+
+.review-card h2 {
+
+    margin: 0 0 4px;
+
+    font-size: 16px;
+
+}
+
+
+
+.review-card time {
+
+    color: #9ca9a3;
+
+    font-size: 12px;
+
+}
+
+
+
+.review-stars {
+
+    margin: 18px 0 10px;
+
+    color: #c6ff4d;
+
+    letter-spacing: 3px;
+
+}
+
+
+
+.review-stars span {
+
+    color: #49534d;
+
+}
+
+
+
+.review-card>p {
+
+    color: #d4ddd8;
+
+    line-height: 1.7;
+
+}
+
+
+
+.review-demo-label {
+
+    display: inline-block;
+
+    margin-top: 10px;
+
+    color: #c6ff4d;
+
+    font-size: 10px;
+
+    font-weight: 800;
+
+    letter-spacing: 0.5px;
+
+}
+
+
+
+.reviews-message {
+
+    max-width: 640px;
+
+    margin: 40px auto;
+
+    text-align: center;
+
+}
+
+
+
+@media (max-width: 640px) {
+
+    .reviews-page {
+
+        padding: 40px 5%;
+
+    }
+
+
+
+    .reviews-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+
+
+    .reviews-summary {
+
+        gap: 24px;
+
+    }
+
+}
+
+
+
+/* Contact page */
+
+
+
+.contact-page {
+
+    min-height: 75vh;
+
+    padding: 64px 0 80px;
+
+    background: #071b16;
+
+    color: #fff;
+
+}
+
+
+
+.contact-page__container {
+
+    width: min(1120px, calc(100% - 40px));
+
+    margin-inline: auto;
+
+}
+
+
+
+.contact-page__header {
+
+    max-width: 720px;
+
+    margin: 0 auto 48px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    gap: 12px;
+
+    text-align: center;
+
+}
+
+
+
+.contact-page__eyebrow {
+
+    color: #c6ff4d;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    letter-spacing: 1.5px;
+
+    text-transform: uppercase;
+
+}
+
+
+
+.contact-page__header h1 {
+
+    margin: 0;
+
+    font-size: clamp(30px, 4vw, 42px);
+
+    font-weight: 900;
+
+    text-transform: uppercase;
+
+}
+
+
+
+.contact-page__header p,
+
+.contact-page__description {
+
+    color: #bdc9c4;
+
+    font-size: 14px;
+
+    line-height: 1.8;
+
+}
+
+
+
+.contact-page__header p {
+
+    margin: 0;
+
+}
+
+
+
+.contact-page__grid {
+
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+
+    gap: 28px;
+
+    align-items: start;
+
+}
+
+
+
+.contact-page__info-card,
+
+.contact-page__form-card {
+
+    padding: 28px;
+
+    border: 1px solid #1d392c;
+
+    border-radius: 14px;
+
+    background: #0a2119;
+
+}
+
+
+
+.contact-page__info-card {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 24px;
+
+}
+
+
+
+.contact-page__info-card h2,
+
+.contact-page__form-card h2 {
+
+    margin: 0;
+
+    font-size: 21px;
+
+    font-weight: 800;
+
+}
+
+
+
+.contact-page__description {
+
+    margin: 0;
+
+}
+
+
+
+.contact-page__item {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 14px;
+
+    min-width: 0;
+
+}
+
+
+
+.contact-page__item-icon {
+
+    width: 44px;
+
+    height: 44px;
+
+    flex-shrink: 0;
+
+    display: grid;
+
+    place-items: center;
+
+    border: 1px solid #294634;
+
+    border-radius: 10px;
+
+    background: rgb(198 255 77 / 8%);
+
+    color: #c6ff4d;
+
+}
+
+
+
+.contact-page__item-content {
+
+    min-width: 0;
+
+}
+
+
+
+.contact-page__item-content>span {
+
+    color: #9ca9a3;
+
+    font-size: 11px;
+
+    text-transform: uppercase;
+
+}
+
+
+
+.contact-page__item-content p {
+
+    margin: 4px 0 0;
+
+    overflow-wrap: anywhere;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+}
+
+
+
+.contact-page__form {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 18px;
+
+}
+
+
+
+.contact-page__field {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 7px;
+
+}
+
+
+
+.contact-page__field label {
+
+    color: #d4ddd8;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    text-transform: uppercase;
+
+}
+
+
+
+.contact-page__field input,
+
+.contact-page__field textarea {
+
+    width: 100%;
+
+    padding: 12px 14px;
+
+    border: 1px solid #294634;
+
+    border-radius: 8px;
+
+    outline: none;
+
+    background: #061a14;
+
+    color: #fff;
+
+    font: inherit;
+
+    font-size: 14px;
+
+}
+
+
+
+.contact-page__field input:focus,
+
+.contact-page__field textarea:focus {
+
+    border-color: #c6ff4d;
+
+    box-shadow: 0 0 0 3px rgb(198 255 77 / 10%);
+
+}
+
+
+
+.contact-page__field textarea {
+
+    resize: vertical;
+
+}
+
+
+
+.contact-page__submit {
+
+    min-height: 46px;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    gap: 10px;
+
+    padding: 12px 18px;
+
+    border: 0;
+
+    border-radius: 8px;
+
+    background: #c6ff4d;
+
+    color: #10200a;
+
+    font: inherit;
+
+    font-size: 14px;
+
+    font-weight: 800;
+
+    cursor: pointer;
+
+}
+
+
+
+.contact-page__submit:hover {
+
+    filter: brightness(0.95);
+
+}
+
+
+
+.contact-page__error {
+
+    margin: 0;
+
+    padding: 12px;
+
+    border: 1px solid #ef4444;
+
+    border-radius: 8px;
+
+    background: rgb(239 68 68 / 10%);
+
+    color: #fca5a5;
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+
+.contact-page__notice {
+
+    color: #bdc9c4;
+
+    font-size: 14px;
+
+    line-height: 1.7;
+
+}
+
+
+
+.contact-page__faq-section {
+
+    margin-top: 72px;
+
+    padding-top: 48px;
+
+    border-top: 1px solid #1d392c;
+
+}
+
+
+
+.contact-page__faq-header {
+
+    margin-bottom: 32px;
+
+    text-align: center;
+
+}
+
+
+
+.contact-page__faq-header h2 {
+
+    margin: 10px 0 0;
+
+    font-size: clamp(22px, 3vw, 30px);
+
+    text-transform: uppercase;
+
+}
+
+
+
+.contact-page__faq-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 20px;
+
+}
+
+
+
+.contact-page__faq-item {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 12px;
+
+    padding: 22px;
+
+    border: 1px solid #1d392c;
+
+    border-radius: 10px;
+
+    background: #0a2119;
+
+}
+
+
+
+.contact-page__faq-q {
+
+    display: flex;
+
+    align-items: flex-start;
+
+    gap: 9px;
+
+    margin: 0;
+
+    font-size: 15px;
+
+    line-height: 1.6;
+
+}
+
+
+
+.contact-page__faq-q svg {
+
+    flex-shrink: 0;
+
+    margin-top: 2px;
+
+    color: #c6ff4d;
+
+}
+
+
+
+.contact-page__faq-a {
+
+    margin: 0;
+
+    color: #bdc9c4;
+
+    font-size: 14px;
+
+    line-height: 1.8;
+
+}
+
+
+
+@media (max-width: 900px) {
+
+
+
+    .contact-page__grid,
+
+    .contact-page__faq-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+}
+
+
+
+@media (max-width: 560px) {
+
+    .contact-page {
+
+        padding: 40px 0 56px;
+
+    }
+
+
+
+    .contact-page__container {
+
+        width: calc(100% - 28px);
+
+    }
+
+
+
+    .contact-page__info-card,
+
+    .contact-page__form-card {
+
+        padding: 20px;
+
+    }
+
+
+
+    .contact-page__faq-section {
+
+        margin-top: 48px;
+
+        padding-top: 32px;
+
+    }
+
+}
+
+
+
+
+
+/* ========================================*
+
+*&#xA0;  GAMESPOT FOOTER*
+
+*======================================== */
+
+
+
+.gamespot-footer {
+
+    width: 100%;
+
+    margin-top: auto;
+
+    padding: 48px 0 24px;
+
+    background: #041b15;
+
+    color: #ffffff;
+
+    font-family: Arial, Helvetica, sans-serif;
+
+    box-sizing: border-box;
+
+}
+
+
+
+.gamespot-footer \*,
+
+.gamespot-footer \*::before,
+
+.gamespot-footer \*::after {
+
+    box-sizing: border-box;
+
+}
+
+
+
+.gamespot-footer__container {
+
+    width: min(100% - 48px, 1200px);
+
+    margin-inline: auto;
+
+}
+
+
+
+.gamespot-footer__grid {
+
+    display: grid;
+
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+
+    align-items: start;
+
+    gap: 72px;
+
+    margin-bottom: 42px;
+
+}
+
+
+
+/* Brand */
+
+
+
+.gamespot-footer__brand {
+
+    display: flex;
+
+    min-width: 0;
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 18px;
+
+}
+
+
+
+.gamespot-footer__logo-link {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    max-width: 100%;
+
+    text-decoration: none;
+
+}
+
+
+
+.gamespot-footer__logo-img {
+
+    display: block;
+
+    width: auto;
+
+    max-width: 220px;
+
+    height: 72px;
+
+    object-fit: contain;
+
+    object-position: left center;
+
+}
+
+
+
+.gamespot-footer__tagline {
+
+    max-width: 520px;
+
+    margin: 0;
+
+    color: rgba(255, 255, 255, 0.72);
+
+    font-size: 14px;
+
+    line-height: 1.8;
+
+}
+
+
+
+.gamespot-footer__link {
+
+    display: inline-block;
+
+    color: #c6ff4d;
+
+    font-size: 14px;
+
+    font-weight: 700;
+
+    text-decoration: none;
+
+    transition: color 0.2s ease;
+
+}
+
+
+
+.gamespot-footer__link:hover {
+
+    color: #ffffff;
+
+    text-decoration: underline;
+
+}
+
+
+
+/* Contact */
+
+
+
+.gamespot-footer__contact-section {
+
+    min-width: 0;
+
+    width: 100%;
+
+}
+
+
+
+.gamespot-footer__col-title {
+
+    margin: 0 0 20px;
+
+    color: #ffffff;
+
+    font-family: inherit;
+
+    font-size: 22px;
+
+    font-weight: 700;
+
+    line-height: 1.4;
+
+}
+
+
+
+.gamespot-footer__contact-box {
+
+    display: flex;
+
+    width: 100%;
+
+    flex-direction: column;
+
+    gap: 22px;
+
+    padding: 26px;
+
+    border: 1px solid rgba(198, 255, 77, 0.22);
+
+    border-radius: 16px;
+
+    background: #050a08;
+
+}
+
+
+
+.gamespot-footer__contact-item {
+
+    display: flex;
+
+    min-width: 0;
+
+    align-items: center;
+
+    gap: 14px;
+
+    color: rgba(255, 255, 255, 0.85);
+
+    font-size: 14px;
+
+    line-height: 1.6;
+
+}
+
+
+
+.gamespot-footer__contact-item svg {
+
+    flex-shrink: 0;
+
+    color: #c6ff4d;
+
+}
+
+
+
+.gamespot-footer__contact-item a {
+
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+
+    color: inherit;
+
+    text-decoration: none;
+
+    transition: color 0.2s ease;
+
+}
+
+
+
+.gamespot-footer__contact-item a:hover {
+
+    color: #c6ff4d;
+
+}
+
+
+
+.gamespot-footer__contact-item span {
+
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+
+/* Copyright */
+
+
+
+.gamespot-footer__bottom {
+
+    padding-top: 22px;
+
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+
+    text-align: center;
+
+}
+
+
+
+.gamespot-footer__bottom p {
+
+    margin: 0;
+
+    color: rgba(255, 255, 255, 0.58);
+
+    font-size: 13px;
+
+    line-height: 1.7;
+
+}
+
+
+
+/* Tablet */
+
+
+
+@media (max-width: 900px) {
+
+    .gamespot-footer__grid {
+
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+        gap: 36px;
+
+    }
+
+
+
+    .gamespot-footer__contact-box {
+
+        padding: 20px;
+
+    }
+
+}
+
+
+
+/* Mobile */
+
+
+
+@media (max-width: 640px) {
+
+    .gamespot-footer {
+
+        padding: 36px 0 20px;
+
+    }
+
+
+
+    .gamespot-footer__container {
+
+        width: calc(100% - 36px);
+
+    }
+
+
+
+    .gamespot-footer__grid {
+
+        grid-template-columns: minmax(0, 1fr);
+
+        gap: 32px;
+
+        margin-bottom: 30px;
+
+    }
+
+
+
+    .gamespot-footer__logo-img {
+
+        height: 60px;
+
+        max-width: 190px;
+
+    }
+
+
+
+    .gamespot-footer__tagline {
+
+        font-size: 13px;
+
+    }
+
+
+
+    .gamespot-footer__col-title {
+
+        font-size: 20px;
+
+    }
+
+
+
+    .gamespot-footer__contact-box {
+
+        gap: 18px;
+
+        padding: 20px 16px;
+
+    }
+
+
+
+    .gamespot-footer__contact-item {
+
+        gap: 12px;
+
+        font-size: 13px;
+
+    }
+
+
+
+    .gamespot-footer__bottom {
+
+        padding-top: 18px;
+
+    }
+
+
+
+    .gamespot-footer__bottom p {
+
+        font-size: 12px;
+
+    }
+
+}
+
+
+
+/*
+
+/* =========================================
+   GameSpot FAQ — Laptop, Tablet & Mobile
+   ========================================= */
+
+.home-faq,
+.home-faq * {
+    box-sizing: border-box;
+}
+
+.home-faq {
+    width: 100%;
+    min-height: 100vh;
+    padding: clamp(44px, 6vw, 80px) 24px;
+    background: #06151d;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.home-faq__container {
+    width: 100%;
+    max-width: 1230px;
+    margin-inline: auto;
+}
+
+.home-faq__header {
+    width: 100%;
+    margin: 0 auto clamp(32px, 4vw, 52px);
+    text-align: center;
+}
+
+.home-faq__eyebrow {
+    display: block;
+    margin-bottom: 18px;
+    color: #c6ff4d;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.home-faq__title {
+    margin: 0 0 18px;
+    color: #fff;
+    font-size: clamp(27px, 3.5vw, 46px);
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.home-faq__description {
+    max-width: 720px;
+    margin: 0 auto;
+    color: #bdcbd2;
+    font-size: clamp(14px, 1.3vw, 16px);
+    line-height: 1.7;
+}
+
+.home-faq__list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.home-faq__item {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #263d47;
+    border-radius: 16px;
+    background: #0b1d26;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.home-faq__item--active {
+    border-color: #648c28;
+    background: #0c2029;
+}
+
+.home-faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-height: 88px;
+    padding: 22px 30px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    list-style: none;
+}
+
+.home-faq__question::-webkit-details-marker {
+    display: none;
+}
+
+.home-faq__question::marker {
+    content: "";
+}
+
+.home-faq__question-text {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.home-faq__icon {
+    flex-shrink: 0;
+    color: #c6ff4d;
+}
+
+.home-faq__chevron {
+    flex-shrink: 0;
+    color: #bdcbd2;
+    transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.home-faq__chevron--open {
+    transform: rotate(180deg);
+    color: #c6ff4d;
+}
+
+.home-faq__answer {
+    padding: 0 30px 26px 78px;
+}
+
+.home-faq__answer[hidden] {
+    display: none !important;
+}
+
+.home-faq__answer p {
+    margin: 0;
+    color: #c4d0d6;
+    font-size: 15px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.home-faq__question:focus-visible {
+    outline: 2px solid #c6ff4d;
+    outline-offset: -4px;
+    border-radius: 12px;
+}
+
+/* Laptop and smaller desktop screens */
+@media (max-width: 1024px) {
+    .home-faq {
+        padding-inline: 28px;
+    }
+
+    .home-faq__question {
+        padding-inline: 24px;
+    }
+
+    .home-faq__answer {
+        padding-left: 70px;
+        padding-right: 24px;
+    }
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+    .home-faq {
+        min-height: auto;
+        padding: 56px 22px;
+    }
+
+    .home-faq__header {
+        margin-bottom: 34px;
+    }
+
+    .home-faq__eyebrow {
+        margin-bottom: 14px;
+        font-size: 12px;
+    }
+
+    .home-faq__title {
+        margin-bottom: 14px;
+        font-size: clamp(27px, 5vw, 36px);
+    }
+
+    .home-faq__question {
+        min-height: 76px;
+        padding: 20px;
+    }
+
+    .home-faq__question-text {
+        gap: 13px;
+        font-size: 15px;
+    }
+
+    .home-faq__answer {
+        padding: 0 20px 23px 53px;
+    }
+
+    .home-faq__answer p {
+        font-size: 14px;
+    }
+}
+
+/* Mobile phones */
+@media (max-width: 480px) {
+    .home-faq {
+        padding: 42px 16px;
+    }
+
+    .home-faq__header {
+        margin-bottom: 28px;
+    }
+
+    .home-faq__eyebrow {
+        font-size: 11px;
+        letter-spacing: 1.7px;
+    }
+
+    .home-faq__title {
+        font-size: clamp(24px, 7vw, 30px);
+        line-height: 1.25;
+    }
+
+    .home-faq__description {
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .home-faq__list {
+        gap: 12px;
+    }
+
+    .home-faq__item {
+        border-radius: 13px;
+    }
+
+    .home-faq__question {
+        min-height: 68px;
+        gap: 10px;
+        padding: 17px 14px;
+    }
+
+    .home-faq__question-text {
+        gap: 10px;
+        font-size: 13px;
+    }
+
+    .home-faq__icon,
+    .home-faq__chevron {
+        width: 18px;
+        height: 18px;
+    }
+
+    .home-faq__answer {
+        padding: 0 14px 19px 42px;
+    }
+
+    .home-faq__answer p {
+        font-size: 13px;
+        line-height: 1.8;
+    }
+}
+
+/* Extra-small phones */
+@media (max-width: 350px) {
+    .home-faq {
+        padding-inline: 11px;
+    }
+
+    .home-faq__question {
+        padding-inline: 10px;
+    }
+
+    .home-faq__question-text {
+        font-size: 12px;
+    }
+
+    .home-faq__answer {
+        padding-left: 38px;
+        padding-right: 12px;
+    }
+}
+
+.home-header__welcome {
+    font-weight: 600;
+    white-space: nowrap;
+}

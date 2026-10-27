@@ -1,0 +1,20 @@
+:root {
+  --gs-bg: #061a14;
+  --gs-surface: #0a2119;
+  --gs-border: #1d392c;
+  --gs-text: #f7faf5;
+  --gs-muted: #c0cbc4;
+  --gs-accent: #c6ff4d;
+  --gs-accent-text: #10200a;
+}
+
+/* Brand-aligned text selection style across the application */
+::selection {
+  background: rgba(198, 255, 77, 0.35);
+  color: #f7faf5;
+}
+
+::-moz-selection {
+  background: rgba(198, 255, 77, 0.35);
+  color: #f7faf5;
+}

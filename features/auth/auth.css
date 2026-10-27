@@ -1,0 +1,442 @@
+/* ==========================================================================
+   GameSpot Clerk Authentication Styling
+   Consistent with the GameSpot Dark-Green & Neon-Lime Theme
+   Compact Viewport-Fitted Layout (No Scrolling at 1366x768 & 1920x1080)
+   ========================================================================== */
+
+.auth-page {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--gs-bg);
+  color: var(--gs-text);
+  overflow-y: auto;
+
+  /* Clerk CSS custom properties mapped to GameSpot theme */
+  --clerk-color-background: var(--gs-surface);
+  --clerk-color-foreground: var(--gs-text);
+  --clerk-color-primary: var(--gs-accent);
+  --clerk-color-muted-foreground: var(--gs-muted);
+  --clerk-color-input: var(--gs-bg);
+  --clerk-color-input-foreground: var(--gs-text);
+  --clerk-color-border: var(--gs-border);
+  --clerk-border-radius: 8px;
+}
+
+/* Prevent unwanted vertical scrollbar on desktop viewports */
+@media (min-height: 560px) {
+  .auth-page {
+    overflow-y: hidden;
+  }
+}
+
+/* Brand header */
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gs-text);
+  text-decoration: none;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  transition: opacity 0.15s ease;
+  flex-shrink: 0;
+}
+
+.auth-brand:hover {
+  opacity: 0.9;
+}
+
+.auth-brand span {
+  color: var(--gs-accent);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.auth-brand div {
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.auth-brand small {
+  display: block;
+  color: var(--gs-accent);
+  font-size: 7.5px;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+/* Brand-aligned text selection in auth page */
+.auth-page ::selection {
+  background: rgba(198, 255, 77, 0.35);
+  color: #f7faf5;
+}
+
+.auth-page ::-moz-selection {
+  background: rgba(198, 255, 77, 0.35);
+  color: #f7faf5;
+}
+
+/* ==========================================================================
+   Clerk Component Direct Class Overrides
+   Compact Spacing & High-Contrast Styling
+   ========================================================================== */
+
+.cl-rootBox {
+  width: 100%;
+  max-width: 410px;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.cl-cardBox {
+  width: 100% !important;
+  box-shadow: none !important;
+}
+
+.cl-card {
+  background-color: var(--gs-surface) !important;
+  border: 1px solid var(--gs-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+  color: var(--gs-text) !important;
+  padding: 20px 24px !important;
+  gap: 8px !important;
+}
+
+/* Titles and Subtitles */
+.cl-header {
+  margin-bottom: 8px !important;
+  padding-bottom: 0 !important;
+  gap: 3px !important;
+}
+
+.cl-headerTitle {
+  color: var(--gs-text) !important;
+  font-weight: 800 !important;
+  font-size: 1.25rem !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+  margin: 0 0 2px 0 !important;
+}
+
+.cl-headerSubtitle {
+  color: var(--gs-muted) !important;
+  font-size: 0.8rem !important;
+  line-height: 1.35 !important;
+  margin: 0 !important;
+}
+
+/* Social Login Buttons (e.g. Continue with Google) */
+.cl-socialButtons {
+  margin-bottom: 4px !important;
+  gap: 6px !important;
+}
+
+.cl-socialButtonsBlockButton {
+  background-color: var(--gs-bg) !important;
+  border: 1px solid var(--gs-border) !important;
+  color: var(--gs-text) !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.cl-socialButtonsBlockButton:hover {
+  background-color: #0d2b21 !important;
+  border-color: var(--gs-accent) !important;
+  color: #ffffff !important;
+}
+
+.cl-socialButtonsBlockButtonText {
+  color: var(--gs-text) !important;
+  font-weight: 600 !important;
+  font-size: 0.84rem !important;
+}
+
+/* Dividers ("or") */
+.cl-dividerRow {
+  margin: 8px 0 !important;
+}
+
+.cl-dividerLine {
+  background-color: var(--gs-border) !important;
+  height: 1px !important;
+}
+
+.cl-dividerText {
+  color: var(--gs-muted) !important;
+  font-size: 0.72rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  background-color: var(--gs-surface) !important;
+  padding: 0 8px !important;
+}
+
+/* Form Fields and Labels */
+.cl-form {
+  gap: 8px !important;
+}
+
+.cl-formFieldRow {
+  margin-bottom: 6px !important;
+  gap: 2px !important;
+}
+
+.cl-formField {
+  gap: 2px !important;
+}
+
+.cl-formFieldLabel {
+  color: var(--gs-muted) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  margin-bottom: 2px !important;
+  line-height: 1.2 !important;
+}
+
+.cl-formFieldInput,
+input.cl-formFieldInput {
+  background-color: var(--gs-bg) !important;
+  border: 1px solid var(--gs-border) !important;
+  color: var(--gs-text) !important;
+  border-radius: 8px !important;
+  font-size: 0.875rem !important;
+  padding: 6px 12px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.cl-formFieldInput:focus,
+input.cl-formFieldInput:focus {
+  border-color: var(--gs-accent) !important;
+  box-shadow: 0 0 0 1px var(--gs-accent) !important;
+  outline: none !important;
+}
+
+.cl-formFieldInput::placeholder,
+input.cl-formFieldInput::placeholder {
+  color: #6b8277 !important;
+  opacity: 1 !important;
+  font-size: 0.84rem !important;
+}
+
+.cl-formFieldInputShowPasswordButton {
+  color: var(--gs-muted) !important;
+}
+
+.cl-formFieldInputShowPasswordButton:hover {
+  color: var(--gs-accent) !important;
+}
+
+/* Primary Action Button ("Continue", "Sign In", "Sign Up") */
+.cl-formButtonPrimary {
+  background-color: var(--gs-accent) !important;
+  color: var(--gs-accent-text) !important;
+  font-weight: 800 !important;
+  font-size: 0.875rem !important;
+  border-radius: 8px !important;
+  border: none !important;
+  letter-spacing: 0.02em !important;
+  padding: 8px 16px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  margin-top: 6px !important;
+  transition: background-color 0.15s ease, transform 0.15s ease !important;
+}
+
+.cl-formButtonPrimary:hover {
+  background-color: #b4f535 !important;
+}
+
+.cl-formButtonPrimary:active {
+  transform: scale(0.99) !important;
+}
+
+/* Footer Section ("Already have an account? Sign in") */
+.cl-footer {
+  border-top: 1px solid var(--gs-border) !important;
+  background-color: transparent !important;
+  padding-top: 8px !important;
+  margin-top: 8px !important;
+  gap: 4px !important;
+}
+
+.cl-footerAction {
+  margin: 0 !important;
+  gap: 4px !important;
+}
+
+.cl-footerActionText {
+  color: var(--gs-muted) !important;
+  font-size: 0.8rem !important;
+  line-height: 1.3 !important;
+}
+
+.cl-footerActionLink {
+  color: var(--gs-accent) !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  text-decoration: none !important;
+}
+
+.cl-footerActionLink:hover {
+  color: #d4ff70 !important;
+  text-decoration: underline !important;
+}
+
+.cl-footerActionLink:focus-visible {
+  outline: 2px solid var(--gs-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Badge / Secured by Clerk */
+.cl-footerPages {
+  margin-top: 2px !important;
+  padding: 0 !important;
+}
+
+.cl-footerPagesLink {
+  color: #83958c !important;
+  font-size: 0.68rem !important;
+}
+
+/* Identity preview and edit buttons */
+.cl-identityPreviewText {
+  color: var(--gs-text) !important;
+}
+
+.cl-identityPreviewEditButton {
+  color: var(--gs-accent) !important;
+}
+
+/* Feedback and Error messages */
+.cl-formFieldErrorText {
+  color: #ff6b6b !important;
+  font-size: 0.78rem !important;
+  margin-top: 2px !important;
+}
+
+.cl-alert {
+  background-color: #1c1408 !important;
+  border: 1px solid #f59e0b !important;
+  color: #fef3c7 !important;
+  border-radius: 8px !important;
+  padding: 8px 12px !important;
+}
+
+.cl-alertText {
+  color: #fef3c7 !important;
+  font-size: 0.8rem !important;
+}
+
+/* ==========================================================================
+   Responsive Heights for 1366x768 & Compact Displays
+   ========================================================================== */
+
+@media (max-height: 750px) {
+  .auth-page {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .auth-brand {
+    gap: 6px;
+  }
+
+  .auth-brand span {
+    font-size: 18px;
+  }
+
+  .auth-brand div {
+    font-size: 12px;
+  }
+
+  .auth-brand small {
+    font-size: 7px;
+  }
+
+  .cl-card {
+    padding: 14px 20px !important;
+    gap: 6px !important;
+  }
+
+  .cl-header {
+    margin-bottom: 4px !important;
+    gap: 2px !important;
+  }
+
+  .cl-headerTitle {
+    font-size: 1.15rem !important;
+  }
+
+  .cl-headerSubtitle {
+    font-size: 0.75rem !important;
+  }
+
+  .cl-socialButtons {
+    margin-bottom: 2px !important;
+  }
+
+  .cl-socialButtonsBlockButton {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+  }
+
+  .cl-dividerRow {
+    margin: 4px 0 !important;
+  }
+
+  .cl-form {
+    gap: 5px !important;
+  }
+
+  .cl-formFieldRow {
+    margin-bottom: 4px !important;
+  }
+
+  .cl-formFieldLabel {
+    font-size: 0.74rem !important;
+    margin-bottom: 1px !important;
+  }
+
+  .cl-formFieldInput,
+  input.cl-formFieldInput {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    font-size: 0.825rem !important;
+  }
+
+  .cl-formButtonPrimary {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 6px 14px !important;
+    font-size: 0.84rem !important;
+    margin-top: 4px !important;
+  }
+
+  .cl-footer {
+    padding-top: 6px !important;
+    margin-top: 6px !important;
+    gap: 2px !important;
+  }
+
+  .cl-footerActionText,
+  .cl-footerActionLink {
+    font-size: 0.75rem !important;
+  }
+}
+
