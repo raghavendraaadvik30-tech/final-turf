@@ -1,4 +1,4 @@
-"use client";
+"use client"; 
 
 import { useUser } from "@clerk/nextjs";
 import User_Card from "./User_Card";
