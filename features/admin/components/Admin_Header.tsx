@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useClerk, useUser } from "@clerk/nextjs";
 import {
     CalendarDays,
     ChevronDown,
@@ -11,7 +12,7 @@ import {
     X,
     UserCircle,
 } from "lucide-react";
-import "./User_Header.css";
+import "../admin.css";
 
 const navigation = [
     { label: "Dashboard", href: "/admin/dashboard" },
@@ -22,18 +23,20 @@ const navigation = [
     { label: "Reports", href: "/admin/reports" },
 ];
 
-export default function User_Header() {
+export default function Admin_Header() {
     const pathname = usePathname();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
+    const { signOut } = useClerk();
+    const { user } = useUser();
 
     return (
-        <header className="user-header">
-            <div className="user-header__inner">
-                <Link href="/admin/dashboard" className="user-header__brand">
-                    <span className="user-header__logo">⚽</span>
+        <header className="admin-header">
+            <div className="admin-header__inner">
+                <Link href="/admin/dashboard" className="admin-header__brand">
+                    <span className="admin-header__logo">⚽</span>
 
-                    <span className="user-header__brand-text">
+                    <span className="admin-header__brand-text">
                         <strong>GREEN TURF ARENA</strong>
                         <small>ADMIN PANEL</small>
                     </span>
@@ -41,7 +44,7 @@ export default function User_Header() {
 
                 <button
                     type="button"
-                    className="user-header__mobile-toggle"
+                    className="admin-header__mobile-toggle"
                     aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 >
@@ -49,7 +52,7 @@ export default function User_Header() {
                 </button>
 
                 <nav
-                    className={`user-header__nav ${mobileMenuOpen ? "user-header__nav--open" : ""
+                    className={`admin-header__nav ${mobileMenuOpen ? "admin-header__nav--open" : ""
                         }`}
                     aria-label="Main navigation"
                 >
@@ -63,7 +66,7 @@ export default function User_Header() {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`user-header__nav-link ${active ? "user-header__nav-link--active" : ""
+                                className={`admin-header__nav-link ${active ? "admin-header__nav-link--active" : ""
                                     }`}
                                 onClick={() => setMobileMenuOpen(false)}
                             >
@@ -73,32 +76,32 @@ export default function User_Header() {
                     })}
                 </nav>
 
-                <div className="user-header__actions">
+                <div className="admin-header__actions">
                     <button
                         type="button"
-                        className="user-header__date"
+                        className="admin-header__date"
                         aria-label="Selected date range"
                     >
                         <CalendarDays size={15} />
                         <span>Oct 20, 2026 - Oct 27, 2026</span>
                     </button>
 
-                    <div className="user-header__profile-wrapper">
+                    <div className="admin-header__profile-wrapper">
                         <button
                             type="button"
-                            className="user-header__profile"
+                            className="admin-header__profile"
                             onClick={() => setProfileOpen(!profileOpen)}
                             aria-expanded={profileOpen}
                         >
-                            <span className="user-header__avatar">
+                            <span className="admin-header__avatar">
                                 <UserCircle size={23} />
                             </span>
-                            <span>Admin</span>
+                            <span>{user?.firstName || "Admin"}</span>
                             <ChevronDown size={14} />
                         </button>
 
                         {profileOpen && (
-                            <div className="user-header__profile-menu">
+                            <div className="admin-header__profile-menu">
                                 <Link
                                     href="/admin/profile"
                                     onClick={() => setProfileOpen(false)}
@@ -108,9 +111,9 @@ export default function User_Header() {
 
                                 <button
                                     type="button"
-                                    onClick={() => setProfileOpen(false)}
+                                    onClick={() => signOut({ redirectUrl: "/" })}
                                 >
-                                    Close Menu
+                                    Sign out
                                 </button>
                             </div>
                         )}

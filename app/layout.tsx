@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     "Discover cricket and football venues and plan your next match with GameSpot.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider
       appearance={clerkAppearance}

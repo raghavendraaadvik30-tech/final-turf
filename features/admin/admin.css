@@ -1,4 +1,4 @@
-admin header .user-header {
+.admin-header {
     position: sticky;
     top: 0;
     z-index: 100;
@@ -9,12 +9,12 @@ admin header .user-header {
     font-family: Arial, Helvetica, sans-serif;
 }
 
-.user-header,
-.user-header * {
+.admin-header,
+.admin-header * {
     box-sizing: border-box;
 }
 
-.user-header__inner {
+.admin-header__inner {
     min-height: 76px;
     max-width: 1600px;
     margin: 0 auto;
@@ -25,7 +25,7 @@ admin header .user-header {
     gap: 22px;
 }
 
-.user-header__brand {
+.admin-header__brand {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -34,7 +34,7 @@ admin header .user-header {
     text-decoration: none;
 }
 
-.user-header__logo {
+.admin-header__logo {
     width: 34px;
     height: 34px;
     display: grid;
@@ -42,13 +42,13 @@ admin header .user-header {
     font-size: 25px;
 }
 
-.user-header__brand-text {
+.admin-header__brand-text {
     display: flex;
     flex-direction: column;
     gap: 3px;
 }
 
-.user-header__brand-text strong {
+.admin-header__brand-text strong {
     color: #c4ff40;
     font-size: 13px;
     font-weight: 850;
@@ -56,14 +56,14 @@ admin header .user-header {
     white-space: nowrap;
 }
 
-.user-header__brand-text small {
+.admin-header__brand-text small {
     color: #b7c4bc;
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.6px;
 }
 
-.user-header__nav {
+.admin-header__nav {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -74,7 +74,7 @@ admin header .user-header {
     border-radius: 9px;
 }
 
-.user-header__nav-link {
+.admin-header__nav-link {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -89,22 +89,22 @@ admin header .user-header {
     transition: color 0.2s, background 0.2s;
 }
 
-.user-header__nav-link:hover {
+.admin-header__nav-link:hover {
     color: #c4ff40;
 }
 
-.user-header__nav-link--active {
+.admin-header__nav-link--active {
     color: #071307;
     background: #c4ff40;
     font-weight: 750;
 }
 
-.user-header__nav-link--active:hover {
+.admin-header__nav-link--active:hover {
     color: #071307;
     background: #d0ff66;
 }
 
-.user-header__actions {
+.admin-header__actions {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -112,7 +112,7 @@ admin header .user-header {
     flex-shrink: 0;
 }
 
-.user-header__date {
+.admin-header__date {
     min-height: 34px;
     display: flex;
     align-items: center;
@@ -126,15 +126,15 @@ admin header .user-header {
     white-space: nowrap;
 }
 
-.user-header__date svg {
+.admin-header__date svg {
     color: #d5e0d8;
 }
 
-.user-header__profile-wrapper {
+.admin-header__profile-wrapper {
     position: relative;
 }
 
-.user-header__profile {
+.admin-header__profile {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -147,7 +147,7 @@ admin header .user-header {
     white-space: nowrap;
 }
 
-.user-header__avatar {
+.admin-header__avatar {
     width: 29px;
     height: 29px;
     display: grid;
@@ -157,7 +157,7 @@ admin header .user-header {
     border-radius: 50%;
 }
 
-.user-header__profile-menu {
+.admin-header__profile-menu {
     position: absolute;
     top: calc(100% + 12px);
     right: 0;
@@ -172,8 +172,8 @@ admin header .user-header {
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
 }
 
-.user-header__profile-menu a,
-.user-header__profile-menu button {
+.admin-header__profile-menu a,
+.admin-header__profile-menu button {
     display: block;
     padding: 10px;
     color: #edf4ef;
@@ -186,13 +186,13 @@ admin header .user-header {
     cursor: pointer;
 }
 
-.user-header__profile-menu a:hover,
-.user-header__profile-menu button:hover {
+.admin-header__profile-menu a:hover,
+.admin-header__profile-menu button:hover {
     color: #c4ff40;
     background: rgba(196, 255, 64, 0.08);
 }
 
-.user-header__mobile-toggle {
+.admin-header__mobile-toggle {
     display: none;
     align-items: center;
     justify-content: center;
@@ -206,41 +206,41 @@ admin header .user-header {
 }
 
 @media (max-width: 1200px) {
-    .user-header__inner {
+    .admin-header__inner {
         gap: 12px;
         padding-inline: 16px;
     }
 
-    .user-header__nav-link {
+    .admin-header__nav-link {
         padding-inline: 9px;
         font-size: 10px;
     }
 
-    .user-header__actions {
+    .admin-header__actions {
         gap: 10px;
     }
 
-    .user-header__date {
+    .admin-header__date {
         padding-inline: 8px;
     }
 }
 
 @media (max-width: 950px) {
-    .user-header__inner {
+    .admin-header__inner {
         flex-wrap: wrap;
         min-height: 68px;
     }
 
-    .user-header__mobile-toggle {
+    .admin-header__mobile-toggle {
         display: flex;
         margin-left: auto;
     }
 
-    .user-header__actions {
+    .admin-header__actions {
         margin-left: auto;
     }
 
-    .user-header__nav {
+    .admin-header__nav {
         display: none;
         order: 5;
         width: 100%;
@@ -250,11 +250,11 @@ admin header .user-header {
         padding: 8px;
     }
 
-    .user-header__nav--open {
+    .admin-header__nav--open {
         display: flex;
     }
 
-    .user-header__nav-link {
+    .admin-header__nav-link {
         justify-content: flex-start;
         min-height: 40px;
         padding-inline: 13px;
@@ -263,28 +263,28 @@ admin header .user-header {
 }
 
 @media (max-width: 560px) {
-    .user-header__inner {
+    .admin-header__inner {
         padding: 10px 12px;
         gap: 10px;
     }
 
-    .user-header__brand-text strong {
+    .admin-header__brand-text strong {
         font-size: 11px;
     }
 
-    .user-header__logo {
+    .admin-header__logo {
         width: 28px;
         height: 28px;
         font-size: 21px;
     }
 
-    .user-header__actions {
+    .admin-header__actions {
         order: 4;
         width: 100%;
         justify-content: space-between;
     }
 
-    .user-header__date {
+    .admin-header__date {
         flex: 1;
         justify-content: center;
         font-size: 10px;

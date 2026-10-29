@@ -92,6 +92,9 @@ export default function User_Booking() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
+  const currentMonth: Date = visibleMonth;
+  const currentDate: Date = selectedDate;
+
   const monthLabel = visibleMonth.toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
@@ -112,8 +115,8 @@ export default function User_Booking() {
 
   function selectDay(day: number) {
     const date = new Date(
-      visibleMonth.getFullYear(),
-      visibleMonth.getMonth(),
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
       day,
     );
 
@@ -128,9 +131,9 @@ export default function User_Booking() {
     if (!selectedTime) return;
 
     const date = [
-      selectedDate.getFullYear(),
-      String(selectedDate.getMonth() + 1).padStart(2, "0"),
-      String(selectedDate.getDate()).padStart(2, "0"),
+      currentDate.getFullYear(),
+      String(currentDate.getMonth() + 1).padStart(2, "0"),
+      String(currentDate.getDate()).padStart(2, "0"),
     ].join("-");
 
     const params = new URLSearchParams({
