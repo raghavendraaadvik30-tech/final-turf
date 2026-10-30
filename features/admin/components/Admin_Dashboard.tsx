@@ -1,6 +1,6 @@
 
 "use client";
-
+import Admin_QuickActions from "@/features/admin/components/Admin_Reports";
 import { useState } from "react";
 import {
   Users,
