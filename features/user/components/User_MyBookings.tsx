@@ -1,251 +1,266 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   Clock3,
-  CreditCard,
-  CircleCheck,
-  CircleX,
-  Ticket,
-  CircleDollarSign,
   Trophy,
+  CreditCard,
+  CircleX,
+  FileText,
+  Ticket,
+  CheckCircle2,
 } from "lucide-react";
-import "../user.css";
 
-type BookingStatus = "Upcoming" | "Completed" | "Cancelled";
-type PaymentStatus = "Advance Paid" | "Pending" | "Paid" | "Refunded";
+import User_CancellationForm from "./User_CancellationForm";
+import "../user.css";
 
 type Booking = {
   id: string;
   sport: "Football" | "Cricket";
   date: string;
-  time: string;
-  paymentStatus: PaymentStatus;
-  status: BookingStatus;
-  amount: number;
-  paid: number;
+  startTime: string;
+  endTime: string;
+  court: string;
+  paymentStatus: "Advance Paid" | "Pending" | "Paid" | "Refunded";
+  bookingStatus: "Upcoming" | "Completed" | "Cancelled";
+  totalAmount: number;
+  amountPaid: number;
 };
 
 const initialBookings: Booking[] = [
   {
     id: "GSB123456",
     sport: "Football",
-    date: "Sun, 26 Oct 2026",
-    time: "7:00 PM – 8:00 PM",
+    date: "2026-11-06",
+    startTime: "7:00 PM",
+    endTime: "8:00 PM",
+    court: "Single Turf",
     paymentStatus: "Advance Paid",
-    status: "Upcoming",
-    amount: 800,
-    paid: 200,
+    bookingStatus: "Upcoming",
+    totalAmount: 800,
+    amountPaid: 200,
   },
   {
     id: "GSB123457",
     sport: "Cricket",
-    date: "Tue, 28 Oct 2026",
-    time: "5:00 PM – 6:00 PM",
+    date: "2026-11-08",
+    startTime: "5:00 PM",
+    endTime: "6:00 PM",
+    court: "Single Turf",
     paymentStatus: "Pending",
-    status: "Upcoming",
-    amount: 800,
-    paid: 0,
+    bookingStatus: "Upcoming",
+    totalAmount: 800,
+    amountPaid: 0,
   },
   {
     id: "GSB123458",
     sport: "Football",
-    date: "Sat, 18 Oct 2026",
-    time: "6:00 PM – 7:00 PM",
+    date: "2026-10-18",
+    startTime: "6:00 PM",
+    endTime: "7:00 PM",
+    court: "Single Turf",
     paymentStatus: "Paid",
-    status: "Completed",
-    amount: 800,
-    paid: 800,
+    bookingStatus: "Completed",
+    totalAmount: 800,
+    amountPaid: 800,
   },
   {
     id: "GSB123459",
     sport: "Cricket",
-    date: "Tue, 14 Oct 2026",
-    time: "8:00 PM – 9:00 PM",
+    date: "2026-10-14",
+    startTime: "8:00 PM",
+    endTime: "9:00 PM",
+    court: "Single Turf",
     paymentStatus: "Refunded",
-    status: "Cancelled",
-    amount: 800,
-    paid: 800,
+    bookingStatus: "Cancelled",
+    totalAmount: 800,
+    amountPaid: 800,
   },
 ];
 
-type Filter = "All" | BookingStatus;
+type FilterType = "All" | "Upcoming" | "Completed" | "Cancelled";
 
 export default function User_MyBookings() {
   const router = useRouter();
-  const [bookings, setBookings] = useState(initialBookings);
-  const [activeFilter, setActiveFilter] = useState<Filter>("All");
 
-  const counts = useMemo(
-    () => ({
-      All: bookings.length,
-      Upcoming: bookings.filter((b) => b.status === "Upcoming").length,
-      Completed: bookings.filter((b) => b.status === "Completed").length,
-      Cancelled: bookings.filter((b) => b.status === "Cancelled").length,
-    }),
-    [bookings]
-  );
+  const [bookings] = useState<Booking[]>(initialBookings);
+  const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
-  const filteredBookings = useMemo(
-    () =>
-      activeFilter === "All"
-        ? bookings
-        : bookings.filter((booking) => booking.status === activeFilter),
-    [bookings, activeFilter]
-  );
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [selectedBooking, setSelectedBooking] =
+    useState<Booking | null>(null);
 
-  function cancelBooking(id: string) {
-    const confirmed = window.confirm(
-      "Are you sure you want to cancel this booking?"
-    );
+  const filteredBookings =
+    activeFilter === "All"
+      ? bookings
+      : bookings.filter(
+        (booking) => booking.bookingStatus === activeFilter
+      );
 
-    if (!confirmed) return;
-
-    setBookings((current) =>
-      current.map((booking) =>
-        booking.id === id
-          ? {
-            ...booking,
-            status: "Cancelled",
-            paymentStatus: booking.paid > 0 ? "Refunded" : "Pending",
-          }
-          : booking
-      )
-    );
+  function formatDate(date: string) {
+    return new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   }
 
-  function paymentClass(status: PaymentStatus) {
-    return `my-bookings-payment-status ${status
-      .toLowerCase()
-      .replaceAll(" ", "-")}`;
-  }
+  const filters: FilterType[] = [
+    "All",
+    "Upcoming",
+    "Completed",
+    "Cancelled",
+  ];
 
   return (
     <main className="my-bookings-page">
       <div className="my-bookings-container">
-        <header className="my-bookings-heading">
-          <h1>My Bookings</h1>
-          <p>Track and manage all your turf bookings.</p>
-        </header>
+        <div className="my-bookings-heading">
+          <div>
+            <h1>My Bookings</h1>
+            <p>Track and manage all your turf bookings.</p>
+          </div>
+        </div>
 
-        <div className="my-bookings-tabs" role="tablist" aria-label="Booking filters">
-          {(
-            [
-              { label: "All", icon: Ticket },
-              { label: "Upcoming", icon: Clock3 },
-              { label: "Completed", icon: CircleCheck },
-              { label: "Cancelled", icon: CircleX },
-            ] as const
-          ).map(({ label, icon: Icon }) => (
+        <div className="my-bookings-filters">
+          {filters.map((filter) => (
             <button
-              key={label}
+              key={filter}
               type="button"
-              role="tab"
-              aria-selected={activeFilter === label}
-              className={`my-bookings-tab ${activeFilter === label ? "active" : ""
-                }`}
-              onClick={() => setActiveFilter(label)}
+              className={activeFilter === filter ? "active" : ""}
+              onClick={() => setActiveFilter(filter)}
             >
-              <Icon size={20} />
-              <span>{label} ({counts[label]})</span>
+              {filter === "All" && <Ticket size={19} />}
+              {filter === "Upcoming" && <Clock3 size={19} />}
+              {filter === "Completed" && <CheckCircle2 size={19} />}
+              {filter === "Cancelled" && <CircleX size={19} />}
+
+              {filter} (
+              {filter === "All"
+                ? bookings.length
+                : bookings.filter(
+                  (booking) => booking.bookingStatus === filter
+                ).length}
+              )
             </button>
           ))}
         </div>
 
-        <section className="my-bookings-list" aria-label="Your bookings">
-          {filteredBookings.map((booking) => {
-            const isUpcoming = booking.status === "Upcoming";
-
-            return (
-              <article className="my-booking-row" key={booking.id}>
+        <div className="my-bookings-list">
+          {filteredBookings.length === 0 ? (
+            <div className="my-bookings-empty">
+              <Ticket size={35} />
+              <h2>No bookings found</h2>
+              <p>Your bookings will appear here.</p>
+            </div>
+          ) : (
+            filteredBookings.map((booking) => (
+              <article className="my-booking-card" key={booking.id}>
                 <div className="my-booking-sport">
-                  <div className="my-booking-sport-icon">
-                    <Trophy size={27} />
+                  <span className="my-booking-sport-icon">
+                    <Trophy size={29} />
+                  </span>
+
+                  <div>
+                    <h3>{booking.sport}</h3>
+                    <small>{booking.court}</small>
+                    <small>ID: {booking.id}</small>
                   </div>
-                  <strong>{booking.sport}</strong>
                 </div>
 
                 <div className="my-booking-info">
-                  <div className="my-booking-info-label">
-                    <CalendarDays size={20} />
-                    <span>Date</span>
-                  </div>
-                  <strong>{booking.date}</strong>
+                  <span>
+                    <CalendarDays size={19} />
+                    Date
+                  </span>
+                  <strong>{formatDate(booking.date)}</strong>
                 </div>
 
                 <div className="my-booking-info">
-                  <div className="my-booking-info-label">
-                    <Clock3 size={20} />
-                    <span>Time</span>
-                  </div>
-                  <strong>{booking.time}</strong>
+                  <span>
+                    <Clock3 size={19} />
+                    Time
+                  </span>
+                  <strong>
+                    {booking.startTime} – {booking.endTime}
+                  </strong>
                   <small>(1 hour)</small>
                 </div>
 
-                <div className="my-booking-payment">
-                  <div className="my-booking-info-label">
-                    <CreditCard size={20} />
-                    <span>Payment Status</span>
-                  </div>
-
-                  <span className={paymentClass(booking.paymentStatus)}>
-                    {booking.paymentStatus}
+                <div className="my-booking-info">
+                  <span>
+                    <CreditCard size={19} />
+                    Payment Status
                   </span>
 
+                  <strong
+                    className={`payment-status ${booking.paymentStatus
+                      .toLowerCase()
+                      .replaceAll(" ", "-")}`}
+                  >
+                    {booking.paymentStatus}
+                  </strong>
+
                   <small>
-                    {booking.paymentStatus === "Advance Paid"
-                      ? `₹${booking.paid} of ₹${booking.amount}`
-                      : `₹${booking.amount}`}
+                    ₹{booking.amountPaid.toLocaleString("en-IN")} of ₹
+                    {booking.totalAmount.toLocaleString("en-IN")}
                   </small>
                 </div>
 
-                <div className="my-booking-action">
-                  {isUpcoming ? (
+                <div className="my-booking-actions">
+                  <button
+                    type="button"
+                    className="my-booking-invoice-btn"
+                    onClick={() =>
+                      router.push(`/invoices/${booking.id}`)
+                    }
+                  >
+                    <FileText size={17} />
+                    Invoice
+                  </button>
+
+                  {booking.bookingStatus === "Upcoming" ? (
                     <button
                       type="button"
-                      className="my-booking-cancel"
-                      onClick={() => cancelBooking(booking.id)}
+                      className="my-booking-cancel-btn"
+                      onClick={() => {
+                        setSelectedBooking(booking);
+                        setShowCancelForm(true);
+                      }}
                     >
-                      <CircleX size={18} />
+                      <CircleX size={17} />
                       Cancel Booking
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      className={`my-booking-status-button ${booking.status.toLowerCase()}`}
-                      disabled
+                    <span
+                      className={`booking-status ${booking.bookingStatus.toLowerCase()}`}
                     >
-                      {booking.status === "Completed" ? (
-                        <CircleCheck size={18} />
-                      ) : (
-                        <CircleX size={18} />
-                      )}
-                      {booking.status}
-                    </button>
+                      {booking.bookingStatus === "Completed"
+                        ? "✓ Completed"
+                        : "⊗ Cancelled"}
+                    </span>
                   )}
                 </div>
               </article>
-            );
-          })}
-
-          {filteredBookings.length === 0 && (
-            <div className="my-bookings-empty">
-              <CircleDollarSign size={34} />
-              <h2>No {activeFilter.toLowerCase()} bookings</h2>
-              <p>Your bookings will appear here.</p>
-              <button
-                type="button"
-                onClick={() => router.push("/dashboard")}
-              >
-                Book a Turf
-              </button>
-            </div>
+            ))
           )}
-        </section>
+        </div>
       </div>
+
+      {/* Cancellation modal */}
+      {showCancelForm && selectedBooking && (
+        <User_CancellationForm
+          booking={selectedBooking}
+          onClose={() => {
+            setShowCancelForm(false);
+            setSelectedBooking(null);
+          }}
+        />
+      )}
     </main>
   );
 }

@@ -93,10 +93,10 @@ export default function User_Header() {
               <button
                 type="button"
                 className="user-header__book-button"
-                onClick={() => router.push("/bookings")}
+                onClick={() => router.push("/my-bookings")}
               >
                 <CirclePlus size={17} />
-                <span>Book a Turf</span>
+                <span>Bookings</span>
               </button>
             </>
           )}

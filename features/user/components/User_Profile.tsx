@@ -14,15 +14,16 @@ export default function User_Profile() {
           routing="hash"
           appearance={{
             variables: {
-              colorPrimary: "#c6ff4d",
-              colorBackground: "#0a2119",
-              colorInput: "#102b20",
-              colorInputForeground: "#ffffff",
-              colorForeground: "#f5f8f6",
-              colorMutedForeground: "#aabbb1",
-              colorNeutral: "#c6ff4d",
+              colorPrimary: "#A8E600",
+              colorBackground: "#FFFFFF",
+              colorInput: "#F4FBEA",
+              colorInputForeground: "#1F2937",
+              colorForeground: "#1F2937",
+              colorMutedForeground: "#64748B",
+              colorNeutral: "#58A900",
               borderRadius: "12px",
             },
+
             elements: {
               rootBox: "gamespot-clerk-root",
               cardBox: "gamespot-clerk-card",

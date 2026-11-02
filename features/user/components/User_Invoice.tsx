@@ -2,86 +2,239 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, CalendarDays, Clock3, MapPin, Trophy, CreditCard, ArrowRight } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Clock3,
+  MapPin,
+  Trophy,
+  Phone,
+  CreditCard,
+  Coins,
+  CheckCircle2,
+} from "lucide-react";
+
 import "../user.css";
 
-export default function Invoice() {
+type Booking = {
+  id: string;
+  sport: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  court: string;
+  paymentStatus: string;
+  bookingStatus: string;
+  totalAmount: number;
+  amountPaid: number;
+};
+
+const bookings: Booking[] = [
+  {
+    id: "GSB123456",
+    sport: "Football",
+    date: "2026-10-26",
+    startTime: "7:00 PM",
+    endTime: "8:00 PM",
+    court: "Court 1 (Single Court)",
+    paymentStatus: "Advance Paid",
+    bookingStatus: "Upcoming",
+    totalAmount: 800,
+    amountPaid: 200,
+  },
+  {
+    id: "GSB123457",
+    sport: "Cricket",
+    date: "2026-10-28",
+    startTime: "5:00 PM",
+    endTime: "6:00 PM",
+    court: "Court 2 (Single Court)",
+    paymentStatus: "Pending",
+    bookingStatus: "Upcoming",
+    totalAmount: 800,
+    amountPaid: 0,
+  },
+  {
+    id: "GSB123458",
+    sport: "Football",
+    date: "2026-10-18",
+    startTime: "6:00 PM",
+    endTime: "7:00 PM",
+    court: "Combined Court",
+    paymentStatus: "Paid",
+    bookingStatus: "Completed",
+    totalAmount: 800,
+    amountPaid: 800,
+  },
+  {
+    id: "GSB123459",
+    sport: "Cricket",
+    date: "2026-10-14",
+    startTime: "8:00 PM",
+    endTime: "9:00 PM",
+    court: "Court 1 (Single Court)",
+    paymentStatus: "Refunded",
+    bookingStatus: "Cancelled",
+    totalAmount: 800,
+    amountPaid: 800,
+  },
+];
+
+type UserInvoiceProps = {
+  bookingId: string;
+};
+
+export default function User_Invoice({
+  bookingId,
+}: UserInvoiceProps) {
   const router = useRouter();
 
-  // Replace these sample values with the confirmed booking data.
-  const booking = {
-    id: "GSB123456",
-    venue: "Apex Arena — Koramangala",
-    date: "Thu, 14 Nov 2024",
-    time: "5:00 PM – 6:00 PM",
-    sport: "Football",
-    totalPaid: 800,
-  };
+  const booking = bookings.find(
+    (item) => item.id === bookingId
+  );
+
+  if (!booking) {
+    return (
+      <main className="invoice-page">
+        <div className="invoice-card">
+          <h1>Invoice Not Found</h1>
+          <p>We could not find a booking with this ID.</p>
+          <button onClick={() => router.push("/my-bookings")}>
+            Back to My Bookings
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const remainingBalance = Math.max(
+    0,
+    booking.totalAmount - booking.amountPaid
+  );
+
+  const formatDate = new Date(
+    `${booking.date}T12:00:00`
+  ).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 
   return (
     <main className="invoice-page">
-      <div className="invoice-card">
-        <div className="invoice-success-icon">
-          <Check size={38} strokeWidth={3} />
-        </div>
+      <div className="invoice-container">
+        <button
+          className="invoice-back"
+          onClick={() => router.push("/my-bookings")}
+        >
+          <ArrowLeft size={18} />
+          Back to My Bookings
+        </button>
 
-        <h1>Booking Confirmed!</h1>
-        <p className="invoice-subtitle">
-          Your turf has been successfully booked.
-        </p>
+        <section className="invoice-card">
+          <div className="invoice-title">
+            <div>
+              <h1>Booking Details (Invoice)</h1>
+              <p>GameSpot - Davanagere</p>
+            </div>
 
-        <section className="invoice-details">
-          <div className="invoice-row">
-            <span><CreditCard size={16} /> Booking ID</span>
-            <strong className="invoice-highlight">{booking.id}</strong>
+            <span>
+              Booking ID: <strong>{booking.id}</strong>
+            </span>
           </div>
 
-          <div className="invoice-row">
-            <span><MapPin size={16} /> Venue</span>
-            <strong>{booking.venue}</strong>
+          <div className="invoice-details">
+            <div className="invoice-row">
+              <span><MapPin /> Venue</span>
+              <strong>GameSpot - Davanagere</strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><CalendarDays /> Booking Date</span>
+              <strong>{formatDate}</strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><Clock3 /> Start Time</span>
+              <strong>{booking.startTime}</strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><Clock3 /> End Time</span>
+              <strong>{booking.endTime} (1 hour)</strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><Trophy /> Court</span>
+              <strong>{booking.court}</strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><Trophy /> Sport</span>
+              <strong>{booking.sport}</strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><Phone /> Customer Phone Number</span>
+              <strong>Not provided</strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><CreditCard /> Payment Type</span>
+              <strong>
+                {booking.amountPaid === booking.totalAmount
+                  ? "Full Payment"
+                  : booking.amountPaid > 0
+                    ? "25% Advance"
+                    : "Payment Pending"}
+              </strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><Coins /> Total Booking Amount</span>
+              <strong className="invoice-amount">
+                ₹{booking.totalAmount.toLocaleString("en-IN")}
+              </strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><CreditCard /> Amount Paid</span>
+              <strong className="invoice-amount">
+                ₹{booking.amountPaid.toLocaleString("en-IN")}
+              </strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><Coins /> Remaining Balance</span>
+              <strong>
+                ₹{remainingBalance.toLocaleString("en-IN")}
+              </strong>
+            </div>
+
+            <div className="invoice-row">
+              <span><CheckCircle2 /> Payment Status</span>
+              <strong className="invoice-paid-status">
+                {booking.paymentStatus}
+              </strong>
+            </div>
+
+            <div className="invoice-row">
+              <span>Booking Status</span>
+              <strong>{booking.bookingStatus}</strong>
+            </div>
           </div>
 
-          <div className="invoice-row">
-            <span><CalendarDays size={16} /> Date</span>
-            <strong>{booking.date}</strong>
-          </div>
-
-          <div className="invoice-row">
-            <span><Clock3 size={16} /> Time</span>
-            <strong>{booking.time}</strong>
-          </div>
-
-          <div className="invoice-row">
-            <span><Trophy size={16} /> Sport</span>
-            <strong>{booking.sport}</strong>
-          </div>
-
-          <div className="invoice-row">
-            <span><CreditCard size={16} /> Total Paid</span>
-            <strong className="invoice-amount">
-              ₹{booking.totalPaid.toLocaleString("en-IN")}
-            </strong>
-            <span className="invoice-paid">✓ Paid</span>
+          <div className="invoice-footer">
+            <p>Thank you for booking with GameSpot!</p>
+            <button
+              type="button"
+              onClick={() => window.print()}
+            >
+              Print Invoice
+            </button>
           </div>
         </section>
-
-        <div className="invoice-actions">
-          <button
-            type="button"
-            className="invoice-secondary-button"
-            onClick={() => router.push("/bookings")}
-          >
-            View My Bookings
-          </button>
-
-          <button
-            type="button"
-            className="invoice-primary-button"
-            onClick={() => router.push("/dashboard")}
-          >
-            Book Another Turf <ArrowRight size={18} />
-          </button>
-        </div>
       </div>
     </main>
   );
