@@ -1,101 +1,107 @@
 
 "use client";
-import Admin_QuickActions from "@/features/admin/components/Admin_Reports";
-import { useState } from "react";
+
 import {
   Users,
-  MapPin,
   CalendarCheck,
   Clock3,
   IndianRupee,
   CreditCard,
+  TrendingUp,
 } from "lucide-react";
+
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Area,
-  AreaChart,
   PieChart,
   Pie,
   Cell,
 } from "recharts";
+
 import "../admin.css";
 
 const stats = [
   {
     label: "TOTAL USERS",
     value: "1,248",
-    description: "+342 logged in this week",
     icon: Users,
-    positive: true,
-  },
-  {
-    label: "ACTIVE VENUES",
-    value: "6",
-    description: "12 turf grounds",
-    icon: MapPin,
   },
   {
     label: "TOTAL BOOKINGS",
     value: "428",
-    description: "+12% this month",
     icon: CalendarCheck,
-    positive: true,
   },
   {
     label: "BOOKED TIME SLOTS",
     value: "856",
-    description: "Out of 1,200 slots",
     icon: Clock3,
   },
   {
     label: "TOTAL REVENUE",
     value: "₹4,28,500",
-    description: "+18% this month",
     icon: IndianRupee,
-    positive: true,
   },
   {
     label: "PENDING PAYMENTS",
     value: "₹12,300",
-    description: "8 bookings",
     icon: CreditCard,
   },
 ];
 
 const bookingData = [
-  { date: "20 Oct", football: 32, cricket: 17 },
-  { date: "21 Oct", football: 26, cricket: 14 },
-  { date: "22 Oct", football: 38, cricket: 22 },
-  { date: "23 Oct", football: 46, cricket: 30 },
-  { date: "24 Oct", football: 57, cricket: 29 },
-  { date: "25 Oct", football: 64, cricket: 42 },
-  { date: "26 Oct", football: 58, cricket: 37 },
+  { date: "20 Oct", cricket: 17, football: 32 },
+  { date: "21 Oct", cricket: 14, football: 26 },
+  { date: "22 Oct", cricket: 22, football: 38 },
+  { date: "23 Oct", cricket: 30, football: 46 },
+  { date: "24 Oct", cricket: 29, football: 57 },
+  { date: "25 Oct", cricket: 42, football: 64 },
+  { date: "26 Oct", cricket: 37, football: 58 },
 ];
 
 const sportData = [
-  { name: "Cricket", value: 256, color: "#c4ff40" },
-  { name: "Football", value: 172, color: "#278bff" },
+  {
+    name: "Cricket",
+    value: 256,
+    color: "#58A900",
+  },
+  {
+    name: "Football",
+    value: 172,
+    color: "#A8E600",
+  },
 ];
 
-type RangeOption = "Last 7 Days" | "Last 30 Days" | "This Year";
+const totalSportsBookings = sportData.reduce(
+  (total, sport) => total + sport.value,
+  0
+);
 
 export default function Admin_Dashboard() {
-  const [range, setRange] = useState<RangeOption>("Last 7 Days");
-
   return (
     <main className="admin-dashboard">
       <div className="admin-dashboard__inner">
+
+        {/* Dashboard Heading */}
         <section className="admin-dashboard__heading">
-          <h1>Dashboard</h1>
-          <p>Real-time overview of your turf bookings and performance</p>
+          <div>
+            <h1>Dashboard</h1>
+            <p>
+              Overview of your turf bookings and performance
+            </p>
+          </div>
+
+          <div className="admin-dashboard__date">
+            <CalendarCheck size={19} />
+            <span>Booking Analytics</span>
+          </div>
         </section>
 
+        {/* Statistics Cards */}
         <section
           className="admin-dashboard__stats"
           aria-label="Dashboard statistics"
@@ -104,50 +110,45 @@ export default function Admin_Dashboard() {
             const Icon = stat.icon;
 
             return (
-              <article className="admin-stat-card" key={stat.label}>
+              <article
+                className="admin-stat-card"
+                key={stat.label}
+              >
                 <div className="admin-stat-card__content">
                   <p>{stat.label}</p>
                   <h2>{stat.value}</h2>
-                  <span className={stat.positive ? "positive" : ""}>
-                    {stat.description}
-                  </span>
                 </div>
 
                 <div className="admin-stat-card__icon">
-                  <Icon size={25} strokeWidth={2.2} />
+                  <Icon size={27} strokeWidth={2.2} />
                 </div>
               </article>
             );
           })}
         </section>
 
+        {/* Analytics Charts */}
         <section className="admin-dashboard__charts">
+
+          {/* Daily Bookings Graph */}
           <article className="admin-chart-card admin-chart-card--trend">
+
             <div className="admin-chart-card__header">
-              <h2>Bookings Trend</h2>
+              <div>
+                <h2>Daily Bookings</h2>
+                <p>Number of bookings for each day</p>
+              </div>
 
-              <div className="admin-chart-card__controls">
-                <span className="admin-chart-legend">
-                  <i className="legend-dot legend-dot--football" />
-                  Football
-                </span>
-
-                <span className="admin-chart-legend">
+              <div className="admin-chart-legend">
+                <span>
                   <i className="legend-dot legend-dot--cricket" />
                   Cricket
                 </span>
 
-                <select
-                  aria-label="Booking chart date range"
-                  value={range}
-                  onChange={(event) =>
-                    setRange(event.target.value as RangeOption)
-                  }
-                >
-                  <option>Last 7 Days</option>
-                  <option>Last 30 Days</option>
-                  <option>This Year</option>
-                </select>
+                <span>
+                  <i className="legend-dot legend-dot--football" />
+                  Football
+                </span>
               </div>
             </div>
 
@@ -155,28 +156,14 @@ export default function Admin_Dashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={bookingData}
-                  margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                  margin={{
+                    top: 15,
+                    right: 15,
+                    left: -15,
+                    bottom: 5,
+                  }}
                 >
                   <defs>
-                    <linearGradient
-                      id="footballGradient"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor="#c4ff40"
-                        stopOpacity={0.25}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor="#c4ff40"
-                        stopOpacity={0.02}
-                      />
-                    </linearGradient>
-
                     <linearGradient
                       id="cricketGradient"
                       x1="0"
@@ -186,84 +173,143 @@ export default function Admin_Dashboard() {
                     >
                       <stop
                         offset="0%"
-                        stopColor="#278bff"
-                        stopOpacity={0.22}
+                        stopColor="#58A900"
+                        stopOpacity={0.25}
                       />
                       <stop
                         offset="100%"
-                        stopColor="#278bff"
+                        stopColor="#58A900"
+                        stopOpacity={0.02}
+                      />
+                    </linearGradient>
+
+                    <linearGradient
+                      id="footballGradient"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor="#A8E600"
+                        stopOpacity={0.3}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="#A8E600"
                         stopOpacity={0.02}
                       />
                     </linearGradient>
                   </defs>
 
                   <CartesianGrid
-                    stroke="rgba(160, 190, 175, 0.12)"
-                    strokeDasharray="3 3"
+                    stroke="#E0E7EF"
+                    strokeDasharray="4 4"
+                    vertical={false}
                   />
 
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: "#d0dad3", fontSize: 12 }}
-                    axisLine={{ stroke: "#29443a" }}
+                    tick={{
+                      fill: "#1F2937",
+                      fontSize: 12,
+                    }}
+                    axisLine={{ stroke: "#D1D5DB" }}
                     tickLine={false}
                   />
 
                   <YAxis
-                    domain={[0, 80]}
-                    ticks={[0, 20, 40, 60, 80]}
-                    tick={{ fill: "#b9c8bf", fontSize: 12 }}
+                    allowDecimals={false}
+                    domain={[0, "auto"]}
+                    tick={{
+                      fill: "#1F2937",
+                      fontSize: 12,
+                    }}
                     axisLine={false}
                     tickLine={false}
-                    width={32}
+                    width={35}
                   />
 
                   <Tooltip
                     contentStyle={{
-                      background: "#071b14",
-                      border: "1px solid #284b35",
-                      borderRadius: 8,
-                      color: "#fff",
+                      background: "#FFFFFF",
+                      border: "1px solid #D1D5DB",
+                      borderRadius: "10px",
+                      color: "#1F2937",
                     }}
-                    labelStyle={{ color: "#c4ff40" }}
+                    labelStyle={{
+                      color: "#1F2937",
+                      fontWeight: 700,
+                    }}
+                    formatter={(value, name) => [
+                      `${value} bookings`,
+                      name === "cricket" ? "Cricket" : "Football",
+                    ]}
                   />
 
                   <Area
                     type="monotone"
-                    dataKey="football"
-                    stroke="#c4ff40"
+                    dataKey="cricket"
+                    name="cricket"
+                    stroke="#58A900"
                     strokeWidth={3}
-                    fill="url(#footballGradient)"
+                    fill="url(#cricketGradient)"
                     dot={{
                       r: 4,
-                      fill: "#c4ff40",
-                      stroke: "#c4ff40",
+                      fill: "#58A900",
+                      strokeWidth: 2,
                     }}
                     activeDot={{ r: 6 }}
                   />
 
                   <Area
                     type="monotone"
-                    dataKey="cricket"
-                    stroke="#278bff"
+                    dataKey="football"
+                    name="football"
+                    stroke="#A8E600"
                     strokeWidth={3}
-                    fill="url(#cricketGradient)"
+                    fill="url(#footballGradient)"
                     dot={{
                       r: 4,
-                      fill: "#278bff",
-                      stroke: "#278bff",
+                      fill: "#A8E600",
+                      stroke: "#58A900",
+                      strokeWidth: 1,
                     }}
                     activeDot={{ r: 6 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
+
+            <div className="admin-chart-footer">
+              <span>
+                <TrendingUp size={17} />
+                Daily booking comparison
+              </span>
+
+              <strong>
+                {bookingData.reduce(
+                  (sum, day) => sum + day.cricket + day.football,
+                  0
+                )}{" "}
+                bookings across 7 days
+              </strong>
+            </div>
           </article>
 
+          {/* Sports Pie Chart */}
           <article className="admin-chart-card admin-chart-card--sports">
-            <h2>Sports Wise Bookings</h2>
+
+            <div className="admin-chart-card__header">
+              <div>
+                <h2>Sports-wise Bookings</h2>
+                <p>Most frequently booked sport</p>
+              </div>
+            </div>
 
             <div className="admin-sports-chart">
+
               <div className="admin-donut">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -274,47 +320,85 @@ export default function Admin_Dashboard() {
                       cx="50%"
                       cy="50%"
                       innerRadius="63%"
-                      outerRadius="90%"
-                      paddingAngle={0}
-                      startAngle={90}
-                      endAngle={-270}
+                      outerRadius="88%"
+                      paddingAngle={3}
                       stroke="none"
                     >
                       {sportData.map((sport) => (
-                        <Cell key={sport.name} fill={sport.color} />
+                        <Cell
+                          key={sport.name}
+                          fill={sport.color}
+                        />
                       ))}
                     </Pie>
 
                     <Tooltip
                       contentStyle={{
-                        background: "#071b14",
-                        border: "1px solid #284b35",
-                        borderRadius: 8,
-                        color: "#fff",
+                        background: "#FFFFFF",
+                        border: "1px solid #D1D5DB",
+                        borderRadius: "10px",
+                        color: "#1F2937",
                       }}
+                      formatter={(value) => [
+                        `${value} bookings`,
+                        "Bookings",
+                      ]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
 
                 <div className="admin-donut__center">
-                  <strong>428</strong>
-                  <span>Bookings</span>
+                  <strong>{totalSportsBookings}</strong>
+                  <span>Total Bookings</span>
                 </div>
               </div>
 
               <div className="admin-sports-legend">
-                {sportData.map((sport) => (
-                  <div className="admin-sports-legend__item" key={sport.name}>
-                    <i style={{ backgroundColor: sport.color }} />
-                    <span>{sport.name}</span>
-                    <strong>
-                      {sport.value} ({Math.round((sport.value / 428) * 100)}%)
-                    </strong>
-                  </div>
-                ))}
+                {sportData.map((sport) => {
+                  const percentage = Math.round(
+                    (sport.value / totalSportsBookings) * 100
+                  );
+
+                  return (
+                    <div
+                      className="admin-sports-legend__item"
+                      key={sport.name}
+                    >
+                      <div className="admin-sports-legend__name">
+                        <i
+                          style={{
+                            backgroundColor: sport.color,
+                          }}
+                        />
+                        <span>{sport.name}</span>
+                      </div>
+
+                      <strong>{sport.value}</strong>
+
+                      <span className="admin-sports-percentage">
+                        {percentage}%
+                      </span>
+
+                      <div className="admin-sports-progress">
+                        <span
+                          style={{
+                            width: `${percentage}%`,
+                            backgroundColor: sport.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
+
+            <div className="admin-chart-footer">
+              <span>Most booked sport</span>
+              <strong>Cricket</strong>
+            </div>
           </article>
+
         </section>
       </div>
     </main>

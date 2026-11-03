@@ -8,6 +8,7 @@ import {
   Plus,
   Trash2,
   X,
+  Clock3,
 } from "lucide-react";
 import "../admin.css";
 
@@ -19,27 +20,24 @@ type BlockedDate = {
 };
 
 const initialBlockedDates: BlockedDate[] = [
-  {
-    id: 1,
-    date: "2026-10-23",
-    time: "06:00 PM - 10:00 PM",
-    reason: "Maintenance",
-  },
-  {
-    id: 2,
-    date: "2026-10-28",
-    time: "Complete Day",
-    reason: "Private Event",
-  },
-  {
-    id: 3,
-    date: "2026-11-01",
-    time: "08:00 AM - 12:00 PM",
-    reason: "Maintenance",
-  },
+  { id: 1, date: "2026-10-23", time: "06:00 PM - 10:00 PM", reason: "Maintenance" },
+  { id: 2, date: "2026-10-28", time: "Complete Day", reason: "Private Event" },
+  { id: 3, date: "2026-11-01", time: "08:00 AM - 12:00 PM", reason: "Maintenance" },
 ];
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const startTimes = [
+  "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
+  "11:00 AM", "12:00 PM", "01:00 PM", "02:00 PM", "03:00 PM",
+  "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM",
+  "09:00 PM", "10:00 PM",
+];
+const endTimes = [
+  "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM", "11:00 AM",
+  "12:00 PM", "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM",
+  "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM", "09:00 PM",
+  "10:00 PM", "11:00 PM",
+];
 
 function formatDate(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", {
@@ -53,19 +51,19 @@ function toDateString(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 }
 
 export default function Admin_BlockDate() {
-  const [blockedDates, setBlockedDates] = useState(initialBlockedDates);
+  const [blockedDates, setBlockedDates] = useState<BlockedDate[]>(initialBlockedDates);
   const [currentMonth, setCurrentMonth] = useState(
-    new Date(2026, 9, 1)
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   );
-  const [selectedDate, setSelectedDate] = useState("2026-10-23");
+  const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
   const [showForm, setShowForm] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
-  const [formDate, setFormDate] = useState("2026-10-23");
+  const [formDate, setFormDate] = useState(toDateString(new Date()));
   const [blockType, setBlockType] = useState<"full" | "custom">("custom");
   const [startTime, setStartTime] = useState("06:00 PM");
   const [endTime, setEndTime] = useState("10:00 PM");
@@ -79,7 +77,6 @@ export default function Admin_BlockDate() {
   const calendarDays = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
-
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -89,25 +86,20 @@ export default function Admin_BlockDate() {
     ];
   }, [currentMonth]);
 
-  const visibleBlockedDates = blockedDates
-    .filter((item) => {
-      const date = new Date(`${item.date}T12:00:00`);
-      return (
-        date.getFullYear() === currentMonth.getFullYear() &&
-        date.getMonth() === currentMonth.getMonth()
-      );
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const visibleBlockedDates = useMemo(() => {
+    return blockedDates
+      .filter((item) => showAll || (
+        new Date(`${item.date}T12:00:00`).getFullYear() === currentMonth.getFullYear() &&
+        new Date(`${item.date}T12:00:00`).getMonth() === currentMonth.getMonth()
+      ))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }, [blockedDates, currentMonth, showAll]);
 
   function changeMonth(direction: number) {
-    setCurrentMonth(
-      (current) =>
-        new Date(
-          current.getFullYear(),
-          current.getMonth() + direction,
-          1
-        )
+    setCurrentMonth((current) =>
+      new Date(current.getFullYear(), current.getMonth() + direction, 1)
     );
+    setShowAll(false);
   }
 
   function isBlocked(date: string) {
@@ -115,9 +107,7 @@ export default function Admin_BlockDate() {
   }
 
   function openBlockForm() {
-    const date = selectedDate || toDateString(new Date());
-
-    setFormDate(date);
+    setFormDate(selectedDate || toDateString(new Date()));
     setShowForm(true);
   }
 
@@ -127,13 +117,22 @@ export default function Admin_BlockDate() {
       return;
     }
 
-    const time =
-      blockType === "full"
-        ? "Complete Day"
-        : `${startTime} - ${endTime}`;
+    if (blockType === "custom") {
+      const startIndex = startTimes.indexOf(startTime);
+      const endIndex = endTimes.indexOf(endTime);
+      if (startIndex < 0 || endIndex < 0 || endIndex <= startIndex) {
+        alert("End time must be later than start time.");
+        return;
+      }
+    }
 
-    if (blockType === "custom" && startTime === endTime) {
-      alert("Start time and end time cannot be the same.");
+    const time = blockType === "full" ? "Complete Day" : `${startTime} - ${endTime}`;
+    const duplicate = blockedDates.some(
+      (item) => item.date === formDate && item.time === time
+    );
+
+    if (duplicate) {
+      alert("This date and time are already blocked.");
       return;
     }
 
@@ -146,20 +145,17 @@ export default function Admin_BlockDate() {
 
     setBlockedDates((current) => [...current, newEntry]);
     setSelectedDate(formDate);
-    setCurrentMonth(
-      new Date(
-        Number(formDate.slice(0, 4)),
-        Number(formDate.slice(5, 7)) - 1,
-        1
-      )
-    );
+    setCurrentMonth(new Date(
+      Number(formDate.slice(0, 4)),
+      Number(formDate.slice(5, 7)) - 1,
+      1
+    ));
+    setShowAll(false);
     setShowForm(false);
   }
 
   function deleteBlockedDate(id: number) {
-    setBlockedDates((current) =>
-      current.filter((item) => item.id !== id)
-    );
+    setBlockedDates((current) => current.filter((item) => item.id !== id));
   }
 
   return (
@@ -168,66 +164,42 @@ export default function Admin_BlockDate() {
         <section className="admin-blockdates-card">
           <div className="admin-blockdates-header">
             <div className="admin-blockdates-title">
-              <CalendarDays size={19} />
+              <span className="admin-blockdates-title-icon"><CalendarDays size={25} /></span>
               <h1>Block Dates</h1>
             </div>
 
-            <button
-              type="button"
-              className="admin-blockdates-add"
-              onClick={openBlockForm}
-            >
-              <Plus size={16} />
+            <button type="button" className="admin-blockdates-add" onClick={openBlockForm}>
+              <Plus size={20} />
               Block Date
             </button>
           </div>
 
           <div className="admin-blockdates-calendar">
             <div className="admin-blockdates-month">
-              <button
-                type="button"
-                aria-label="Previous month"
-                onClick={() => changeMonth(-1)}
-              >
-                <ChevronLeft size={17} />
+              <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)}>
+                <ChevronLeft size={22} />
               </button>
-
-              <strong>{monthLabel}</strong>
-
-              <button
-                type="button"
-                aria-label="Next month"
-                onClick={() => changeMonth(1)}
-              >
-                <ChevronRight size={17} />
+              <strong><CalendarDays size={22} /> {monthLabel}</strong>
+              <button type="button" aria-label="Next month" onClick={() => changeMonth(1)}>
+                <ChevronRight size={22} />
               </button>
             </div>
 
             <div className="admin-blockdates-grid">
               {weekdays.map((day) => (
-                <div className="admin-blockdates-weekday" key={day}>
-                  {day}
-                </div>
+                <div className="admin-blockdates-weekday" key={day}>{day}</div>
               ))}
 
               {calendarDays.map((day, index) => {
                 if (day === null) {
-                  return (
-                    <div
-                      className="admin-blockdates-empty"
-                      key={`empty-${index}`}
-                    />
-                  );
+                  return <div className="admin-blockdates-empty" key={`empty-${index}`} />;
                 }
 
-                const date = toDateString(
-                  new Date(
-                    currentMonth.getFullYear(),
-                    currentMonth.getMonth(),
-                    day
-                  )
-                );
-
+                const date = toDateString(new Date(
+                  currentMonth.getFullYear(),
+                  currentMonth.getMonth(),
+                  day
+                ));
                 const blocked = isBlocked(date);
                 const selected = selectedDate === date;
 
@@ -235,8 +207,7 @@ export default function Admin_BlockDate() {
                   <button
                     type="button"
                     key={date}
-                    className={`admin-blockdates-day ${blocked ? "blocked" : ""
-                      } ${selected ? "selected" : ""}`}
+                    className={`admin-blockdates-day ${blocked ? "blocked" : ""} ${selected ? "selected" : ""}`}
                     onClick={() => setSelectedDate(date)}
                     aria-pressed={selected}
                     title={blocked ? "Blocked date" : "Select date"}
@@ -250,52 +221,39 @@ export default function Admin_BlockDate() {
 
           <div className="admin-blockdates-list-section">
             <div className="admin-blockdates-list-header">
-              <h2>Selected Blocked Dates</h2>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setCurrentMonth(
-                    new Date(
-                      Number(selectedDate.slice(0, 4)),
-                      Number(selectedDate.slice(5, 7)) - 1,
-                      1
-                    )
-                  )
-                }
-              >
-                View All
+              <h2>{showAll ? "All Blocked Dates" : "Selected Blocked Dates"}</h2>
+              <button type="button" onClick={() => setShowAll((value) => !value)}>
+                {showAll ? "Current Month" : "View All"}
               </button>
             </div>
 
             <div className="admin-blockdates-list">
               {visibleBlockedDates.length > 0 ? (
                 visibleBlockedDates.map((item) => (
-                  <article
-                    className="admin-blockdates-list-item"
-                    key={item.id}
-                  >
+                  <article className="admin-blockdates-list-item" key={item.id}>
                     <div className="admin-blockdates-item-date">
                       <strong>{formatDate(item.date)}</strong>
                       <span>{item.reason}</span>
                     </div>
 
                     <span className="admin-blockdates-item-time">
+                      {item.time === "Complete Day" ? <CalendarDays size={19} /> : <Clock3 size={19} />}
                       {item.time}
                     </span>
 
                     <button
                       type="button"
+                      className="admin-blockdates-delete"
                       aria-label={`Remove block for ${formatDate(item.date)}`}
                       onClick={() => deleteBlockedDate(item.id)}
                     >
-                      <Trash2 size={15} />
+                      <Trash2 size={20} />
                     </button>
                   </article>
                 ))
               ) : (
                 <div className="admin-blockdates-empty-message">
-                  No blocked dates for {monthLabel}.
+                  No blocked dates for {showAll ? "this period" : monthLabel}.
                 </div>
               )}
             </div>
@@ -304,10 +262,7 @@ export default function Admin_BlockDate() {
       </div>
 
       {showForm && (
-        <div
-          className="admin-blockdates-modal-overlay"
-          onClick={() => setShowForm(false)}
-        >
+        <div className="admin-blockdates-modal-overlay" onClick={() => setShowForm(false)}>
           <section
             className="admin-blockdates-modal"
             role="dialog"
@@ -316,14 +271,12 @@ export default function Admin_BlockDate() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="admin-blockdates-modal-header">
-              <h2 id="block-date-title">Block a Date</h2>
-
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setShowForm(false)}
-              >
-                <X size={19} />
+              <div>
+                <h2 id="block-date-title">Block a Date</h2>
+                <p>Choose a date and define when the turf is unavailable.</p>
+              </div>
+              <button type="button" aria-label="Close" onClick={() => setShowForm(false)}>
+                <X size={21} />
               </button>
             </div>
 
@@ -339,9 +292,7 @@ export default function Admin_BlockDate() {
             <select
               id="block-type"
               value={blockType}
-              onChange={(event) =>
-                setBlockType(event.target.value as "full" | "custom")
-              }
+              onChange={(event) => setBlockType(event.target.value as "full" | "custom")}
             >
               <option value="custom">Custom Time</option>
               <option value="full">Complete Day</option>
@@ -351,63 +302,28 @@ export default function Admin_BlockDate() {
               <div className="admin-blockdates-time-fields">
                 <div>
                   <label htmlFor="block-start">Start Time</label>
-                  <select
-                    id="block-start"
-                    value={startTime}
-                    onChange={(event) => setStartTime(event.target.value)}
-                  >
-                    {[
-                      "06:00 AM", "07:00 AM", "08:00 AM",
-                      "09:00 AM", "10:00 AM", "11:00 AM",
-                      "12:00 PM", "01:00 PM", "02:00 PM",
-                      "03:00 PM", "04:00 PM", "05:00 PM",
-                      "06:00 PM", "07:00 PM", "08:00 PM",
-                      "09:00 PM", "10:00 PM",
-                    ].map((time) => (
-                      <option key={time}>{time}</option>
-                    ))}
+                  <select id="block-start" value={startTime} onChange={(event) => setStartTime(event.target.value)}>
+                    {startTimes.map((time) => <option key={time}>{time}</option>)}
                   </select>
                 </div>
-
                 <div>
                   <label htmlFor="block-end">End Time</label>
-                  <select
-                    id="block-end"
-                    value={endTime}
-                    onChange={(event) => setEndTime(event.target.value)}
-                  >
-                    {[
-                      "07:00 AM", "08:00 AM", "09:00 AM",
-                      "10:00 AM", "11:00 AM", "12:00 PM",
-                      "01:00 PM", "02:00 PM", "03:00 PM",
-                      "04:00 PM", "05:00 PM", "06:00 PM",
-                      "07:00 PM", "08:00 PM", "09:00 PM",
-                      "10:00 PM", "11:00 PM",
-                    ].map((time) => (
-                      <option key={time}>{time}</option>
-                    ))}
+                  <select id="block-end" value={endTime} onChange={(event) => setEndTime(event.target.value)}>
+                    {endTimes.map((time) => <option key={time}>{time}</option>)}
                   </select>
                 </div>
               </div>
             )}
 
             <label htmlFor="block-reason">Reason</label>
-            <select
-              id="block-reason"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            >
+            <select id="block-reason" value={reason} onChange={(event) => setReason(event.target.value)}>
               <option>Maintenance</option>
               <option>Private Event</option>
               <option>Weather</option>
               <option>Other</option>
             </select>
 
-            <button
-              type="button"
-              className="admin-blockdates-submit"
-              onClick={addBlockedDate}
-            >
+            <button type="button" className="admin-blockdates-submit" onClick={addBlockedDate}>
               Confirm Block Date
             </button>
           </section>

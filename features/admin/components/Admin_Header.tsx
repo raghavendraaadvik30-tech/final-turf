@@ -3,22 +3,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { useClerk, useUser } from "@clerk/nextjs";
-
 import {
   CalendarDays,
-  ChevronDown,
-  Menu,
-  X,
   UserCircle,
+  ChevronDown,
 } from "lucide-react";
-
-import "../admin.css";
-
-type AdminHeaderProps = {
-  activePage?: string;
-};
 
 const navigation = [
   { label: "Dashboard", href: "/admin/dashboard" },
@@ -26,125 +15,84 @@ const navigation = [
   { label: "Time Slots & Pricing", href: "/admin/time-slots" },
   { label: "Block Dates", href: "/admin/blocked-dates" },
   { label: "Users", href: "/admin/users" },
-  { label: "Reports", href: "/admin/reports" },
+
 ];
 
-export default function Admin_Header({
-  activePage,
-}: AdminHeaderProps) {
+export default function Admin_Header() {
   const pathname = usePathname();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-
-  const { signOut } = useClerk();
-  const { user } = useUser();
-
   return (
-    <header className="admin-header">
-      <div className="admin-header__inner">
+    <header className="gamespot-admin-header">
+      {/* Branding */}
+      <Link
+        href="/admin/dashboard"
+        className="gamespot-admin-brand"
+      >
+        <div className="gamespot-admin-logo">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path
+              d="M32 3L57 17V47L32 61L7 47V17L32 3Z"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              d="M32 15L46 23V41L32 49L18 41V23L32 15Z"
+              stroke="currentColor"
+              strokeWidth="3"
+            />
+            <path
+              d="M32 25L39 29V36L32 40L25 36V29L32 25Z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
 
-        {/* Brand */}
-        <Link href="/admin/dashboard" className="admin-header__brand">
-          <span className="admin-header__logo">⚽</span>
+        <div className="gamespot-admin-brand-text">
+          <h2>
+            GAME<span>SPOT</span>
+          </h2>
+          <p>PLAY MORE. BOOK SMART.</p>
+        </div>
+      </Link>
 
-          <span className="admin-header__brand-text">
-            <strong>GREEN TURF ARENA</strong>
-            <small>ADMIN PANEL</small>
-          </span>
-        </Link>
+      {/* Navigation */}
+      <nav
+        className="gamespot-admin-navigation"
+        aria-label="Admin navigation"
+      >
+        {navigation.map((item) => {
+          const isActive = pathname === item.href;
 
-        {/* Mobile Menu Button */}
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`gamespot-admin-nav-link ${isActive ? "active" : ""
+                }`}
+              aria-current={isActive ? "page" : undefined}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Right actions */}
+      <div className="gamespot-admin-actions">
+        <div className="gamespot-admin-date">
+          <CalendarDays size={17} />
+          <span>Oct 20, 2026 – Oct 27, 2026</span>
+        </div>
+
         <button
           type="button"
-          className="admin-header__mobile-toggle"
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="gamespot-admin-profile"
+          aria-label="Admin profile"
         >
-          {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+          <UserCircle size={30} />
+          <span>Admin</span>
+          <ChevronDown size={16} />
         </button>
-
-        {/* Navigation */}
-        <nav
-          className={`admin-header__nav ${
-            mobileMenuOpen ? "admin-header__nav--open" : ""
-          }`}
-          aria-label="Main navigation"
-        >
-          {navigation.map((item) => {
-            const active =
-              activePage
-                ? activePage === item.label
-                : pathname === item.href ||
-                  (item.href !== "/admin/dashboard" &&
-                    pathname.startsWith(`${item.href}/`));
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`admin-header__nav-link ${
-                  active ? "admin-header__nav-link--active" : ""
-                }`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Header Actions */}
-        <div className="admin-header__actions">
-
-          <button
-            type="button"
-            className="admin-header__date"
-            aria-label="Selected date range"
-          >
-            <CalendarDays size={15} />
-            <span>Oct 20, 2026 - Oct 27, 2026</span>
-          </button>
-
-          {/* Profile */}
-          <div className="admin-header__profile-wrapper">
-            <button
-              type="button"
-              className="admin-header__profile"
-              onClick={() => setProfileOpen(!profileOpen)}
-              aria-expanded={profileOpen}
-            >
-              <span className="admin-header__avatar">
-                <UserCircle size={23} />
-              </span>
-
-              <span>{user?.firstName || "Admin"}</span>
-
-              <ChevronDown size={14} />
-            </button>
-
-            {profileOpen && (
-              <div className="admin-header__profile-menu">
-                <Link
-                  href="/admin/profile"
-                  onClick={() => setProfileOpen(false)}
-                >
-                  My Profile
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    signOut({ redirectUrl: "/" })
-                  }
-                >
-                  Sign out
-                </button>
-              </div>
-            )}
-          </div>
-
-        </div>
       </div>
     </header>
   );

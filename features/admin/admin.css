@@ -1,359 +1,92 @@
-.admin-header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    width: 100%;
-    color: #f5f8f5;
-    background: #031d19;
-    border-bottom: 1px solid rgba(190, 255, 57, 0.14);
-    font-family: Arial, Helvetica, sans-serif;
-}
-
-.admin-header,
-.admin-header * {
-    box-sizing: border-box;
-}
-
-.admin-header__inner {
-    min-height: 76px;
-    max-width: 1600px;
-    margin: 0 auto;
-    padding: 10px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 22px;
-}
-
-.admin-header__brand {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    flex-shrink: 0;
-    color: inherit;
-    text-decoration: none;
-}
-
-.admin-header__logo {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    font-size: 25px;
-}
-
-.admin-header__brand-text {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.admin-header__brand-text strong {
-    color: #c4ff40;
-    font-size: 13px;
-    font-weight: 850;
-    letter-spacing: -0.3px;
-    white-space: nowrap;
-}
-
-.admin-header__brand-text small {
-    color: #b7c4bc;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-}
-
-.admin-header__nav {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 4px;
-    background: #06241f;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 9px;
-}
-
-.admin-header__nav-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 33px;
-    padding: 0 13px;
-    border-radius: 7px;
-    color: #d0d9d3;
-    font-size: 11px;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: color 0.2s, background 0.2s;
-}
-
-.admin-header__nav-link:hover {
-    color: #c4ff40;
-}
-
-.admin-header__nav-link--active {
-    color: #071307;
-    background: #c4ff40;
-    font-weight: 750;
-}
-
-.admin-header__nav-link--active:hover {
-    color: #071307;
-    background: #d0ff66;
-}
-
-.admin-header__actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 18px;
-    flex-shrink: 0;
-}
-
-.admin-header__date {
-    min-height: 34px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 11px;
-    color: #dce5df;
-    background: #031612;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 7px;
-    font-size: 10px;
-    white-space: nowrap;
-}
-
-.admin-header__date svg {
-    color: #d5e0d8;
-}
-
-.admin-header__profile-wrapper {
-    position: relative;
-}
-
-.admin-header__profile {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 3px;
-    color: #f5f8f5;
-    background: transparent;
-    border: none;
-    font-size: 11px;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.admin-header__avatar {
-    width: 29px;
-    height: 29px;
-    display: grid;
-    place-items: center;
-    color: #c5d0c8;
-    background: #263d37;
-    border-radius: 50%;
-}
-
-.admin-header__profile-menu {
-    position: absolute;
-    top: calc(100% + 12px);
-    right: 0;
-    z-index: 110;
-    min-width: 150px;
-    display: flex;
-    flex-direction: column;
-    padding: 6px;
-    background: #08251e;
-    border: 1px solid rgba(196, 255, 64, 0.22);
-    border-radius: 9px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
-}
-
-.admin-header__profile-menu a,
-.admin-header__profile-menu button {
-    display: block;
-    padding: 10px;
-    color: #edf4ef;
-    background: transparent;
-    border: none;
-    border-radius: 5px;
-    text-align: left;
-    font-size: 12px;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.admin-header__profile-menu a:hover,
-.admin-header__profile-menu button:hover {
-    color: #c4ff40;
-    background: rgba(196, 255, 64, 0.08);
-}
-
-.admin-header__mobile-toggle {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    color: #c4ff40;
-    background: #08251e;
-    border: 1px solid rgba(196, 255, 64, 0.2);
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-@media (max-width: 1200px) {
-    .admin-header__inner {
-        gap: 12px;
-        padding-inline: 16px;
-    }
-
-    .admin-header__nav-link {
-        padding-inline: 9px;
-        font-size: 10px;
-    }
-
-    .admin-header__actions {
-        gap: 10px;
-    }
-
-    .admin-header__date {
-        padding-inline: 8px;
-    }
-}
-
-@media (max-width: 950px) {
-    .admin-header__inner {
-        flex-wrap: wrap;
-        min-height: 68px;
-    }
-
-    .admin-header__mobile-toggle {
-        display: flex;
-        margin-left: auto;
-    }
-
-    .admin-header__actions {
-        margin-left: auto;
-    }
-
-    .admin-header__nav {
-        display: none;
-        order: 5;
-        width: 100%;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 5px;
-        padding: 8px;
-    }
-
-    .admin-header__nav--open {
-        display: flex;
-    }
-
-    .admin-header__nav-link {
-        justify-content: flex-start;
-        min-height: 40px;
-        padding-inline: 13px;
-        font-size: 12px;
-    }
-}
-
-@media (max-width: 560px) {
-    .admin-header__inner {
-        padding: 10px 12px;
-        gap: 10px;
-    }
-
-    .admin-header__brand-text strong {
-        font-size: 11px;
-    }
-
-    .admin-header__logo {
-        width: 28px;
-        height: 28px;
-        font-size: 21px;
-    }
-
-    .admin-header__actions {
-        order: 4;
-        width: 100%;
-        justify-content: space-between;
-    }
-
-    .admin-header__date {
-        flex: 1;
-        justify-content: center;
-        font-size: 10px;
-    }
-}
-
-/* dashboard */
-
-
-/* ======================================
-   ADMIN DASHBOARD CONTENT — NO HEADER
-====================================== */
+/* ==========================================
+   GAMESPOT ADMIN DASHBOARD
+   White + Lime Green Theme
+========================================== */
 
 .admin-dashboard {
-    min-height: calc(100vh - 64px);
-    padding: 42px 35px 55px;
-    color: #f5f8f5;
-    background:
-        radial-gradient(ellipse at 50% 0%, rgba(0, 90, 58, 0.12), transparent 60%),
-        #031a14;
-    font-family: Arial, Helvetica, sans-serif;
+    width: 100%;
+    min-height: 100vh;
+    padding: 30px;
+    background: #FFFFFF;
+    color: #1F2937;
 }
 
 .admin-dashboard__inner {
     width: 100%;
-    max-width: 1700px;
+    max-width: 1600px;
     margin: 0 auto;
 }
 
+/* Heading */
+
 .admin-dashboard__heading {
-    margin-bottom: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 30px;
 }
 
 .admin-dashboard__heading h1 {
     margin: 0;
-    color: #f6f8f6;
-    font-size: clamp(30px, 3vw, 46px);
-    font-weight: 800;
-    letter-spacing: -1.2px;
+    color: #1F2937;
+    font-size: 36px;
+    font-weight: 850;
+    letter-spacing: -1px;
 }
 
 .admin-dashboard__heading p {
-    margin: 7px 0 0;
-    color: #b5c4bd;
-    font-size: 17px;
+    margin: 8px 0 0;
+    color: #6B7280;
+    font-size: 16px;
 }
 
-/* KPI cards */
+.admin-dashboard__date {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 18px;
+    border: 1px solid #D1D5DB;
+    border-radius: 11px;
+    background: #F4FBEA;
+    color: #1F2937;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.admin-dashboard__date svg {
+    color: #58A900;
+}
+
+/* Statistics cards */
 
 .admin-dashboard__stats {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 17px;
     margin-bottom: 28px;
 }
 
 .admin-stat-card {
-    min-width: 0;
-    min-height: 142px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 21px 18px;
-    background: linear-gradient(135deg, #04110d, #020c09);
-    border: 1px solid rgba(0, 190, 132, 0.22);
-    border-left: 5px solid #c4ff40;
-    border-radius: 13px;
-    box-shadow: 0 7px 25px rgba(0, 0, 0, 0.12);
+    gap: 12px;
+    min-width: 0;
+    min-height: 155px;
+    padding: 22px 18px;
+    border: 1px solid #D1D5DB;
+    border-left: 5px solid #A8E600;
+    border-radius: 16px;
+    background: #F4FBEA;
+    box-shadow: 0 4px 15px rgba(31, 41, 55, 0.04);
+    transition: 0.2s ease;
+}
+
+.admin-stat-card:hover {
+    transform: translateY(-3px);
+    border-color: #A8E600;
+    box-shadow: 0 8px 22px rgba(88, 169, 0, 0.10);
 }
 
 .admin-stat-card__content {
@@ -361,157 +94,168 @@
 }
 
 .admin-stat-card__content p {
-    margin: 0 0 10px;
-    color: #c7d1cb;
+    margin: 0 0 13px;
+    color: #1F2937;
     font-size: 12px;
-    font-weight: 600;
-    line-height: 1.4;
+    font-weight: 800;
+    letter-spacing: 0.4px;
 }
 
 .admin-stat-card__content h2 {
-    margin: 0 0 7px;
-    color: #f6f8f6;
-    font-size: clamp(20px, 1.8vw, 29px);
-    font-weight: 800;
-    line-height: 1.1;
+    margin: 0;
+    color: #1F2937;
+    font-size: clamp(21px, 2vw, 30px);
+    font-weight: 850;
+    line-height: 1.2;
     overflow-wrap: anywhere;
 }
 
-.admin-stat-card__content span {
-    display: block;
-    color: #c3cec7;
-    font-size: 11px;
-    line-height: 1.4;
-}
-
-.admin-stat-card__content span.positive {
-    color: #c4ff40;
-}
-
 .admin-stat-card__icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
     width: 54px;
-    height: 58px;
-    flex: 0 0 54px;
-    display: grid;
-    place-items: center;
-    color: #c4ff40;
-    background: rgba(196, 255, 64, 0.09);
-    border: 1px solid rgba(196, 255, 64, 0.17);
+    height: 54px;
+    border: 1px solid #DCEBBE;
     border-radius: 14px;
+    background: #FFFFFF;
+    color: #58A900;
 }
 
-/* Charts layout */
+/* Chart layout */
 
 .admin-dashboard__charts {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
-    gap: 16px;
+    grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+    gap: 22px;
     align-items: stretch;
 }
 
 .admin-chart-card {
     min-width: 0;
-    padding: 24px;
-    background: linear-gradient(145deg, #03140f, #020e0a);
-    border: 1px solid rgba(0, 190, 132, 0.23);
-    border-radius: 14px;
-}
-
-.admin-chart-card h2 {
-    margin: 0;
-    color: #f2f6f2;
-    font-size: 21px;
-    font-weight: 750;
+    padding: 25px;
+    border: 1px solid #D1D5DB;
+    border-radius: 17px;
+    background: #FFFFFF;
+    box-shadow: 0 4px 18px rgba(31, 41, 55, 0.045);
 }
 
 .admin-chart-card__header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 18px;
+    gap: 15px;
+    margin-bottom: 22px;
 }
 
-.admin-chart-card__controls {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 16px;
+.admin-chart-card__header h2 {
+    margin: 0;
+    color: #1F2937;
+    font-size: 23px;
+    font-weight: 850;
 }
+
+.admin-chart-card__header p {
+    margin: 7px 0 0;
+    color: #6B7280;
+    font-size: 14px;
+}
+
+/* Chart legend */
 
 .admin-chart-legend {
-    display: inline-flex;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.admin-chart-legend span {
+    display: flex;
     align-items: center;
     gap: 8px;
-    color: #e0e8e2;
+    color: #1F2937;
     font-size: 13px;
-    white-space: nowrap;
+    font-weight: 600;
 }
 
 .legend-dot {
+    display: inline-block;
     width: 11px;
     height: 11px;
-    display: inline-block;
     border-radius: 50%;
 }
 
-.legend-dot--football {
-    background: #c4ff40;
-}
-
 .legend-dot--cricket {
-    background: #278bff;
+    background: #58A900;
 }
 
-.admin-chart-card__controls select {
-    min-height: 42px;
-    padding: 0 13px;
-    color: #f1f6f1;
-    background: #04140f;
-    border: 1px solid #28483b;
-    border-radius: 9px;
-    outline: none;
-    font-size: 12px;
-    cursor: pointer;
+.legend-dot--football {
+    background: #A8E600;
 }
 
-.admin-chart-card__controls select:focus {
-    border-color: #c4ff40;
-}
-
-.admin-chart-card__controls select option {
-    color: #fff;
-    background: #04140f;
-}
+/* Daily bookings chart */
 
 .admin-chart {
     width: 100%;
-    height: 285px;
-    min-width: 0;
+    height: 340px;
+    min-height: 280px;
+}
+
+.admin-chart-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+    padding-top: 16px;
+    border-top: 1px solid #E0E7EF;
+}
+
+.admin-chart-footer span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #6B7280;
+    font-size: 13px;
+}
+
+.admin-chart-footer span svg {
+    color: #58A900;
+}
+
+.admin-chart-footer strong {
+    color: #58A900;
+    font-size: 13px;
+    font-weight: 750;
 }
 
 /* Sports donut chart */
 
-.admin-chart-card--sports>h2 {
-    margin-bottom: 22px;
+.admin-chart-card--sports {
+    display: flex;
+    flex-direction: column;
 }
 
 .admin-sports-chart {
-    min-height: 285px;
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
-    gap: 18px;
+    gap: 20px;
+    min-height: 320px;
 }
 
 .admin-donut {
     position: relative;
-    width: min(56%, 270px);
-    min-width: 150px;
-    aspect-ratio: 1;
-    flex-shrink: 0;
+    flex: 0 0 55%;
+    width: 55%;
+    max-width: 270px;
+    height: 270px;
+    min-width: 0;
 }
 
 .admin-donut__center {
@@ -522,1485 +266,2130 @@
     justify-content: center;
     flex-direction: column;
     pointer-events: none;
+    text-align: center;
 }
 
 .admin-donut__center strong {
-    color: #f5f8f5;
-    font-size: 28px;
-    font-weight: 800;
+    color: #1F2937;
+    font-size: 34px;
+    font-weight: 850;
 }
 
 .admin-donut__center span {
-    margin-top: 4px;
-    color: #d4ded7;
+    max-width: 100px;
+    margin-top: 6px;
+    color: #6B7280;
     font-size: 13px;
+    line-height: 1.5;
 }
+
+/* Sports legend */
 
 .admin-sports-legend {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 22px;
-    min-width: 0;
+    gap: 24px;
+    min-width: 115px;
 }
 
 .admin-sports-legend__item {
     display: grid;
-    grid-template-columns: 13px auto auto;
+    grid-template-columns: 1fr auto auto;
     align-items: center;
     gap: 9px;
-    color: #e1e9e3;
-    font-size: 13px;
 }
 
-.admin-sports-legend__item i {
+.admin-sports-legend__name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    grid-column: 1 / -1;
+    color: #1F2937;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-sports-legend__name i {
     width: 12px;
     height: 12px;
+    flex-shrink: 0;
     border-radius: 50%;
 }
 
-.admin-sports-legend__item strong {
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
+.admin-sports-legend__item>strong {
+    color: #1F2937;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.admin-sports-percentage {
+    color: #58A900;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.admin-sports-progress {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #E0E7EF;
+}
+
+.admin-sports-progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
 }
 
 /* Responsive */
 
-@media (max-width: 1450px) {
-    .admin-dashboard {
-        padding-right: 24px;
-        padding-left: 24px;
-    }
-
+@media (max-width: 1250px) {
     .admin-dashboard__stats {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .admin-dashboard__charts {
-        grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
-    }
-}
-
-@media (max-width: 1000px) {
-    .admin-dashboard__charts {
         grid-template-columns: 1fr;
     }
 
-    .admin-chart-card--sports .admin-sports-chart {
-        justify-content: center;
-    }
-
-    .admin-donut {
-        width: 230px;
+    .admin-sports-chart {
+        justify-content: flex-start;
     }
 }
 
-@media (max-width: 650px) {
+@media (max-width: 768px) {
     .admin-dashboard {
-        padding: 25px 14px 35px;
+        padding: 20px 15px;
     }
 
     .admin-dashboard__heading {
-        margin-bottom: 25px;
-    }
-
-    .admin-dashboard__heading p {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .admin-dashboard__stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .admin-stat-card {
-        min-height: 130px;
-        padding: 15px 11px;
-        gap: 7px;
-    }
-
-    .admin-stat-card__content p {
-        font-size: 10px;
-    }
-
-    .admin-stat-card__content h2 {
-        font-size: 21px;
-    }
-
-    .admin-stat-card__content span {
-        font-size: 10px;
-    }
-
-    .admin-stat-card__icon {
-        width: 38px;
-        height: 40px;
-        flex-basis: 38px;
-    }
-
-    .admin-stat-card__icon svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .admin-chart-card {
-        padding: 16px 12px;
-    }
-
-    .admin-chart-card h2 {
-        font-size: 18px;
-    }
-
-    .admin-chart-card__header {
         align-items: flex-start;
         flex-direction: column;
     }
 
-    .admin-chart-card__controls {
-        justify-content: flex-start;
-        gap: 10px;
+    .admin-dashboard__heading h1 {
+        font-size: 29px;
+    }
+
+    .admin-dashboard__stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .admin-stat-card {
+        min-height: 125px;
+        padding: 16px 12px;
+    }
+
+    .admin-stat-card__icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .admin-chart-card {
+        padding: 18px;
+    }
+
+    .admin-chart {
+        height: 290px;
+    }
+
+    .admin-sports-chart {
+        flex-direction: column;
+        gap: 20px;
+        padding: 10px 0;
+    }
+
+    .admin-donut {
+        flex: none;
+        width: 230px;
+        height: 230px;
+    }
+
+    .admin-sports-legend {
+        width: 100%;
+    }
+}
+
+@media (max-width: 430px) {
+    .admin-dashboard__stats {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-stat-card {
+        min-height: 105px;
+    }
+
+    .admin-chart-card__header {
+        flex-direction: column;
     }
 
     .admin-chart {
         height: 250px;
     }
 
-    .admin-sports-chart {
+    .admin-chart-footer {
+        align-items: flex-start;
         flex-direction: column;
-        gap: 24px;
-        padding: 10px 0;
-    }
-
-    .admin-donut {
-        width: 220px;
-    }
-
-    .admin-sports-legend {
-        width: 100%;
-        gap: 15px;
-    }
-
-    .admin-sports-legend__item {
-        grid-template-columns: 13px 1fr auto;
     }
 }
 
-/* =================================
-   ADMIN BOOKINGS - TODAY'S BOOKINGS
-================================= */
+/* =========================================
+   GAMESPOT ADMIN COMMON HEADER
+   Shared across all admin pages
+========================================= */
 
-.admin-bookings-page {
-    min-height: calc(100vh - 64px);
-    padding: 24px 30px 45px;
-    color: #f5f8f5;
-    background: #031a14;
-    font-family: Arial, Helvetica, sans-serif;
-}
+.gamespot-admin-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
 
-.admin-bookings-container {
+    display: grid;
+    grid-template-columns: minmax(210px, 1fr) auto minmax(250px, 1fr);
+    align-items: center;
+    gap: 20px;
+
     width: 100%;
-    max-width: 1500px;
-    margin: 0 auto;
+    min-height: 88px;
+    padding: 12px 35px;
+
+    background: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 0 0 16px 16px;
+
+    box-shadow: 0 3px 12px rgba(31, 41, 55, 0.05);
 }
 
-.admin-bookings-toolbar {
+/* Branding */
+
+.gamespot-admin-brand {
     display: flex;
-    justify-content: flex-end;
-    margin-bottom: 17px;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    text-decoration: none;
 }
 
-.admin-export-button {
-    min-height: 44px;
+.gamespot-admin-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 48px;
+    height: 48px;
+
+    color: #58A900;
+}
+
+.gamespot-admin-logo svg {
+    width: 100%;
+    height: 100%;
+}
+
+.gamespot-admin-brand-text h2 {
+    margin: 0;
+    color: #1F2937;
+    font-size: 25px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.8px;
+}
+
+.gamespot-admin-brand-text h2 span {
+    color: #58A900;
+}
+
+.gamespot-admin-brand-text p {
+    margin: 5px 0 0;
+    color: #58A900;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 2px;
+    white-space: nowrap;
+}
+
+/* Navigation */
+
+.gamespot-admin-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+
+    padding: 6px;
+    border: 1px solid #D1D5DB;
+    border-radius: 12px;
+    background: #F4FBEA;
+}
+
+.gamespot-admin-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 43px;
+    padding: 0 15px;
+
+    border-radius: 9px;
+    color: #1F2937;
+
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.gamespot-admin-nav-link:hover {
+    background: #EAF6D5;
+    color: #58A900;
+}
+
+.gamespot-admin-nav-link.active {
+    background: #A8E600;
+    color: #1F2937;
+    font-weight: 800;
+}
+
+/* Right actions */
+
+.gamespot-admin-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 22px;
+}
+
+.gamespot-admin-date {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-height: 43px;
+    padding: 0 13px;
+
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    background: #FFFFFF;
+
+    color: #1F2937;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.gamespot-admin-date svg {
+    color: #58A900;
+}
+
+.gamespot-admin-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 5px;
+    border: none;
+    background: transparent;
+
+    color: #1F2937;
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.gamespot-admin-profile svg:first-child {
+    color: #58A900;
+}
+
+.gamespot-admin-profile svg:last-child {
+    color: #6B7280;
+}
+
+/* Responsive */
+
+@media (max-width: 1250px) {
+    .gamespot-admin-header {
+        grid-template-columns: auto 1fr;
+        gap: 12px;
+        padding: 12px 20px;
+    }
+
+    .gamespot-admin-navigation {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        overflow-x: auto;
+        justify-content: flex-start;
+    }
+
+    .gamespot-admin-actions {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+
+@media (max-width: 650px) {
+    .gamespot-admin-header {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .gamespot-admin-brand {
+        justify-content: center;
+    }
+
+    .gamespot-admin-brand-text h2 {
+        font-size: 22px;
+    }
+
+    .gamespot-admin-navigation {
+        grid-column: 1;
+        grid-row: auto;
+        justify-content: flex-start;
+    }
+
+    .gamespot-admin-nav-link {
+        padding: 0 12px;
+        font-size: 12px;
+    }
+
+    .gamespot-admin-actions {
+        grid-column: 1;
+        grid-row: auto;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .gamespot-admin-date {
+        font-size: 11px;
+        padding: 0 9px;
+    }
+}
+
+@media (max-width: 380px) {
+    .gamespot-admin-date {
+        white-space: normal;
+        font-size: 10px;
+    }
+
+    .gamespot-admin-profile {
+        font-size: 11px;
+    }
+}
+
+.admin-page-content {
+    width: 100%;
+    min-height: calc(100vh - 88px);
+    background: #FFFFFF;
+}
+
+/* GameSpot bookings table */
+.gs-bookings-section {
+    width: 100%;
+    padding: 24px;
+    color: #1F2937;
+    background: #FFFFFF;
+    font-family: Arial, Helvetica, sans-serif;
+    box-sizing: border-box;
+}
+
+.gs-bookings-section *,
+.gs-bookings-section *::before,
+.gs-bookings-section *::after {
+    box-sizing: border-box;
+}
+
+.gs-bookings-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0 0 28px;
+}
+
+.gs-brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.gs-brand-mark {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border: 4px solid #58A900;
+    outline: 2px solid #A8E600;
+    outline-offset: -9px;
+    color: #58A900;
+    font-size: 23px;
+    font-weight: 900;
+    clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+}
+
+.gs-brand-name {
+    color: #1F2937;
+    font-size: 25px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: -.8px;
+}
+
+.gs-brand-name span {
+    color: #58A900;
+}
+
+.gs-brand-tagline {
+    margin-top: 6px;
+    color: #58A900;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.gs-export-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 0 23px;
-    color: #071307;
-    background: #c4ff40;
-    border: 0;
-    border-radius: 9px;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 1px solid #A8E600;
+    border-radius: 12px;
+    background: #A8E600;
+    color: #1F2937;
     font-size: 14px;
-    font-weight: 750;
+    font-weight: 800;
     cursor: pointer;
-    transition: background 0.2s, transform 0.2s;
+    transition: background .2s ease, transform .2s ease;
 }
 
-.admin-export-button:hover {
-    background: #d3ff72;
+.gs-export-button:hover {
+    background: #58A900;
+    border-color: #58A900;
+    color: #FFFFFF;
     transform: translateY(-1px);
 }
 
-/* Booking card */
-
-.admin-bookings-card {
-    padding: 17px 15px 14px;
-    background: linear-gradient(145deg, #03150f, #020e0a);
-    border: 1px solid rgba(0, 190, 125, 0.45);
-    border-radius: 13px;
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+.gs-bookings-card {
+    width: 100%;
+    padding: 22px 20px 14px;
+    border: 1px solid #D1D5DB;
+    border-radius: 17px;
+    background: #FFFFFF;
+    box-shadow: 0 5px 18px rgba(31, 41, 55, .045);
 }
 
-.admin-bookings-card__header {
+.gs-bookings-card-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 14px;
-    padding: 0 9px;
+    gap: 16px;
+    margin: 0 4px 22px;
 }
 
-.admin-bookings-card__header h1 {
+.gs-bookings-card-heading h2 {
     margin: 0;
-    color: #f5f8f5;
-    font-size: 22px;
-    font-weight: 800;
+    color: #1F2937;
+    font-size: 23px;
+    font-weight: 850;
+    letter-spacing: -.45px;
 }
 
-.admin-bookings-view-all {
+.gs-bookings-card-heading p {
+    margin: 6px 0 0;
+    color: #6B7280;
+    font-size: 13px;
+}
+
+.gs-view-all {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    color: #c4ff40;
-    background: transparent;
+    gap: 5px;
+    padding: 8px 4px 8px 12px;
     border: 0;
-    font-size: 13px;
-    font-weight: 700;
+    background: transparent;
+    color: #58A900;
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.admin-bookings-view-all span {
-    font-size: 25px;
-    line-height: 15px;
+.gs-view-all:hover {
+    color: #1F2937;
 }
 
-/* Table */
-
-.admin-bookings-table-wrapper {
+.gs-table-wrap {
     width: 100%;
     overflow-x: auto;
-    border: 1px solid rgba(0, 190, 125, 0.17);
     border-radius: 10px;
 }
 
-.admin-bookings-table {
+.gs-bookings-table {
     width: 100%;
-    min-width: 780px;
-    border-collapse: collapse;
+    min-width: 1120px;
+    border-collapse: separate;
+    border-spacing: 0;
     text-align: left;
 }
 
-.admin-bookings-table thead {
-    background: #09231c;
+.gs-bookings-table thead th {
+    padding: 15px 13px;
+    background: #F4FBEA;
+    color: #1F2937;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
 }
 
-.admin-bookings-table th {
-    height: 42px;
-    padding: 0 16px;
-    color: #d5e0d9;
-    font-size: 12px;
+.gs-bookings-table thead th:first-child {
+    border-radius: 9px 0 0 0;
+}
+
+.gs-bookings-table thead th:last-child {
+    border-radius: 0 9px 0 0;
+}
+
+.gs-bookings-table tbody td {
+    height: 65px;
+    padding: 10px 13px;
+    border-bottom: 1px solid #D1D5DB;
+    background: #FFFFFF;
+    color: #1F2937;
+    font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
 }
 
-.admin-bookings-table td {
-    height: 44px;
-    padding: 5px 16px;
-    color: #edf2ee;
-    border-top: 1px solid rgba(150, 190, 170, 0.11);
-    font-size: 12px;
-    white-space: nowrap;
+.gs-bookings-table tbody tr:nth-child(even) td {
+    background: #F8FCF2;
 }
 
-.admin-bookings-table tbody tr {
-    background: rgba(0, 12, 8, 0.35);
-    transition: background 0.2s;
+.gs-bookings-table tbody tr:hover td {
+    background: #F4FBEA;
 }
 
-.admin-bookings-table tbody tr:hover {
-    background: rgba(196, 255, 64, 0.045);
+.gs-row-number {
+    width: 42px;
+    color: #6B7280 !important;
+    font-weight: 750 !important;
 }
 
-/* User */
-
-.admin-booking-user {
-    display: flex;
+.gs-user-cell,
+.gs-icon-cell,
+.gs-sport-cell {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
-.admin-booking-user strong {
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.admin-booking-avatar {
-    width: 27px;
-    height: 27px;
-    display: grid;
+.gs-user-icon {
+    width: 31px;
+    height: 31px;
+    display: inline-grid;
+    flex: 0 0 31px;
     place-items: center;
-    flex-shrink: 0;
-    color: #b9d4d0;
-    background: #183b3b;
-    border: 1px solid #315b5b;
+    border: 1.5px solid #58A900;
     border-radius: 50%;
+    color: #58A900;
 }
 
-.admin-booking-avatar svg {
-    width: 20px;
+.gs-icon-cell svg {
+    flex: 0 0 auto;
+    color: #58A900;
 }
 
-/* Date and sport */
-
-.admin-booking-date,
-.admin-booking-sport {
-    display: flex;
+.gs-sport-icon {
+    width: 23px;
+    display: inline-flex;
     align-items: center;
-    gap: 11px;
+    justify-content: center;
+    font-size: 18px;
 }
 
-.admin-booking-date svg {
-    flex-shrink: 0;
-    color: #72cdb1;
+.gs-court-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 4px 13px;
+    border: 1px solid #A8E600;
+    border-radius: 999px;
+    background: #F4FBEA;
+    color: #1F2937;
+    font-size: 12px;
+    font-weight: 750;
 }
 
-.admin-booking-sport {
-    font-weight: 600;
+.gs-amount {
+    font-weight: 850 !important;
 }
 
-.admin-cricket-icon,
-.admin-football-icon {
-    font-size: 19px;
-}
-
-.admin-booking-amount {
-    font-weight: 700;
-}
-
-/* Status badges */
-
-.admin-booking-status {
-    min-width: 108px;
-    min-height: 28px;
+.gs-status-pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 4px 10px;
-    border-radius: 8px;
-    font-size: 11px;
-    font-weight: 650;
-}
-
-.admin-booking-status.confirmed {
-    color: #d8ffe0;
-    background: rgba(0, 160, 55, 0.22);
-    border: 1px solid #008f35;
-}
-
-.admin-booking-status.confirmed svg {
-    color: #49ed6b;
-}
-
-.admin-booking-status.pending {
-    color: #ffe28a;
-    background: rgba(180, 135, 0, 0.2);
-    border: 1px solid #b18b00;
-}
-
-.admin-booking-status.pending svg {
-    color: #ffd34d;
-}
-
-.admin-booking-status.cancelled {
-    color: #ffd0d0;
-    background: rgba(190, 0, 0, 0.2);
-    border: 1px solid #d71928;
-}
-
-.admin-booking-status.cancelled svg {
-    color: #ff4545;
-}
-
-/* Responsive */
-
-@media (max-width: 700px) {
-    .admin-bookings-page {
-        padding: 20px 12px 35px;
-    }
-
-    .admin-bookings-card {
-        padding: 14px 9px;
-    }
-
-    .admin-bookings-card__header h1 {
-        font-size: 18px;
-    }
-
-    .admin-export-button {
-        min-height: 40px;
-        padding: 0 15px;
-        font-size: 12px;
-    }
-}
-
-/* ==========================================
-   ADMIN TIME SLOTS & PRICING
-========================================== */
-
-.admin-timeslots-page {
-    min-height: calc(100vh - 64px);
-    padding: 24px;
-    color: #f4f8f4;
-    background: #031a14;
-    font-family: Arial, Helvetica, sans-serif;
-}
-
-.admin-timeslots-container {
-    width: 100%;
-    max-width: 1600px;
-    margin: 0 auto;
-}
-
-.admin-timeslots-heading {
-    margin-bottom: 20px;
-    padding-left: 13px;
-    border-left: 4px solid #c4ff40;
-}
-
-.admin-timeslots-heading h1 {
-    margin: 0;
-    font-size: 22px;
+    min-width: 126px;
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 12px;
     font-weight: 800;
 }
 
-.admin-timeslots-heading p {
-    margin: 5px 0 0;
-    color: #aebfb5;
-    font-size: 13px;
+.gs-status-pill.confirmed {
+    border-color: #58A900;
+    background: #EAF8D8;
+    color: #286A00;
 }
 
-/* Main layout */
-
-.admin-timeslots-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 220px;
-    align-items: stretch;
-    gap: 12px;
+.gs-status-pill.pending {
+    border-color: #EAB308;
+    background: #FFF6D8;
+    color: #946200;
 }
 
-.admin-timeslots-calendar,
-.admin-timeslots-editor {
-    min-width: 0;
-    padding: 12px;
-    background: linear-gradient(145deg, #041810, #020e0a);
-    border: 1px solid rgba(0, 190, 125, 0.24);
-    border-radius: 11px;
+.gs-status-pill.cancelled {
+    border-color: #EF4444;
+    background: #FEECEC;
+    color: #B42318;
 }
 
-/* Toolbar */
-
-.admin-timeslots-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.admin-timeslots-tabs {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.admin-timeslots-tabs button {
-    min-height: 32px;
-    padding: 0 15px;
-    color: #e1e9e3;
-    background: #061710;
-    border: 1px solid #254638;
-    border-radius: 7px;
-    font-size: 11px;
-    cursor: pointer;
-}
-
-.admin-timeslots-tabs button.active {
-    color: #071307;
-    background: #c4ff40;
-    border-color: #c4ff40;
-    font-weight: 750;
-}
-
-.admin-timeslots-month {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-height: 34px;
-    padding: 0 8px;
-    color: #eaf1eb;
-    background: #061710;
-    border: 1px solid #28483a;
-    border-radius: 7px;
-    font-size: 11px;
-}
-
-.admin-timeslots-month button {
-    display: grid;
-    place-items: center;
-    padding: 3px;
-    color: #dce8df;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-}
-
-/* Calendar grid */
-
-.admin-timeslots-grid-wrapper {
-    width: 100%;
-    overflow-x: auto;
-}
-
-.admin-timeslots-grid {
-    min-width: 730px;
-    display: grid;
-    grid-template-columns: 116px repeat(7, minmax(66px, 1fr));
-    gap: 3px;
-}
-
-.admin-timeslots-cell {
-    min-width: 0;
-    min-height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 5px 3px;
-    border-radius: 5px;
-    font-size: 10px;
+.gs-empty-state {
+    height: 100px !important;
     text-align: center;
+    color: #6B7280 !important;
 }
 
-.admin-timeslots-cell--head {
-    color: #dce7df;
-    background: #09251c;
-    font-weight: 700;
+.gs-bookings-footer {
+    padding: 12px 4px 0;
+    color: #6B7280;
+    font-size: 12px;
 }
 
-.admin-timeslots-time {
-    justify-content: flex-start;
-    padding-left: 7px;
-    color: #e3ebe5;
-    background: #071a13;
-    font-size: 9px;
-    white-space: nowrap;
+@media (max-width:700px) {
+    .gs-bookings-section {
+        padding: 14px;
+    }
+
+    .gs-bookings-toolbar {
+        align-items: flex-start;
+    }
+
+    .gs-brand-mark {
+        width: 43px;
+        height: 43px;
+    }
+
+    .gs-brand-name {
+        font-size: 20px;
+    }
+
+    .gs-export-button {
+        min-height: 42px;
+        padding: 0 12px;
+        font-size: 12px;
+    }
+
+    .gs-bookings-card {
+        padding: 16px 12px 12px;
+    }
+
+    .gs-bookings-card-heading h2 {
+        font-size: 19px;
+    }
 }
 
-.admin-timeslots-row {
-    display: contents;
+/* GameSpot Time Slots & Pricing — screenshot-matched light theme */
+.gamespot-pricing-page {
+    width: 100%;
+    min-height: 100vh;
+    padding: 26px 28px 32px;
+    color: #1F2937;
+    background: #FFFFFF;
+    font-family: Arial, Helvetica, sans-serif;
+    box-sizing: border-box;
 }
 
-.admin-slot {
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    font-weight: 750;
-    cursor: pointer;
-    transition: filter 0.15s, transform 0.15s;
+.gamespot-pricing-page *,
+.gamespot-pricing-page *::before,
+.gamespot-pricing-page *::after {
+    box-sizing: border-box;
 }
 
-.admin-slot:hover {
-    filter: brightness(1.15);
-    transform: translateY(-1px);
+.pricing-page-heading {
+    margin: 0 0 28px;
 }
 
-.admin-slot.low {
-    color: #102015;
-    background: #a6d978;
+.pricing-title-mark {
+    padding-left: 24px;
+    border-left: 5px solid #A8E600;
 }
 
-.admin-slot.medium {
-    color: #07192b;
-    background: #397ca9;
+.pricing-title-mark h1 {
+    margin: 0;
+    color: #1F2937;
+    font-size: 30px;
+    line-height: 1.2;
+    font-weight: 850;
+    letter-spacing: -.6px;
 }
 
-.admin-slot.high {
-    color: #29250d;
-    background: #e3d59b;
+.pricing-title-mark p {
+    margin: 7px 0 0;
+    color: #4B5563;
+    font-size: 16px;
 }
 
-.admin-slot.blocked {
-    color: #fff;
-    background: #a92e31;
+.pricing-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 16px;
+    align-items: stretch;
 }
 
-/* Price legend */
-
-.admin-timeslots-legend {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-top: 13px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+.pricing-calendar-panel,
+.pricing-side-card {
+    border: 1px solid #D1D5DB;
+    border-radius: 17px;
+    background: #FFFFFF;
+    box-shadow: 0 4px 15px rgba(31, 41, 55, .035);
 }
 
-.admin-timeslots-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: #cbd8cf;
-    font-size: 10px;
+.pricing-calendar-panel {
+    min-width: 0;
+    padding: 20px 20px 18px;
 }
 
-.admin-timeslots-legend i {
-    width: 9px;
-    height: 9px;
-    border-radius: 3px;
-}
-
-.legend-low {
-    background: #a6d978;
-}
-
-.legend-medium {
-    background: #397ca9;
-}
-
-.legend-high {
-    background: #e3d59b;
-}
-
-.legend-blocked {
-    background: #a92e31;
-}
-
-/* Edit slot panel */
-
-.admin-timeslots-editor {
-    padding: 12px;
-}
-
-.admin-timeslots-editor__header {
+.pricing-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 15px;
+    gap: 14px;
+    margin-bottom: 24px;
 }
 
-.admin-timeslots-editor__header h2 {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 750;
-}
-
-.admin-timeslots-editor__header button {
-    width: 25px;
-    height: 25px;
-    display: grid;
-    place-items: center;
-    color: #dce8df;
-    background: #061710;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 50%;
-    cursor: pointer;
-}
-
-.admin-timeslots-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 13px;
-}
-
-.admin-timeslots-field>label {
-    color: #c7d4cb;
-    font-size: 10px;
-}
-
-.admin-timeslots-field input,
-.admin-timeslots-field select,
-.admin-bulk-panel input,
-.admin-bulk-panel select {
-    width: 100%;
-    min-height: 32px;
-    padding: 0 9px;
-    color: #f3f8f3;
-    background: #071b14;
-    border: 1px solid #28483a;
-    border-radius: 6px;
-    outline: none;
-    font-size: 10px;
-}
-
-.admin-timeslots-field input:focus,
-.admin-timeslots-field select:focus {
-    border-color: #c4ff40;
-}
-
-.admin-timeslots-field select option,
-.admin-bulk-panel select option {
-    color: #fff;
-    background: #071b14;
-}
-
-.admin-timeslots-status-options {
+.pricing-tabs {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-.admin-timeslots-status-options button {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 7px;
-    color: #cbd8cf;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 5px;
-    font-size: 10px;
+.pricing-tabs button {
+    min-height: 48px;
+    padding: 0 22px;
+    border: 1px solid #D1D5DB;
+    border-radius: 11px;
+    background: #FFFFFF;
+    color: #1F2937;
+    font-size: 14px;
+    font-weight: 800;
     cursor: pointer;
 }
 
-.admin-timeslots-status-options button:first-child svg {
-    color: #c4ff40;
+.pricing-tabs button.active {
+    border-color: #A8E600;
+    background: #A8E600;
+    color: #1F2937;
 }
 
-.admin-timeslots-status-options button:last-child svg {
-    color: #ff5555;
+.pricing-month-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 1px solid #D1D5DB;
+    border-radius: 11px;
+    background: #FFFFFF;
+    color: #1F2937;
+    white-space: nowrap;
 }
 
-.admin-timeslots-status-options button.selected {
-    background: rgba(196, 255, 64, 0.08);
-    border-color: rgba(196, 255, 64, 0.35);
+.pricing-month-control svg {
+    color: #58A900;
 }
 
-.admin-timeslots-update,
-.admin-bulk-panel>button {
+.pricing-month-control strong {
+    font-size: 14px;
+}
+
+.pricing-month-control button {
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #1F2937;
+    cursor: pointer;
+}
+
+.pricing-month-control button:hover {
+    background: #F4FBEA;
+}
+
+.pricing-grid-scroll {
     width: 100%;
-    min-height: 34px;
-    margin-top: 8px;
-    color: #071307;
-    background: #c4ff40;
+    overflow-x: auto;
+}
+
+.pricing-grid {
+    width: 100%;
+    min-width: 920px;
+    border-collapse: separate;
+    border-spacing: 4px 6px;
+}
+
+.pricing-grid thead th {
+    height: 56px;
+    padding: 8px 6px;
+    border-radius: 9px;
+    background: #F4FBEA;
+    color: #1F2937;
+    font-size: 13px;
+    font-weight: 850;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.pricing-grid thead .pricing-time-heading {
+    min-width: 210px;
+}
+
+.pricing-grid tbody th {
+    min-width: 210px;
+    padding: 8px 10px;
+    color: #1F2937;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.pricing-grid tbody td {
+    min-width: 112px;
+    padding: 0;
+}
+
+.pricing-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 4px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+}
+
+.pricing-cell.available {
+    border-color: #B9EE83;
+    background: #EAF9D8;
+}
+
+.pricing-cell.custom {
+    border-color: #7CCB32;
+    background: #A8E66A;
+}
+
+.pricing-cell.premium {
+    border-color: #F5D66C;
+    background: #FFF1C5;
+}
+
+.pricing-cell.blocked {
+    border-color: #FF7777;
+    background: #FFE0E0;
+}
+
+.pricing-cell.selected {
+    outline: 3px solid #58A900;
+    outline-offset: -2px;
+    box-shadow: 0 0 0 2px rgba(88, 169, 0, .12);
+}
+
+.pricing-cell-main {
+    width: 100%;
+    min-height: 37px;
+    padding: 5px 20px 5px 5px;
     border: 0;
     border-radius: 7px;
+    background: transparent;
+    color: #1F2937;
+    font-size: 14px;
+    font-weight: 850;
+    cursor: pointer;
+}
+
+.pricing-cell.blocked .pricing-cell-main {
+    color: #B42318;
+}
+
+.pricing-cell-main:hover {
+    filter: brightness(.96);
+}
+
+.pricing-cell-block {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border: 1px solid #D1D5DB;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: #58A900;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.pricing-cell:hover .pricing-cell-block,
+.pricing-cell-block:focus-visible,
+.pricing-cell.blocked .pricing-cell-block {
+    opacity: 1;
+}
+
+.pricing-cell.blocked .pricing-cell-block {
+    color: #B42318;
+}
+
+.pricing-selected-pencil {
+    position: absolute;
+    top: -8px;
+    right: 24px;
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border: 1px solid #58A900;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: #58A900;
+    pointer-events: none;
+}
+
+.pricing-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-top: 20px;
+    padding-top: 19px;
+    border-top: 1px solid #D1D5DB;
+}
+
+.pricing-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #1F2937;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.pricing-legend i {
+    width: 17px;
+    height: 17px;
+    display: inline-block;
+    border: 1px solid #D1D5DB;
+    border-radius: 5px;
+}
+
+.legend-available {
+    background: #EAF9D8;
+    border-color: #B9EE83 !important;
+}
+
+.legend-custom {
+    background: #A8E66A;
+    border-color: #7CCB32 !important;
+}
+
+.legend-premium {
+    background: #FFF1C5;
+    border-color: #F5D66C !important;
+}
+
+.legend-blocked {
+    background: #FFBABA;
+    border-color: #FF7777 !important;
+}
+
+.pricing-edit-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pricing-side-card {
+    padding: 20px;
+}
+
+.pricing-side-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.pricing-side-title>span {
+    display: inline-flex;
+    color: #58A900;
+}
+
+.pricing-side-card h2 {
+    margin: 0 0 16px;
+    color: #1F2937;
+    font-size: 20px;
+    font-weight: 850;
+    letter-spacing: -.3px;
+}
+
+.pricing-side-card label {
+    display: block;
+    margin: 13px 0 7px;
+    color: #1F2937;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.pricing-side-card select,
+.pricing-side-card input {
+    width: 100%;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    outline: none;
+    background: #FFFFFF;
+    color: #1F2937;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.pricing-side-card select:focus,
+.pricing-side-card input:focus {
+    border-color: #58A900;
+    box-shadow: 0 0 0 3px rgba(168, 230, 0, .18);
+}
+
+.pricing-primary-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 43px;
+    margin-top: 17px;
+    border: 1px solid #A8E600;
+    border-radius: 9px;
+    background: #A8E600;
+    color: #1F2937;
+    font-size: 13px;
+    font-weight: 850;
+    cursor: pointer;
+}
+
+.pricing-primary-button:hover {
+    border-color: #58A900;
+    background: #58A900;
+    color: #FFFFFF;
+}
+
+.selected-cell-card h2 {
+    margin-bottom: 17px;
+}
+
+.pricing-selected-value {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 43px;
+    padding: 0 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #1F2937;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pricing-selected-value svg {
+    flex: 0 0 auto;
+    color: #58A900;
+}
+
+.pricing-cell-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 17px;
+}
+
+.pricing-cell-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 46px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 850;
+    cursor: pointer;
+}
+
+.pricing-update-cell {
+    border: 1px solid #58A900;
+    background: #F4FBEA;
+    color: #286A00;
+}
+
+.pricing-update-cell:hover {
+    background: #E5F6C8;
+}
+
+.pricing-block-cell {
+    border: 1px solid #EF4444;
+    background: #FEECEC;
+    color: #B42318;
+}
+
+.pricing-block-cell:hover {
+    background: #FDDADA;
+}
+
+.pricing-list-view,
+.pricing-bulk-view {
+    min-height: 420px;
+    padding: 8px 2px;
+}
+
+.pricing-list-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 10px;
+    border-bottom: 1px solid #D1D5DB;
+}
+
+.pricing-list-row strong {
+    color: #1F2937;
+    font-size: 13px;
+}
+
+.pricing-list-row small {
+    display: block;
+    margin-top: 5px;
+    color: #6B7280;
+    font-size: 11px;
+}
+
+.pricing-list-row button {
+    padding: 9px 12px;
+    border: 1px solid #A8E600;
+    border-radius: 8px;
+    background: #F4FBEA;
+    color: #1F2937;
     font-size: 11px;
     font-weight: 800;
     cursor: pointer;
 }
 
-.admin-timeslots-update:hover,
-.admin-bulk-panel>button:hover {
-    background: #d5ff72;
+.pricing-bulk-view {
+    max-width: 560px;
 }
 
-/* List view */
-
-.admin-timeslots-list {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    max-height: 360px;
-    overflow-y: auto;
+.pricing-bulk-view h2 {
+    margin: 12px 0 8px;
+    font-size: 20px;
 }
 
-.admin-timeslots-list-row {
-    display: grid;
-    grid-template-columns: 90px minmax(160px, 1fr) 70px 90px 20px;
-    align-items: center;
-    gap: 10px;
-    min-height: 39px;
-    padding: 5px 10px;
-    color: #e5eee7;
-    background: #071b14;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 6px;
-    font-size: 10px;
-    text-align: left;
-    cursor: pointer;
+.pricing-bulk-view p {
+    color: #6B7280;
+    font-size: 13px;
+    line-height: 1.6;
 }
 
-.admin-timeslots-list-row:hover {
-    border-color: #c4ff40;
+.pricing-bulk-view label {
+    display: block;
+    margin: 18px 0 7px;
+    font-size: 13px;
+    font-weight: 800;
 }
 
-.admin-timeslots-list-status.available {
-    color: #c4ff40;
-}
-
-.admin-timeslots-list-status.blocked {
-    color: #ff6262;
-}
-
-/* Bulk update */
-
-.admin-bulk-panel {
-    display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    align-items: end;
-    gap: 12px;
-    margin-bottom: 14px;
-    padding: 12px;
-    background: #071b14;
-    border: 1px solid rgba(196, 255, 64, 0.16);
-    border-radius: 8px;
-}
-
-.admin-bulk-panel>div {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.admin-bulk-panel label {
-    color: #dce8df;
-    font-size: 10px;
-}
-
-.admin-bulk-panel>button {
-    width: auto;
-    min-height: 32px;
-    margin: 0;
+.pricing-bulk-view select,
+.pricing-bulk-view input {
+    width: 100%;
+    height: 44px;
     padding: 0 12px;
-    white-space: nowrap;
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #1F2937;
+    font: inherit;
 }
 
-/* Responsive */
+@media (max-width: 1250px) {
+    .pricing-workspace {
+        grid-template-columns: minmax(0, 1fr) 350px;
+    }
 
-@media (max-width: 900px) {
-    .admin-timeslots-layout {
+    .pricing-calendar-panel {
+        padding: 15px;
+    }
+
+    .pricing-side-card {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 980px) {
+    .pricing-workspace {
         grid-template-columns: 1fr;
     }
 
-    .admin-timeslots-editor {
+    .pricing-edit-sidebar {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .admin-timeslots-editor__header,
-    .admin-timeslots-update {
-        grid-column: 1 / -1;
     }
 }
 
-@media (max-width: 600px) {
-    .admin-timeslots-page {
-        padding: 16px 10px;
+@media (max-width: 650px) {
+    .gamespot-pricing-page {
+        padding: 18px 12px;
     }
 
-    .admin-timeslots-toolbar {
+    .pricing-title-mark h1 {
+        font-size: 24px;
+    }
+
+    .pricing-title-mark p {
+        font-size: 13px;
+    }
+
+    .pricing-toolbar {
         align-items: flex-start;
         flex-direction: column;
     }
 
-    .admin-timeslots-tabs {
-        width: 100%;
-    }
-
-    .admin-timeslots-tabs button {
-        flex: 1;
-        padding: 0 5px;
-        font-size: 9px;
-    }
-
-    .admin-timeslots-month {
+    .pricing-month-control {
         align-self: flex-end;
     }
 
-    .admin-timeslots-editor {
+    .pricing-edit-sidebar {
         display: flex;
-        flex-direction: column;
     }
 
-    .admin-bulk-panel {
+    .pricing-side-card {
+        padding: 16px;
+    }
+
+    .pricing-cell-actions {
         grid-template-columns: 1fr;
     }
 
-    .admin-bulk-panel>button {
-        width: 100%;
+    .pricing-legend {
+        gap: 13px;
     }
 }
 
-/* =====================================
-   ADMIN BLOCK DATES
-===================================== */
+.pricing-edit-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pricing-side-card {
+    padding: 22px;
+    background: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 16px;
+    color: #1F2937;
+}
+
+.pricing-side-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pricing-side-title svg {
+    color: #58A900;
+}
+
+.pricing-side-card h2 {
+    margin: 0 0 18px;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.pricing-side-card label {
+    display: block;
+    margin: 14px 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.pricing-side-card input,
+.pricing-side-card select {
+    width: 100%;
+    height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #1F2937;
+}
+
+.pricing-selected-value {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    background: #F4FBEA;
+    font-size: 12px;
+}
+
+.pricing-selected-value svg {
+    color: #58A900;
+    flex-shrink: 0;
+}
+
+.pricing-primary-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 46px;
+    margin-top: 18px;
+    border: 1px solid #A8E600;
+    border-radius: 9px;
+    background: #A8E600;
+    color: #1F2937;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.pricing-primary-button:hover {
+    background: #58A900;
+    color: #FFFFFF;
+}
+
+.pricing-cell-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.pricing-cell-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 45px;
+    border-radius: 9px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.pricing-update-cell {
+    border: 1px solid #58A900;
+    background: #F4FBEA;
+    color: #286A00;
+}
+
+.pricing-block-cell {
+    border: 1px solid #EF4444;
+    background: #FEECEC;
+    color: #B42318;
+}
+
+.pricing-month-control button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+@media (max-width: 1000px) {
+    .pricing-workspace {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .pricing-cell-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* GameSpot Block Dates — palette: #FFFFFF #A8E600 #58A900 #F4FBEA #1F2937 #D1D5DB */
 
 .admin-blockdates-page {
-  min-height: calc(100vh - 64px);
-  padding: 24px;
-  color: #f4f8f4;
-  background: #031a14;
-  font-family: Arial, Helvetica, sans-serif;
+    width: 100%;
+    padding: 28px 32px 40px;
+    background: #FFFFFF;
+    color: #1F2937;
 }
 
 .admin-blockdates-container {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
 }
 
 .admin-blockdates-card {
-  max-width: 650px;
-  padding: 14px;
-  background: linear-gradient(145deg, #041810, #020e0a);
-  border: 1px solid rgba(0, 190, 125, 0.28);
-  border-radius: 12px;
+    padding: 28px 30px 30px;
+    border: 1px solid #D1D5DB;
+    border-radius: 22px;
+    background: #FFFFFF;
+    box-shadow: 0 12px 30px rgba(31, 41, 55, 0.08);
+}
+
+.admin-blockdates-header,
+.admin-blockdates-title,
+.admin-blockdates-month,
+.admin-blockdates-month strong,
+.admin-blockdates-list-header,
+.admin-blockdates-item-time {
+    display: flex;
+    align-items: center;
 }
 
 .admin-blockdates-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 13px;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
 }
 
 .admin-blockdates-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #c4ff40;
+    gap: 16px;
+}
+
+.admin-blockdates-title::before {
+    content: "";
+    display: block;
+    width: 7px;
+    height: 58px;
+    border-radius: 8px;
+    background: #58A900;
+}
+
+.admin-blockdates-title-icon {
+    display: grid;
+    place-items: center;
+    color: #58A900;
 }
 
 .admin-blockdates-title h1 {
-  margin: 0;
-  color: #f4f8f4;
-  font-size: 15px;
-  font-weight: 750;
+    margin: 0;
+    color: #1F2937;
+    font-size: clamp(25px, 3vw, 38px);
+    font-weight: 850;
+    letter-spacing: -0.7px;
 }
 
 .admin-blockdates-add {
-  min-height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
-  color: #071307;
-  background: #c4ff40;
-  border: 0;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 750;
-  cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 24px;
+    border: 1px solid #A8E600;
+    border-radius: 14px;
+    background: #A8E600;
+    color: #1F2937;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.admin-blockdates-add:hover {
+    background: #58A900;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+}
+
+.admin-blockdates-calendar {
+    margin-bottom: 28px;
 }
 
 .admin-blockdates-month {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  padding: 0 4px;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.admin-blockdates-month>button {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 50px;
+    border: 1px solid #D1D5DB;
+    border-radius: 13px;
+    background: #FFFFFF;
+    color: #58A900;
+    cursor: pointer;
+}
+
+.admin-blockdates-month>button:hover {
+    border-color: #58A900;
+    background: #F4FBEA;
 }
 
 .admin-blockdates-month strong {
-  color: #e8f0e9;
-  font-size: 12px;
+    justify-content: center;
+    gap: 12px;
+    min-width: 250px;
+    min-height: 52px;
+    padding: 0 22px;
+    border-radius: 13px;
+    background: #F4FBEA;
+    color: #1F2937;
+    font-size: 22px;
+    font-weight: 800;
 }
 
-.admin-blockdates-month button {
-  width: 25px;
-  height: 25px;
-  display: grid;
-  place-items: center;
-  color: #e2ece4;
-  background: #071b14;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  cursor: pointer;
+.admin-blockdates-month strong svg {
+    color: #58A900;
 }
 
 .admin-blockdates-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 9px;
 }
 
 .admin-blockdates-weekday {
-  padding: 5px 0;
-  color: #aebfb5;
-  font-size: 10px;
-  font-weight: 650;
-  text-align: center;
+    display: grid;
+    place-items: center;
+    min-height: 56px;
+    border-radius: 12px;
+    background: #F4FBEA;
+    color: #1F2937;
+    font-size: 16px;
+    font-weight: 800;
 }
 
-.admin-blockdates-day,
 .admin-blockdates-empty {
-  min-height: 33px;
-  display: grid;
-  place-items: center;
+    min-height: 62px;
 }
 
 .admin-blockdates-day {
-  color: #dce8df;
-  background: #071b14;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  font-size: 11px;
-  cursor: pointer;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 62px;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    background: #F4FBEA;
+    color: #1F2937;
+    font-size: 19px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
 
 .admin-blockdates-day:hover {
-  border-color: #c4ff40;
+    border-color: #A8E600;
+    transform: translateY(-1px);
 }
 
 .admin-blockdates-day.blocked {
-  color: #fff;
-  background: #a52d32;
-  border-color: #d84a4a;
+    border-color: #FF9999;
+    background: #FEE2E2;
+    color: #B42318;
 }
 
-.admin-blockdates-day.selected:not(.blocked) {
-  color: #061509;
-  background: #c4ff40;
-  border-color: #c4ff40;
-  font-weight: 800;
+.admin-blockdates-day.selected {
+    outline: 3px solid #A8E600;
+    outline-offset: 1px;
 }
-
-.admin-blockdates-day.selected.blocked {
-  outline: 2px solid #c4ff40;
-  outline-offset: 1px;
-}
-
-/* Blocked date list */
 
 .admin-blockdates-list-section {
-  margin-top: 15px;
-  padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 22px;
+    border-top: 1px solid #D1D5DB;
 }
 
 .admin-blockdates-list-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
 }
 
 .admin-blockdates-list-header h2 {
-  margin: 0;
-  color: #e8f0e9;
-  font-size: 11px;
-  font-weight: 750;
+    margin: 0;
+    color: #1F2937;
+    font-size: 23px;
+    font-weight: 850;
 }
 
 .admin-blockdates-list-header button {
-  color: #c4ff40;
-  background: transparent;
-  border: 0;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
+    padding: 5px 0;
+    border: 0;
+    background: transparent;
+    color: #58A900;
+    font-size: 15px;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
 }
 
 .admin-blockdates-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 170px;
-  overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
 }
 
 .admin-blockdates-list-item {
-  min-height: 28px;
-  display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(100px, 1fr) 24px;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 7px;
-  background: #071a13;
-  border-left: 3px solid #e84b4b;
-  border-radius: 4px;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.2fr) 42px;
+    align-items: center;
+    gap: 18px;
+    min-height: 78px;
+    padding: 12px 18px 12px 24px;
+    overflow: hidden;
+    border: 1px solid #D1D5DB;
+    border-radius: 14px;
+    background: linear-gradient(90deg, #F4FBEA 0%, #FFFFFF 100%);
+}
+
+.admin-blockdates-list-item::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 5px;
+    width: 7px;
+    border-radius: 6px;
+    background: #E32626;
 }
 
 .admin-blockdates-item-date {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
-.admin-blockdates-item-date strong,
-.admin-blockdates-item-time {
-  color: #e3ece5;
-  font-size: 10px;
-  font-weight: 500;
+.admin-blockdates-item-date strong {
+    color: #1F2937;
+    font-size: 16px;
+    font-weight: 850;
 }
 
 .admin-blockdates-item-date span {
-  color: #91a59a;
-  font-size: 9px;
+    color: #6B7280;
+    font-size: 14px;
 }
 
-.admin-blockdates-list-item > button {
-  width: 23px;
-  height: 23px;
-  display: grid;
-  place-items: center;
-  color: #ff5b5b;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
+.admin-blockdates-item-time {
+    gap: 12px;
+    color: #1F2937;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.admin-blockdates-item-time svg {
+    flex-shrink: 0;
+    color: #58A900;
+}
+
+.admin-blockdates-delete {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #E32626;
+    cursor: pointer;
+}
+
+.admin-blockdates-delete:hover {
+    background: #FEE2E2;
 }
 
 .admin-blockdates-empty-message {
-  padding: 14px;
-  color: #9aada2;
-  font-size: 11px;
-  text-align: center;
+    padding: 28px 16px;
+    border: 1px dashed #D1D5DB;
+    border-radius: 12px;
+    background: #F4FBEA;
+    color: #6B7280;
+    text-align: center;
 }
 
-/* Add block date modal */
-
+/* Add Block Date modal */
 .admin-blockdates-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow-y: auto;
+    background: rgba(31, 41, 55, 0.55);
 }
 
 .admin-blockdates-modal {
-  width: 100%;
-  max-width: 390px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 22px;
-  color: #f4f8f4;
-  background: #061a12;
-  border: 1px solid rgba(196, 255, 64, 0.3);
-  border-radius: 13px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 92vh;
+    padding: 26px;
+    overflow-y: auto;
+    border: 1px solid #D1D5DB;
+    border-radius: 18px;
+    background: #FFFFFF;
+    color: #1F2937;
+    box-shadow: 0 22px 60px rgba(31, 41, 55, 0.2);
 }
 
 .admin-blockdates-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 7px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 8px;
 }
 
 .admin-blockdates-modal-header h2 {
-  margin: 0;
-  font-size: 17px;
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 850;
+}
+
+.admin-blockdates-modal-header p {
+    margin: 0;
+    color: #6B7280;
+    font-size: 13px;
 }
 
 .admin-blockdates-modal-header button {
-  display: grid;
-  place-items: center;
-  color: #dce8df;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #1F2937;
+    cursor: pointer;
 }
 
-.admin-blockdates-modal > label,
-.admin-blockdates-time-fields label {
-  color: #b9c9bf;
-  font-size: 11px;
+.admin-blockdates-modal label {
+    margin-top: 7px;
+    color: #1F2937;
+    font-size: 14px;
+    font-weight: 750;
 }
 
-.admin-blockdates-modal > input,
-.admin-blockdates-modal > select,
-.admin-blockdates-time-fields select {
-  width: 100%;
-  min-height: 38px;
-  padding: 0 10px;
-  color: #f4f8f4;
-  background: #03140e;
-  border: 1px solid #294a3b;
-  border-radius: 6px;
-  outline: none;
-  font-size: 12px;
-  color-scheme: dark;
+.admin-blockdates-modal input,
+.admin-blockdates-modal select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 9px;
+    outline: none;
+    background: #FFFFFF;
+    color: #1F2937;
+    font: inherit;
+    font-size: 14px;
 }
 
-.admin-blockdates-modal > input:focus,
-.admin-blockdates-modal > select:focus,
-.admin-blockdates-time-fields select:focus {
-  border-color: #c4ff40;
+.admin-blockdates-modal input:focus,
+.admin-blockdates-modal select:focus {
+    border-color: #58A900;
+    box-shadow: 0 0 0 3px rgba(168, 230, 0, 0.18);
 }
 
 .admin-blockdates-time-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
 }
 
-.admin-blockdates-time-fields > div {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+.admin-blockdates-time-fields>div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .admin-blockdates-submit {
-  min-height: 40px;
-  margin-top: 10px;
-  color: #071307;
-  background: #c4ff40;
-  border: 0;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
+    min-height: 48px;
+    margin-top: 14px;
+    border: 1px solid #A8E600;
+    border-radius: 10px;
+    background: #A8E600;
+    color: #1F2937;
+    font-size: 15px;
+    font-weight: 850;
+    cursor: pointer;
 }
 
-/* Responsive */
+.admin-blockdates-submit:hover {
+    border-color: #58A900;
+    background: #58A900;
+    color: #FFFFFF;
+}
 
-@media (max-width: 600px) {
-  .admin-blockdates-page {
-    padding: 15px 10px;
-  }
+@media (max-width: 760px) {
+    .admin-blockdates-page {
+        padding: 16px 12px 28px;
+    }
 
-  .admin-blockdates-card {
-    padding: 11px;
-  }
+    .admin-blockdates-card {
+        padding: 18px 14px;
+        border-radius: 16px;
+    }
 
-  .admin-blockdates-grid {
+    .admin-blockdates-header {
+        align-items: flex-start;
+    }
+
+    .admin-blockdates-add {
+        min-height: 42px;
+        padding: 0 13px;
+        font-size: 13px;
+    }
+
+    .admin-blockdates-title h1 {
+        font-size: 25px;
+    }
+
+    .admin-blockdates-month strong {
+        min-width: 0;
+        padding: 0 10px;
+        font-size: 16px;
+    }
+
+    .admin-blockdates-month>button {
+        width: 42px;
+        height: 42px;
+    }
+
+    .admin-blockdates-grid {
+        gap: 5px;
+    }
+
+    .admin-blockdates-weekday {
+        min-height: 40px;
+        font-size: 12px;
+    }
+
+    .admin-blockdates-day,
+    .admin-blockdates-empty {
+        min-height: 44px;
+    }
+
+    .admin-blockdates-day {
+        font-size: 15px;
+    }
+
+    .admin-blockdates-list-item {
+        grid-template-columns: 1fr 38px;
+        gap: 8px;
+    }
+
+    .admin-blockdates-item-time {
+        grid-column: 1;
+        font-size: 13px;
+    }
+
+    .admin-blockdates-delete {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+
+    .admin-blockdates-list-header h2 {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 420px) {
+    .admin-blockdates-time-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-blockdates-header {
+        flex-direction: column;
+    }
+
+    .admin-blockdates-add {
+        align-self: flex-end;
+    }
+}
+
+/* Recent User Logins — GameSpot palette */
+
+.recent-logins-card {
+    width: 100%;
+    padding: 18px 18px 14px;
+    border: 1px solid #D1D5DB;
+    border-radius: 15px;
+    background: #FFFFFF;
+    color: #1F2937;
+    box-shadow: 0 8px 22px rgba(31, 41, 55, 0.06);
+}
+
+.recent-logins-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 15px;
+}
+
+.recent-logins-header h2 {
+    margin: 0;
+    color: #1F2937;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.recent-logins-view-all {
+    display: inline-flex;
+    align-items: center;
     gap: 3px;
-  }
-
-  .admin-blockdates-day,
-  .admin-blockdates-empty {
-    min-height: 30px;
-  }
-
-  .admin-blockdates-list-item {
-    grid-template-columns: minmax(90px, 1fr) minmax(90px, 1fr) 24px;
-    gap: 5px;
-  }
+    padding: 5px 0 5px 8px;
+    border: 0;
+    background: transparent;
+    color: #58A900;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
 }
 
-/* =================================
-   ADMIN RECENT USER LOGINS
-================================= */
-
-.admin-recent-logins {
-  width: 100%;
-  max-width: 850px;
-  padding: 12px;
-  color: #f4f8f4;
-  background: linear-gradient(145deg, #041810, #020e0a);
-  border: 1px solid rgba(0, 190, 125, 0.25);
-  border-radius: 10px;
-  font-family: Arial, Helvetica, sans-serif;
+.recent-logins-view-all:hover {
+    color: #1F2937;
 }
 
-.admin-recent-logins__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 9px;
-  padding: 0 3px;
+.recent-logins-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #D1D5DB;
+    border-radius: 10px;
+    background: #FFFFFF;
 }
 
-.admin-recent-logins__header h2 {
-  margin: 0;
-  color: #f1f6f2;
-  font-size: 13px;
-  font-weight: 750;
+.recent-logins-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    text-align: left;
 }
 
-.admin-recent-logins__header button {
-  padding: 4px;
-  color: #c4ff40;
-  background: transparent;
-  border: 0;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
+.recent-logins-table thead {
+    background: #F4FBEA;
 }
 
-.admin-recent-logins__table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid rgba(0, 190, 125, 0.14);
-  border-radius: 6px;
-}
-
-.admin-recent-logins__table {
-  width: 100%;
-  min-width: 650px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.admin-recent-logins__table thead {
-  background: #09251c;
-}
-
-.admin-recent-logins__table th {
-  height: 25px;
-  padding: 4px 8px;
-  color: #cbd8d0;
-  font-size: 9px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.admin-recent-logins__table td {
-  height: 23px;
-  padding: 3px 8px;
-  color: #e0e9e2;
-  border-top: 1px solid rgba(255, 255, 255, 0.055);
-  font-size: 9px;
-  white-space: nowrap;
-}
-
-.admin-recent-logins__table tbody tr {
-  background: rgba(0, 12, 8, 0.3);
-}
-
-.admin-recent-logins__table tbody tr:hover {
-  background: rgba(196, 255, 64, 0.045);
-}
-
-.admin-recent-user {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.admin-recent-user svg {
-  flex-shrink: 0;
-  color: #9bbab0;
-}
-
-.admin-recent-user span {
-  color: #f0f5f1;
-  font-weight: 600;
-}
-
-.admin-login-status {
-  min-width: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3px 7px;
-  border-radius: 5px;
-  font-size: 8px;
-  font-weight: 700;
-}
-
-.admin-login-status.active {
-  color: #caffd3;
-  background: rgba(0, 160, 65, 0.3);
-  border: 1px solid rgba(0, 200, 80, 0.3);
-}
-
-.admin-login-status.inactive {
-  color: #ffd0d0;
-  background: rgba(180, 30, 30, 0.35);
-  border: 1px solid rgba(220, 50, 50, 0.3);
-}
-
-@media (max-width: 600px) {
-  .admin-recent-logins {
-    padding: 9px;
-  }
-
-  .admin-recent-logins__header h2 {
+.recent-logins-table th {
+    padding: 11px 13px;
+    color: #1F2937;
     font-size: 12px;
-  }
+    font-weight: 800;
+    white-space: nowrap;
 }
 
-/* =====================================
-   ADMIN QUICK ACTIONS
-===================================== */
-
-.admin-quick-actions {
-  width: 100%;
-  max-width: 650px;
-  padding: 12px;
-  background: linear-gradient(145deg, #041810, #020e0a);
-  border: 1px solid rgba(0, 190, 125, 0.25);
-  border-radius: 11px;
-  color: #f4f8f4;
+.recent-logins-table td {
+    padding: 10px 13px;
+    border-top: 1px solid #D1D5DB;
+    color: #1F2937;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
-.admin-quick-actions > h2 {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 750;
+.recent-logins-table tbody tr {
+    transition: background 0.15s ease;
 }
 
-.admin-quick-actions__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+.recent-logins-table tbody tr:hover {
+    background: #F4FBEA;
 }
 
-.admin-quick-action-card {
-  min-width: 0;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px;
-  color: #f4f8f4;
-  background: #071c16;
-  border: 1px solid rgba(255, 255, 255, 0.045);
-  border-radius: 9px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+.recent-login-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
 }
 
-.admin-quick-action-card:hover {
-  background: #0b2a1e;
-  border-color: rgba(196, 255, 64, 0.45);
-  transform: translateY(-2px);
+.recent-login-user svg {
+    flex-shrink: 0;
+    color: #58A900;
 }
 
-.admin-quick-action-icon {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  color: #c4ff40;
-  background: rgba(196, 255, 64, 0.12);
-  border: 1px solid rgba(196, 255, 64, 0.12);
-  border-radius: 50%;
+.recent-login-user strong {
+    color: #1F2937;
+    font-size: 12px;
+    font-weight: 750;
 }
 
-.admin-quick-action-content {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.recent-login-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 65px;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 750;
 }
 
-.admin-quick-action-content strong {
-  overflow: hidden;
-  color: #f0f5f1;
-  font-size: 10px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.recent-login-status.is-active {
+    border-color: #58A900;
+    background: #F4FBEA;
+    color: #367A00;
 }
 
-.admin-quick-action-content small {
-  overflow: hidden;
-  color: #aabbb0;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.recent-login-status.is-inactive {
+    border-color: #D1D5DB;
+    background: #F3F4F6;
+    color: #6B7280;
 }
 
-.admin-quick-action-arrow {
-  flex-shrink: 0;
-  color: #c9d8ce;
+.recent-logins-note {
+    margin: 9px 2px 0;
+    color: #6B7280;
+    font-size: 11px;
 }
 
-@media (max-width: 480px) {
-  .admin-quick-actions__grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 640px) {
+    .recent-logins-card {
+        padding: 14px 12px;
+    }
+
+    .recent-logins-header h2 {
+        font-size: 16px;
+    }
 }

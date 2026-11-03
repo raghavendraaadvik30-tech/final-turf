@@ -1,233 +1,167 @@
-
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  Download,
-  CalendarDays,
-  CircleUserRound,
-  CircleDot,
-  CircleCheck,
-  Clock3,
-  XCircle,
-  CircleX,
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { CalendarDays, Download, UserRound, Phone, CircleCheck, CircleX, Clock3, ChevronRight } from "lucide-react";
+import * as XLSX from "xlsx";
 import "../admin.css";
 
-type BookingStatus = "Confirmed" | "Pending" | "Cancelled";
+export type BookingStatus = "Confirmed" | "Pending" | "Cancelled";
+export type BookingSport = "Cricket" | "Football";
+export type BookingCourt = "Court 1" | "Court 2" | "Combined Court";
 
-type Booking = {
-  id: number;
-  user: string;
-  date: string;
+export type AdminBooking = {
+  id: string;
+  userName: string;
+  phoneNumber: string;
+  date: string; // YYYY-MM-DD
   time: string;
-  sport: "Cricket" | "Football";
+  sport: BookingSport;
+  court: BookingCourt;
   amount: number;
   status: BookingStatus;
 };
 
-const initialBookings: Booking[] = [
-  {
-    id: 1,
-    user: "Rahul Kumar",
-    date: "27 Oct",
-    time: "06:00 PM",
-    sport: "Cricket",
-    amount: 1000,
-    status: "Confirmed",
-  },
-  {
-    id: 2,
-    user: "Sneha M",
-    date: "27 Oct",
-    time: "07:00 PM",
-    sport: "Football",
-    amount: 800,
-    status: "Confirmed",
-  },
-  {
-    id: 3,
-    user: "Arjun S",
-    date: "27 Oct",
-    time: "08:00 PM",
-    sport: "Cricket",
-    amount: 1000,
-    status: "Pending",
-  },
-  {
-    id: 4,
-    user: "Priya N",
-    date: "27 Oct",
-    time: "09:00 PM",
-    sport: "Football",
-    amount: 800,
-    status: "Confirmed",
-  },
-  {
-    id: 5,
-    user: "Karthik R",
-    date: "27 Oct",
-    time: "10:00 PM",
-    sport: "Cricket",
-    amount: 1000,
-    status: "Cancelled",
-  },
+const demoBookings: AdminBooking[] = [
+  { id: "GSB123460", userName: "Rahul Kumar", phoneNumber: "9876543210", date: "2026-10-27", time: "06:00 PM", sport: "Cricket", court: "Court 1", amount: 1000, status: "Confirmed" },
+  { id: "GSB123461", userName: "Sneha M", phoneNumber: "9845012345", date: "2026-10-27", time: "07:00 PM", sport: "Football", court: "Combined Court", amount: 800, status: "Confirmed" },
+  { id: "GSB123462", userName: "Arjun S", phoneNumber: "9988776655", date: "2026-10-28", time: "08:00 PM", sport: "Cricket", court: "Court 2", amount: 1000, status: "Pending" },
+  { id: "GSB123463", userName: "Priya N", phoneNumber: "9876123450", date: "2026-10-29", time: "09:00 PM", sport: "Football", court: "Court 1", amount: 800, status: "Confirmed" },
+  { id: "GSB123464", userName: "Karthik R", phoneNumber: "9900123456", date: "2026-10-30", time: "10:00 PM", sport: "Cricket", court: "Combined Court", amount: 1000, status: "Cancelled" },
+  { id: "GSB123465", userName: "Meera P", phoneNumber: "9845123001", date: "2026-11-02", time: "06:00 PM", sport: "Football", court: "Court 2", amount: 800, status: "Confirmed" },
+  { id: "GSB123466", userName: "Vikram H", phoneNumber: "9900456123", date: "2026-11-05", time: "07:00 PM", sport: "Cricket", court: "Court 1", amount: 1000, status: "Pending" },
+  { id: "GSB123467", userName: "Ananya R", phoneNumber: "9845098765", date: "2026-11-12", time: "08:00 PM", sport: "Football", court: "Combined Court", amount: 800, status: "Confirmed" },
+  { id: "GSB123468", userName: "Rohit K", phoneNumber: "9988001122", date: "2026-11-18", time: "09:00 PM", sport: "Cricket", court: "Court 2", amount: 1000, status: "Cancelled" },
+  { id: "GSB123469", userName: "Divya S", phoneNumber: "9876501234", date: "2026-11-25", time: "06:00 PM", sport: "Football", court: "Court 1", amount: 800, status: "Confirmed" },
 ];
 
-export default function Admin_Bookings() {
-  const router = useRouter();
-  const [bookings] = useState<Booking[]>(initialBookings);
+type Props = {
+  bookings?: AdminBooking[];
+  loading?: boolean;
+  onViewAll?: () => void;
+};
 
-  function exportReport() {
-    const headers = [
-      "Booking ID",
-      "User",
-      "Date",
-      "Time",
-      "Sport",
-      "Amount",
-      "Status",
-    ];
+const formatDate = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
 
-    const rows = bookings.map((booking) => [
-      booking.id,
-      booking.user,
-      booking.date,
-      booking.time,
-      booking.sport,
-      booking.amount,
-      booking.status,
-    ]);
+const formatMoney = (amount: number) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
 
-    const csv = [
-      headers.join(","),
-      ...rows.map((row) =>
-        row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")
-      ),
-    ].join("\n");
+export default function Admin_TodaysBookings({ bookings, loading = false, onViewAll }: Props) {
+  const [showAll, setShowAll] = useState(false);
+  const records = bookings ?? demoBookings;
 
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;",
+  // View All covers the previous and current calendar months (two months).
+  const twoMonthRecords = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    start.setMonth(start.getMonth() - 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    return records.filter((item) => {
+      const date = new Date(`${item.date}T12:00:00`);
+      return date >= start && date < end;
     });
+  }, [records]);
 
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
+  const visibleRecords = showAll ? twoMonthRecords : records.slice(0, 5);
 
-    link.href = url;
-    link.download = "Green-Turf-Bookings-Report.csv";
-    link.click();
+  function exportExcel() {
+    const rows = twoMonthRecords.map((item, index) => ({
+      "S. No.": index + 1,
+      "Booking ID": item.id,
+      "User": item.userName,
+      "Phone Number": item.phoneNumber,
+      "Date": formatDate(item.date),
+      "Time": item.time,
+      "Sport": item.sport,
+      "Court": item.court,
+      "Amount (INR)": item.amount,
+      "Status": item.status,
+    }));
 
-    URL.revokeObjectURL(url);
-  }
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"] = [
+      { wch: 9 }, { wch: 16 }, { wch: 22 }, { wch: 17 }, { wch: 14 },
+      { wch: 14 }, { wch: 14 }, { wch: 19 }, { wch: 16 }, { wch: 14 },
+    ];
+    if (rows.length) sheet["!autofilter"] = { ref: `A1:J${rows.length + 1}` };
 
-  function getStatusIcon(status: BookingStatus) {
-    switch (status) {
-      case "Confirmed":
-        return <CircleCheck size={13} />;
-      case "Pending":
-        return <Clock3 size={13} />;
-      case "Cancelled":
-        return <CircleX size={13} />;
-    }
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, "Bookings");
+    XLSX.writeFile(workbook, `GameSpot_Bookings_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
   return (
-    <main className="admin-bookings-page">
-      <div className="admin-bookings-container">
+    <section className="gs-bookings-section">
+      <div className="gs-bookings-toolbar">
+        <div className="gs-brand-lockup">
+          <div className="gs-brand-mark" aria-hidden="true">G</div>
+          <div>
+            <div className="gs-brand-name">GAME<span>SPOT</span></div>
+            <div className="gs-brand-tagline">PLAY MORE. BOOK SMART.</div>
+          </div>
+        </div>
+        <button type="button" className="gs-export-button" onClick={exportExcel}>
+          <Download size={18} /> Export Report
+        </button>
+      </div>
 
-        <div className="admin-bookings-toolbar">
+      <div className="gs-bookings-card">
+        <div className="gs-bookings-card-heading">
+          <div>
+            <h2>{showAll ? "All Bookings" : "Today's Bookings"}</h2>
+            {showAll && <p>Bookings across the previous and current calendar months.</p>}
+          </div>
           <button
             type="button"
-            className="admin-export-button"
-            onClick={exportReport}
+            className="gs-view-all"
+            onClick={() => {
+              setShowAll((current) => !current);
+              onViewAll?.();
+            }}
           >
-            <Download size={19} />
-            Export Report
+            {showAll ? "Show Less" : "View All"} <ChevronRight size={19} />
           </button>
         </div>
 
-        <section className="admin-bookings-card">
-          <div className="admin-bookings-card__header">
-            <h1>Today’s Bookings</h1>
-
-            <button
-              type="button"
-              className="admin-bookings-view-all"
-              onClick={() => router.push("/admin/bookings")}
-            >
-              View All
-              <span>›</span>
-            </button>
-          </div>
-
-          <div className="admin-bookings-table-wrapper">
-            <table className="admin-bookings-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>User</th>
-                  <th>Date &amp; Time</th>
-                  <th>Sport</th>
-                  <th>Amount</th>
-                  <th>Status</th>
+        <div className="gs-table-wrap">
+          <table className="gs-bookings-table">
+            <thead>
+              <tr>
+                <th>#</th><th>User</th><th>Phone Number</th><th>Date &amp; Time</th>
+                <th>Sport</th><th>Court</th><th>Amount</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={8} className="gs-empty-state">Loading bookings...</td></tr>
+              ) : visibleRecords.length === 0 ? (
+                <tr><td colSpan={8} className="gs-empty-state">No bookings found for this period.</td></tr>
+              ) : visibleRecords.map((booking, index) => (
+                <tr key={booking.id}>
+                  <td className="gs-row-number">{index + 1}</td>
+                  <td><div className="gs-user-cell"><span className="gs-user-icon"><UserRound size={19} /></span>{booking.userName}</div></td>
+                  <td><div className="gs-icon-cell"><Phone size={17} /><span>{booking.phoneNumber}</span></div></td>
+                  <td><div className="gs-icon-cell"><CalendarDays size={18} /><span>{formatDate(booking.date)}, {booking.time}</span></div></td>
+                  <td><span className="gs-sport-cell"><span className="gs-sport-icon">{booking.sport === "Cricket" ? "🏏" : "⚽"}</span>{booking.sport}</span></td>
+                  <td><span className="gs-court-pill">{booking.court}</span></td>
+                  <td className="gs-amount">{formatMoney(booking.amount)}</td>
+                  <td>
+                    <span className={`gs-status-pill ${booking.status.toLowerCase()}`}>
+                      {booking.status === "Confirmed" && <CircleCheck size={16} />}
+                      {booking.status === "Pending" && <Clock3 size={16} />}
+                      {booking.status === "Cancelled" && <CircleX size={16} />}
+                      {booking.status}
+                    </span>
+                  </td>
                 </tr>
-              </thead>
-
-              <tbody>
-                {bookings.map((booking) => (
-                  <tr key={booking.id}>
-                    <td>{booking.id}</td>
-
-                    <td>
-                      <div className="admin-booking-user">
-                        <span className="admin-booking-avatar">
-                          <CircleUserRound size={25} />
-                        </span>
-                        <strong>{booking.user}</strong>
-                      </div>
-                    </td>
-
-                    <td>
-                      <div className="admin-booking-date">
-                        <CalendarDays size={18} />
-                        <span>
-                          {booking.date}, {booking.time}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td>
-                      <div className="admin-booking-sport">
-                        {booking.sport === "Cricket" ? (
-                          <span className="admin-cricket-icon">🏏</span>
-                        ) : (
-                          <span className="admin-football-icon">⚽</span>
-                        )}
-                        {booking.sport}
-                      </div>
-                    </td>
-
-                    <td className="admin-booking-amount">
-                      ₹{booking.amount.toLocaleString("en-IN")}
-                    </td>
-
-                    <td>
-                      <span
-                        className={`admin-booking-status ${booking.status.toLowerCase()}`}
-                      >
-                        {getStatusIcon(booking.status)}
-                        {booking.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="gs-bookings-footer">
+          Showing {visibleRecords.length} of {twoMonthRecords.length} bookings in the two-month view
+        </div>
       </div>
-    </main>
+    </section>
   );
 }
