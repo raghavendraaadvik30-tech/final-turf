@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -12,10 +11,11 @@ import {
 const navigation = [
   { label: "Dashboard", href: "/admin/dashboard" },
   { label: "Bookings", href: "/admin/bookings" },
+  { label: "Turfs", href: "/admin/turfs" },
+  { label: "Sports & Courts", href: "/admin/sports-courts" },
   { label: "Time Slots & Pricing", href: "/admin/time-slots" },
   { label: "Block Dates", href: "/admin/blocked-dates" },
   { label: "Users", href: "/admin/users" },
-
 ];
 
 export default function Admin_Header() {

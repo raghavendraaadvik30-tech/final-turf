@@ -5,6 +5,15 @@ import {
 } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
+const isPublicRoute = createRouteMatcher([
+  "/",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/faq",
+  "/contact",
+  "/api/public(.*)",
+]);
+
 const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
 
 const isUserRoute = createRouteMatcher([
@@ -41,6 +50,8 @@ async function getRole(
 }
 
 export default clerkMiddleware(async (auth, req) => {
+  if (isPublicRoute(req)) return;
+
   const admin = isAdminRoute(req);
   const user = isUserRoute(req);
 

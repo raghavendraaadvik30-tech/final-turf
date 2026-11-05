@@ -1,10 +1,11 @@
-import { auth } from "@clerk/nextjs/server";
+import { requireAuth } from "@/server/lib/guards";
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const { userId } = await auth();
-  if (!userId) {
+  try {
+    const { userId } = await requireAuth();
+    return NextResponse.json({ userId });
+  } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json({ userId });
 }
