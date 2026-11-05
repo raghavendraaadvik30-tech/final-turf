@@ -9,7 +9,7 @@ import {
 } from "@/features/admin/api/sportsCourtsApi";
 import SportsPanel from "./sports-courts/SportsPanel";
 import CourtTypesPanel from "./sports-courts/CourtTypesPanel";
-import TurfConfigPanel from "./sports-courts/TurfConfigPanel";
+
 
 export default function Admin_SportsCourts() {
   const [sports, setSports] = useState<Sport[]>([]);
@@ -47,7 +47,7 @@ export default function Admin_SportsCourts() {
         <CourtTypesPanel />
       </div>
 
-      <TurfConfigPanel sports={sports} turfs={turfs} />
+     
     </div>
   );
 }

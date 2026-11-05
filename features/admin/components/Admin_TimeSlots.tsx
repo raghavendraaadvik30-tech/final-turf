@@ -5,446 +5,383 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  RefreshCw,
-  CircleCheck,
+  Clock3,
   Ban,
+  Layers3,
   Pencil,
+  Save,
+  RefreshCw,
   Info,
+  Check,
+  X,
 } from "lucide-react";
 
 import "../admin.css";
 
+type Sport = "Football" | "Cricket";
+type Court = "Court 1" | "Court 2" | "Combined";
+
 type Slot = {
   id: string;
-  label: string;
+  date: string;
+  time: string;
   price: number;
+  available: boolean;
 };
 
-type Day = {
-  id: string;
-  label: string;
-  fullLabel: string;
+const SPORTS: Sport[] = ["Football", "Cricket"];
+const COURTS: Court[] = ["Court 1", "Court 2", "Combined"];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+const dateKey = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+const addDays = (d: Date, n: number) => {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
 };
 
-type Cell = {
-  price: number;
-  blocked: boolean;
-  custom: boolean;
-};
+const TIMES = Array.from({ length: 16 }, (_, i) => {
+  const fmt = (h: number) =>
+    `${pad(h % 12 || 12)}:00 ${h >= 12 ? "PM" : "AM"}`;
 
-type CellMap = Record<string, Record<string, Cell>>;
-type Tab = "calendar";
+  return `${fmt(6 + i)} - ${fmt(7 + i)}`;
+});
 
-const DEFAULT_PRICE = 500;
-const START_HOUR = 6;
-const END_HOUR = 24;
-
-function formatHour(hour: number) {
-  const value = hour % 24;
-  const period = value >= 12 ? "PM" : "AM";
-  const display = value % 12 || 12;
-
-  return `${String(display).padStart(2, "0")}:00 ${period}`;
-}
-
-function createSlots(): Slot[] {
-  return Array.from({ length: END_HOUR - START_HOUR }, (_, index) => {
-    const start = START_HOUR + index;
-    const end = start + 1;
-
-    return {
-      id: `${start}-${end}`,
-      label: `${formatHour(start)} - ${formatHour(end)}`,
-      price: start === 9 || start === 18 ? 1000 : DEFAULT_PRICE,
-    };
+const dayLabel = (d: Date) =>
+  d.toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
   });
-}
 
-const initialSlots = createSlots();
-
-function startOfDay(date: Date) {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-function dateId(date: Date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
-function makeDays(start: Date): Day[] {
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() + index);
-
-    return {
-      id: dateId(date),
-      label: date.toLocaleDateString("en-IN", {
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-      }),
-      fullLabel: date.toLocaleDateString("en-IN", {
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }),
-    };
+const longDate = (s: string) =>
+  new Date(`${s}T12:00:00`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
   });
-}
 
-function defaultCell(slot: Slot): Cell {
-  return {
-    price: slot.price,
-    blocked: false,
-    custom: false,
-  };
+function makeDemoSlots(start: Date): Slot[] {
+  const rows: Slot[] = [];
+
+  for (let day = 0; day < 8; day++) {
+    for (const sport of SPORTS) {
+      for (const court of COURTS) {
+        TIMES.forEach((time, index) => {
+          let price =
+            index === 3 || index === 12 ? 1000 : 500;
+
+          if (
+            (index === 2 && day >= 1 && day <= 4) ||
+            (index === 9 && day <= 3)
+          ) {
+            price = 800;
+          }
+
+          const blocked =
+            (day === 1 &&
+              index === 6 &&
+              sport === "Football" &&
+              court === "Court 1") ||
+            (day === 5 &&
+              index === 6 &&
+              sport === "Cricket" &&
+              court === "Court 2") ||
+            (day === 3 &&
+              index === 13 &&
+              sport === "Football" &&
+              court === "Court 1");
+
+          const date = dateKey(addDays(start, day));
+
+          rows.push({
+            id: `${date}-${sport}-${court}-${index}`,
+            date,
+            time,
+            price,
+            available: !blocked,
+          });
+        });
+      }
+    }
+  }
+
+  return rows;
 }
 
 export default function Admin_TimeSlotsPricing() {
-  const [slots, setSlots] = useState<Slot[]>(initialSlots);
-  const [cells, setCells] = useState<CellMap>({});
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
 
-  const [windowStart, setWindowStart] = useState(
-    () => startOfDay(new Date())
+  const [start, setStart] = useState(today);
+  const [sport, setSport] = useState<Sport>("Football");
+  const [court, setCourt] = useState<Court>("Court 1");
+
+  const [view, setView] = useState<"week" | "calendar">("week");
+
+  const [slots, setSlots] = useState<Slot[]>(() =>
+    makeDemoSlots(today)
   );
 
-  const [selected, setSelected] = useState(() => ({
-    dayId: dateId(startOfDay(new Date())),
-    slotId: initialSlots[0].id,
-  }));
+  const [selected, setSelected] = useState<Slot | null>(null);
+  const [price, setPrice] = useState("800");
 
-  const [globalSlotId, setGlobalSlotId] = useState(initialSlots[0].id);
-  const [globalPrice, setGlobalPrice] = useState(
-    String(initialSlots[0].price)
-  );
-  const [cellPrice, setCellPrice] = useState(
-    String(initialSlots[0].price)
-  );
+  const [bulkTime, setBulkTime] = useState(TIMES[2]);
+  const [bulkPrice, setBulkPrice] = useState("800");
 
-  const [activeTab, setActiveTab] = useState<Tab>("calendar");
+  const [notice, setNotice] = useState("");
 
-  const calendarDays = useMemo(
-    () => makeDays(windowStart),
-    [windowStart]
+  const days = useMemo(
+    () => Array.from({ length: 8 }, (_, i) => addDays(start, i)),
+    [start]
   );
 
-  const selectedSlot =
-    slots.find((slot) => slot.id === selected.slotId) ?? slots[0];
-
-  const selectedDay = calendarDays.find(
-    (day) => day.id === selected.dayId
+  const visible = slots.filter(
+    (s) =>
+      s.id.includes(`-${sport}-${court}-`) &&
+      s.date >= dateKey(days[0]) &&
+      s.date <= dateKey(days[7])
   );
 
-  const monthLabel = useMemo(() => {
-    const first = new Date(`${calendarDays[0].id}T12:00:00`);
-    const last = new Date(`${calendarDays[6].id}T12:00:00`);
+  const findSlot = (date: string, time: string) =>
+    visible.find((s) => s.date === date && s.time === time);
 
-    const firstLabel = first.toLocaleDateString("en-IN", {
-      month: "short",
-      year: "numeric",
-    });
+  function saveSelected() {
+    if (!selected) return;
 
-    const lastLabel = last.toLocaleDateString("en-IN", {
-      month: "short",
-      year: "numeric",
-    });
+    const amount = Number(price);
 
-    return firstLabel === lastLabel
-      ? first.toLocaleDateString("en-IN", {
-        month: "long",
-        year: "numeric",
-      })
-      : `${firstLabel} – ${lastLabel}`;
-  }, [calendarDays]);
-
-  function getCell(dayId: string, slot: Slot): Cell {
-    return cells[dayId]?.[slot.id] ?? defaultCell(slot);
-  }
-
-  function chooseCell(dayId: string, slotId: string) {
-    const slot = slots.find((item) => item.id === slotId);
-    if (!slot) return;
-
-    const cell = getCell(dayId, slot);
-
-    setSelected({ dayId, slotId });
-    setCellPrice(String(cell.price));
-    setGlobalSlotId(slotId);
-    setGlobalPrice(String(slot.price));
-  }
-
-  // Update selected time slot across all seven displayed dates.
-  function updateAllDates() {
-    const price = Number(globalPrice);
-
-    if (
-      globalPrice.trim() === "" ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
-      alert("Please enter a valid price.");
+    if (!Number.isFinite(amount) || amount < 0) {
+      setNotice("Enter a valid price.");
       return;
     }
 
-    const slot = slots.find((item) => item.id === globalSlotId);
-    if (!slot) return;
-
-    setSlots((previous) =>
-      previous.map((item) =>
-        item.id === globalSlotId ? { ...item, price } : item
+    setSlots((old) =>
+      old.map((s) =>
+        s.id === selected.id
+          ? { ...s, price: amount }
+          : s
       )
     );
 
-    setCells((previous) => {
-      const next = { ...previous };
-
-      calendarDays.forEach((day) => {
-        const dayCells = next[day.id] ?? {};
-        const oldCell = dayCells[globalSlotId] ?? defaultCell(slot);
-
-        next[day.id] = {
-          ...dayCells,
-          [globalSlotId]: {
-            ...oldCell,
-            price,
-            custom: false,
-          },
-        };
-      });
-
-      return next;
-    });
-
-    setCellPrice(String(price));
-    alert("Price updated for all seven displayed dates.");
+    setSelected({ ...selected, price: amount });
+    setNotice("Selected slot price saved.");
   }
 
-  // Update only the selected date and time.
-  function updateSelectedCell() {
-    const price = Number(cellPrice);
+  function toggleBlock() {
+    if (!selected) return;
 
-    if (
-      cellPrice.trim() === "" ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
-      alert("Please enter a valid price.");
+    const updated = {
+      ...selected,
+      available: !selected.available,
+    };
+
+    setSlots((old) =>
+      old.map((s) =>
+        s.id === selected.id ? updated : s
+      )
+    );
+
+    setSelected(updated);
+
+    setNotice(
+      updated.available
+        ? "Slot is available now."
+        : "Slot has been blocked."
+    );
+  }
+
+  function applyBulk() {
+    const amount = Number(bulkPrice);
+
+    if (!Number.isFinite(amount) || amount < 0) {
+      setNotice("Enter a valid bulk price.");
       return;
     }
 
-    setCells((previous) => {
-      const dayCells = previous[selected.dayId] ?? {};
-      const oldCell = dayCells[selected.slotId] ??
-        defaultCell(selectedSlot);
+    const dates = new Set(days.map(dateKey));
 
-      const basePrice =
-        slots.find((slot) => slot.id === selected.slotId)?.price ?? price;
+    setSlots((old) =>
+      old.map((s) =>
+        dates.has(s.date) &&
+          s.time === bulkTime &&
+          s.id.includes(`-${sport}-${court}-`)
+          ? { ...s, price: amount }
+          : s
+      )
+    );
 
-      return {
-        ...previous,
-        [selected.dayId]: {
-          ...dayCells,
-          [selected.slotId]: {
-            ...oldCell,
-            price,
-            custom: price !== basePrice,
-          },
-        },
-      };
-    });
-
-    alert("Selected cell price updated.");
+    setNotice(
+      `${bulkTime} updated across the 8 displayed dates.`
+    );
   }
 
-  function toggleSelectedBlock() {
-    setCells((previous) => {
-      const dayCells = previous[selected.dayId] ?? {};
-      const oldCell = dayCells[selected.slotId] ??
-        defaultCell(selectedSlot);
+  function shiftWeek(delta: number) {
+    const next = addDays(start, delta * 7);
 
-      return {
-        ...previous,
-        [selected.dayId]: {
-          ...dayCells,
-          [selected.slotId]: {
-            ...oldCell,
-            blocked: !oldCell.blocked,
-          },
-        },
-      };
-    });
+    if (next < today) return;
+
+    setStart(next);
+    setSelected(null);
   }
-
-  function toggleCellBlock(dayId: string, slotId: string) {
-    const slot = slots.find((item) => item.id === slotId);
-    if (!slot) return;
-
-    setCells((previous) => {
-      const dayCells = previous[dayId] ?? {};
-      const oldCell = dayCells[slotId] ?? defaultCell(slot);
-
-      return {
-        ...previous,
-        [dayId]: {
-          ...dayCells,
-          [slotId]: {
-            ...oldCell,
-            blocked: !oldCell.blocked,
-          },
-        },
-      };
-    });
-  }
-
-  function moveWindow(amount: number) {
-    setWindowStart((previous) => {
-      const next = new Date(previous);
-      next.setDate(next.getDate() + amount);
-
-      const today = startOfDay(new Date());
-
-      return next < today ? today : next;
-    });
-  }
-
-  const previousDisabled =
-    windowStart.getTime() <= startOfDay(new Date()).getTime();
-
-  const selectedCell = getCell(selected.dayId, selectedSlot);
 
   return (
-    <main className="gamespot-pricing-page">
-      <div className="pricing-page-heading">
-        <div className="pricing-title-mark">
-          <h1>Time Slots &amp; Pricing</h1>
-          <p>Manage availability and pricing for your turf</p>
+    <main className="tsp-page">
+      <div className="tsp-title">
+        <div>
+          <h1>Time Slots & Pricing</h1>
+          <p>
+            Manage operating hours, availability and pricing
+            for your turf
+          </p>
         </div>
       </div>
 
-      <div className="pricing-workspace">
 
-        {/* LEFT: Calendar and Bulk Update */}
-        <section className="pricing-calendar-panel">
 
-          <div className="pricing-toolbar">
-            <div className="pricing-tabs">
+      <div className="tsp-layout">
+        <section className="tsp-calendar-panel">
+          <div className="tsp-filters">
+            <label>
+              Sport
+              <select
+                value={sport}
+                onChange={(e) => {
+                  setSport(e.target.value as Sport);
+                  setSelected(null);
+                }}
+              >
+                {SPORTS.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Court Type
+              <select
+                value={court}
+                onChange={(e) => {
+                  setCourt(e.target.value as Court);
+                  setSelected(null);
+                }}
+              >
+                {COURTS.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+
+            <div className="tsp-view-switch">
               <button
-                type="button"
-                className={activeTab === "calendar" ? "active" : ""}
-                onClick={() => setActiveTab("calendar")}
+                className={view === "week" ? "active" : ""}
+                onClick={() => setView("week")}
+              >
+                Week View
+              </button>
+
+              <button
+                className={view === "calendar" ? "active" : ""}
+                onClick={() => setView("calendar")}
               >
                 Calendar View
-              </button>
-
-
-            </div>
-
-            <div className="pricing-month-control">
-              <button
-                type="button"
-                disabled={previousDisabled}
-                onClick={() => moveWindow(-7)}
-              >
-                <ChevronLeft size={20} />
-              </button>
-
-              <CalendarDays size={20} />
-              <strong>{monthLabel}</strong>
-
-              <button
-                type="button"
-                onClick={() => moveWindow(7)}
-              >
-                <ChevronRight size={20} />
               </button>
             </div>
           </div>
 
-          {activeTab === "calendar" ? (
-            <div className="pricing-grid-scroll">
-              <table className="pricing-grid">
+          <div className="tsp-date-nav">
+            <button
+              onClick={() => shiftWeek(-1)}
+              disabled={dateKey(start) === dateKey(today)}
+              aria-label="Previous week"
+            >
+              <ChevronLeft />
+            </button>
+
+            <CalendarDays />
+
+            <strong>
+              {dayLabel(days[0])} – {dayLabel(days[7])},{" "}
+              {days[0].getFullYear()}
+            </strong>
+
+            <button
+              onClick={() => shiftWeek(1)}
+              aria-label="Next week"
+            >
+              <ChevronRight />
+            </button>
+          </div>
+
+          {view === "week" ? (
+            <div className="tsp-table-scroll">
+              <table className="tsp-grid">
                 <thead>
                   <tr>
-                    <th className="pricing-time-heading">Time Slot</th>
-
-                    {calendarDays.map((day) => (
-                      <th key={day.id}>{day.label}</th>
+                    <th>Time Slot</th>
+                    {days.map((d, i) => (
+                      <th key={dateKey(d)}>
+                        {dayLabel(d)}
+                        {i === 0 &&
+                          dateKey(d) === dateKey(today) && (
+                            <small>Today</small>
+                          )}
+                      </th>
                     ))}
                   </tr>
                 </thead>
 
                 <tbody>
-                  {slots.map((slot) => (
-                    <tr key={slot.id}>
-                      <th className="pricing-time-label">
-                        {slot.label}
-                      </th>
+                  {TIMES.map((time) => (
+                    <tr key={time}>
+                      <th>{time}</th>
 
-                      {calendarDays.map((day) => {
-                        const cell = getCell(day.id, slot);
-
-                        const isSelected =
-                          selected.dayId === day.id &&
-                          selected.slotId === slot.id;
-
-                        const cellClass = cell.blocked
-                          ? "blocked"
-                          : cell.custom
-                            ? "custom"
-                            : cell.price >= 1000
-                              ? "premium"
-                              : "available";
+                      {days.map((d) => {
+                        const slot = findSlot(
+                          dateKey(d),
+                          time
+                        );
 
                         return (
-                          <td key={`${day.id}-${slot.id}`}>
-                            <div
-                              className={`pricing-cell ${cellClass} ${isSelected ? "selected" : ""
-                                }`}
-                            >
+                          <td key={dateKey(d)}>
+                            {slot && (
                               <button
-                                type="button"
-                                className="pricing-cell-main"
-                                onClick={() =>
-                                  chooseCell(day.id, slot.id)
-                                }
-                              >
-                                {cell.blocked
-                                  ? "Blocked"
-                                  : `₹${cell.price.toLocaleString("en-IN")}`}
-                              </button>
-
-                              <button
-                                type="button"
-                                className="pricing-cell-block"
-                                title={
-                                  cell.blocked
-                                    ? "Unblock slot"
-                                    : "Block slot"
-                                }
+                                className={`tsp-slot ${!slot.available
+                                  ? "blocked"
+                                  : slot.price >= 1000
+                                    ? "premium"
+                                    : slot.price > 500
+                                      ? "custom"
+                                      : ""
+                                  } ${selected?.id === slot.id
+                                    ? "selected"
+                                    : ""
+                                  }`}
                                 onClick={() => {
-                                  chooseCell(day.id, slot.id);
-                                  toggleCellBlock(day.id, slot.id);
+                                  setSelected(slot);
+                                  setPrice(String(slot.price));
+                                  setNotice("");
                                 }}
                               >
-                                {cell.blocked ? (
-                                  <CircleCheck size={15} />
-                                ) : (
-                                  <Ban size={15} />
+                                {slot.available
+                                  ? `₹${slot.price.toLocaleString("en-IN")}`
+                                  : "Blocked"}
+
+                                {selected?.id === slot.id && (
+                                  <Pencil
+                                    className="tsp-cell-pencil"
+                                    size={13}
+                                  />
                                 )}
                               </button>
-
-                              {isSelected && (
-                                <span className="pricing-selected-pencil">
-                                  <Pencil size={13} />
-                                </span>
-                              )}
-                            </div>
+                            )}
                           </td>
                         );
                       })}
@@ -454,168 +391,216 @@ export default function Admin_TimeSlotsPricing() {
               </table>
             </div>
           ) : (
-            <div className="pricing-bulk-view">
-              <h2>Bulk Update Pricing</h2>
-              <p>
-                Update one time slot across all seven displayed dates.
-              </p>
+            <div className="tsp-calendar-days">
+              {days.map((d) => (
+                <button
+                  key={dateKey(d)}
+                  onClick={() => {
+                    const s = findSlot(
+                      dateKey(d),
+                      TIMES[0]
+                    );
 
-              <label>Time Slot</label>
-
-              <select
-                value={globalSlotId}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  setGlobalSlotId(id);
-
-                  const slot = slots.find((item) => item.id === id);
-                  if (slot) setGlobalPrice(String(slot.price));
-                }}
-              >
-                {slots.map((slot) => (
-                  <option key={slot.id} value={slot.id}>
-                    {slot.label}
-                  </option>
-                ))}
-              </select>
-
-              <label>New Price (₹)</label>
-
-              <input
-                type="number"
-                min="0"
-                value={globalPrice}
-                onChange={(event) => setGlobalPrice(event.target.value)}
-              />
-
-              <button
-                type="button"
-                className="pricing-primary-button"
-                onClick={updateAllDates}
-              >
-                <RefreshCw size={17} />
-                Update All Dates
-              </button>
+                    if (s) {
+                      setSelected(s);
+                      setPrice(String(s.price));
+                    }
+                  }}
+                >
+                  <strong>{d.getDate()}</strong>
+                  <span>{dayLabel(d)}</span>
+                  <small>
+                    {
+                      visible.filter(
+                        (s) =>
+                          s.date === dateKey(d) &&
+                          s.available
+                      ).length
+                    }{" "}
+                    available slots
+                  </small>
+                </button>
+              ))}
             </div>
           )}
 
-          <div className="pricing-legend">
-            <span>
-              <i className="legend-available" />
-              Available
-            </span>
-
-            <span>
-              <i className="legend-custom" />
-              Custom Price
-            </span>
-
-            <span>
-              <i className="legend-blocked" />
-              Blocked
-            </span>
+          <div className="tsp-legend">
+            <span><i className="standard" />₹500 Standard</span>
+            <span><i className="custom" />₹800 Custom</span>
+            <span><i className="premium" />₹1,000 Premium</span>
+            <span><i className="blocked" />Blocked</span>
           </div>
         </section>
 
-        {/* RIGHT: Editing panels */}
-        <aside className="pricing-edit-sidebar">
-
-          <section className="pricing-side-card">
-            <div className="pricing-side-title">
-              <h2>Edit Time Slot (All Dates)</h2>
-              <Info size={17} />
+        <aside className="tsp-sidebar">
+          <section className="tsp-side-card">
+            <div className="tsp-card-heading">
+              <Pencil />
+              <div>
+                <h2>Edit Selected Slot</h2>
+                <p>
+                  Update price or availability for one date and time.
+                </p>
+              </div>
             </div>
 
-            <label>Time Slot</label>
+            {selected ? (
+              <>
+                <div className="tsp-selected-info">
+                  <p>
+                    <CalendarDays />
+                    <b>Date</b>
+                    <span>{longDate(selected.date)}</span>
+                  </p>
 
-            <select
-              value={globalSlotId}
-              onChange={(event) => {
-                const id = event.target.value;
-                setGlobalSlotId(id);
+                  <p>
+                    <span className="tsp-info-icon">●</span>
+                    <b>Sport</b>
+                    <span>{sport}</span>
+                  </p>
 
-                const slot = slots.find((item) => item.id === id);
-                if (slot) setGlobalPrice(String(slot.price));
-              }}
-            >
-              {slots.map((slot) => (
-                <option key={slot.id} value={slot.id}>
-                  {slot.label}
-                </option>
-              ))}
-            </select>
+                  <p>
+                    <Layers3 />
+                    <b>Court</b>
+                    <span>{court}</span>
+                  </p>
 
-            <label>Price (₹)</label>
+                  <p>
+                    <Clock3 />
+                    <b>Time Slot</b>
+                    <span>{selected.time}</span>
+                  </p>
+                </div>
 
-            <input
-              type="number"
-              min="0"
-              value={globalPrice}
-              onChange={(event) => setGlobalPrice(event.target.value)}
-            />
+                <label className="tsp-field">
+                  Price (₹)
+                  <input
+                    type="number"
+                    min="0"
+                    value={price}
+                    onChange={(e) =>
+                      setPrice(e.target.value)
+                    }
+                  />
+                </label>
+
+                <div className="tsp-availability">
+                  <strong>Availability</strong>
+                  <span
+                    className={
+                      selected.available
+                        ? "available-label"
+                        : "blocked-label"
+                    }
+                  >
+                    {selected.available
+                      ? "Available for booking"
+                      : "Blocked"}
+                  </span>
+                </div>
+
+                <div className="tsp-actions">
+                  <button
+                    className="primary"
+                    onClick={saveSelected}
+                  >
+                    <Save size={17} />
+                    Save Changes
+                  </button>
+
+                  <button
+                    className="danger"
+                    onClick={toggleBlock}
+                  >
+                    {selected.available ? (
+                      <Ban size={17} />
+                    ) : (
+                      <Check size={17} />
+                    )}
+
+                    {selected.available
+                      ? "Block Slot"
+                      : "Unblock Slot"}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="tsp-empty">
+                <Info />
+                <p>
+                  Select a price cell in the calendar to edit
+                  its price or availability.
+                </p>
+              </div>
+            )}
+          </section>
+
+          <section className="tsp-side-card">
+            <div className="tsp-card-heading">
+              <Layers3 />
+              <div>
+                <h2>Apply Price Across Dates</h2>
+                <p>
+                  Update one time slot across the 8 displayed dates.
+                </p>
+              </div>
+            </div>
+
+            <label className="tsp-field">
+              Time Slot
+              <select
+                value={bulkTime}
+                onChange={(e) =>
+                  setBulkTime(e.target.value)
+                }
+              >
+                {TIMES.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="tsp-field">
+              Price (₹)
+              <input
+                type="number"
+                min="0"
+                value={bulkPrice}
+                onChange={(e) =>
+                  setBulkPrice(e.target.value)
+                }
+              />
+            </label>
 
             <button
-              type="button"
-              className="pricing-primary-button"
-              onClick={updateAllDates}
+              className="primary full"
+              onClick={applyBulk}
             >
               <RefreshCw size={17} />
               Update for All Dates
             </button>
           </section>
 
-          <section className="pricing-side-card">
-            <h2>Edit Selected Cell</h2>
-
-            <label>Date &amp; Time</label>
-
-            <div className="pricing-selected-value">
-              <CalendarDays size={19} />
-              <span>
-                {selectedDay?.fullLabel ?? selected.dayId}
-                {" • "}
-                {selectedSlot.label}
-              </span>
-            </div>
-
-            <label>Price (₹)</label>
-
-            <input
-              type="number"
-              min="0"
-              value={cellPrice}
-              onChange={(event) => setCellPrice(event.target.value)}
-            />
-
-            <div className="pricing-cell-actions">
+          {notice && (
+            <div className="tsp-notice">
+              <Check size={16} />
+              {notice}
               <button
-                type="button"
-                className="pricing-update-cell"
-                onClick={updateSelectedCell}
+                onClick={() => setNotice("")}
+                aria-label="Dismiss"
               >
-                <CircleCheck size={17} />
-                Update Price
-              </button>
-
-              <button
-                type="button"
-                className="pricing-block-cell"
-                onClick={toggleSelectedBlock}
-              >
-                {selectedCell.blocked ? (
-                  <CircleCheck size={17} />
-                ) : (
-                  <Ban size={17} />
-                )}
-
-                {selectedCell.blocked
-                  ? "Unblock Slot"
-                  : "Block Slot"}
+                <X size={15} />
               </button>
             </div>
-          </section>
+          )}
         </aside>
       </div>
+
+      <p className="tsp-demo-note">
+        Demo data is shown locally. Connect your API/database
+        to load and save live pricing, operating hours,
+        closures and blocked slots.
+      </p>
     </main>
   );
 }
