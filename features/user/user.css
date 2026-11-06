@@ -553,6 +553,20 @@
     color: #4B5563;
 }
 
+.booking-time-slot.slot-blocked {
+    border-color: #fecdd3 !important;
+    background: #ffe4e6 !important;
+    color: #be123c !important;
+    cursor: not-allowed;
+}
+.booking-time-slot.slot-blocked strong {
+    color: #9f1239 !important;
+}
+.booking-time-slot.slot-blocked small {
+    color: #be123c !important;
+    font-weight: 700 !important;
+}
+
 .booking-time-slot:disabled {
     pointer-events: none;
 }

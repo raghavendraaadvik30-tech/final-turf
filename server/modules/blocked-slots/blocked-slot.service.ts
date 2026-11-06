@@ -4,6 +4,7 @@ import {
   NotFoundError,
 } from "@/server/lib/errors";
 import { assertTurfOwner } from "@/server/modules/turfs/turf.access";
+import { pool } from "@/server/db/pool";
 import { blockedSlotRepository } from "./blocked-slot.repository";
 import type { BlockedSlot, PaginatedBlockedSlots } from "./blocked-slot.types";
 import type {
@@ -70,7 +71,23 @@ export const blockedSlotService = {
       isBlocked: input.is_blocked,
     });
 
-    return blockedSlotRepository.create(input, owner.user_id);
+    const created = await blockedSlotRepository.create(input, owner.user_id);
+
+    // Sync: Mark matching slots as unavailable in court_time_slots
+    if (input.is_blocked) {
+      await pool.query(
+        `UPDATE court_time_slots
+         SET is_available = FALSE,
+             blocked_reason = $1,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE slot_date = $2::DATE
+           AND start_time >= $3::TIME AND start_time < $4::TIME
+           AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+        [input.reason || "Blocked Slot", input.blocked_date, input.start_time, input.end_time],
+      ).catch(() => {});
+    }
+
+    return created;
   },
 
   // Repository returns null when not found; service converts it to a 404 error
@@ -154,9 +171,21 @@ export const blockedSlotService = {
   },
 
   async remove(id: number, clerkId: string): Promise<void> {
-    await getOwnedBlockedSlot(id, clerkId); // 404 / 403 checks
+    const slot = await getOwnedBlockedSlot(id, clerkId); // 404 / 403 checks
     const deleted = await blockedSlotRepository.delete(id);
     if (!deleted) throw new NotFoundError("Blocked slot not found");
+
+    // Sync: Restore unbooked slots in this time window back to available
+    await pool.query(
+      `UPDATE court_time_slots
+       SET is_available = TRUE,
+           blocked_reason = NULL,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE slot_date = $1::DATE
+         AND start_time >= $2::TIME AND start_time < $3::TIME
+         AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+      [slot.blocked_date, slot.start_time, slot.end_time],
+    ).catch(() => {});
   },
 };
 

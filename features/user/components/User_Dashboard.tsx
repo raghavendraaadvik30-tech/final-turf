@@ -36,63 +36,60 @@ type SlotStatus = "available" | "booked" | "unavailable";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const courts: {
-
+const allCourts: {
   id: Court;
-
   title: string;
-
   subtitle: string;
-
 }[] = [
-
-    { id: "court1", title: "Court 1", subtitle: "Single Court" },
-
-    { id: "court2", title: "Court 2", subtitle: "Single Court" },
-
-    { id: "combined", title: "Combined", subtitle: "Court 1 + Court 2" },
-
-  ];
-
-const timeGroups = [
-
-  {
-
-    label: "Morning",
-
-    times: ["6:00 AM", "7:00 AM", "8:00 AM", "9:00 AM"],
-
-  },
-
-  {
-
-    label: "Afternoon",
-
-    times: ["12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM"],
-
-  },
-
-  {
-
-    label: "Evening",
-
-    times: ["5:00 PM", "6:00 PM", "7:00 PM", "8:00 PM", "9:00 PM"],
-
-  },
-
+  { id: "court1", title: "Court 1", subtitle: "Single Court" },
+  { id: "court2", title: "Court 2", subtitle: "Single Court" },
+  { id: "combined", title: "Combined", subtitle: "Court 1 + Court 2" },
 ];
 
-// Demo data. Replace with your database availability later.
+const timeGroups = [
+  {
+    label: "Morning",
+    times: [
+      "6:00 AM",
+      "7:00 AM",
+      "8:00 AM",
+      "9:00 AM",
+      "10:00 AM",
+      "11:00 AM",
+    ],
+  },
+  {
+    label: "Afternoon",
+    times: [
+      "12:00 PM",
+      "1:00 PM",
+      "2:00 PM",
+      "3:00 PM",
+      "4:00 PM",
+    ],
+  },
+  {
+    label: "Evening",
+    times: [
+      "5:00 PM",
+      "6:00 PM",
+      "7:00 PM",
+      "8:00 PM",
+      "9:00 PM",
+    ],
+  },
+];
 
-const bookedSlots: Record<Court, string[]> = {
-
-  court1: ["7:00 AM", "2:00 PM", "7:00 PM"],
-
-  court2: ["8:00 AM", "1:00 PM", "6:00 PM"],
-
-  combined: [],
-
-};
+function formatTimeTo24h(timeStr: string): string {
+  const parts = timeStr.trim().split(" ");
+  const timePart = parts[0];
+  const period = parts[1];
+  const [rawH, rawM] = timePart.split(":");
+  let h = parseInt(rawH, 10);
+  if (period?.toUpperCase() === "PM" && h !== 12) h += 12;
+  if (period?.toUpperCase() === "AM" && h === 12) h = 0;
+  return `${String(h).padStart(2, "0")}:${rawM || "00"}`;
+}
 
 function getDateOnly(date: Date): Date {
 
@@ -157,6 +154,61 @@ export default function User_Booking() {
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
 
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [dbSlots, setDbSlots] = useState<any[]>([]);
+  const [closedDates, setClosedDates] = useState<{ date: string; title: string }[]>([]);
+  const [isDateClosed, setIsDateClosed] = useState(false);
+  const [closureReason, setClosureReason] = useState("");
+
+  // Load public closures on mount
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/public/closures");
+        const json = await res.json();
+        if (active && json?.data?.closures) {
+          setClosedDates(
+            json.data.closures.map((c: any) => ({
+              date: c.closure_date,
+              title: c.title || c.closure_type || "Closed",
+            }))
+          );
+        }
+      } catch {}
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedDate) return;
+    let active = true;
+    (async () => {
+      try {
+        const dateStr = dateKey(selectedDate);
+        const res = await fetch(`/api/public/slots?date=${dateStr}`);
+        const json = await res.json();
+        if (active) {
+          if (json?.data?.is_closed) {
+            setIsDateClosed(true);
+            setClosureReason(json.data.closure_reason || "Maintenance / Closed");
+            setDbSlots([]);
+            setSelectedTimes([]);
+          } else {
+            setIsDateClosed(false);
+            setClosureReason("");
+            setDbSlots(json?.data?.slots || []);
+          }
+        }
+      } catch {
+        // network or server fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [selectedDate]);
 
   // Initialize the calendar using the current date.
 
@@ -191,26 +243,26 @@ export default function User_Booking() {
   }, [today]);
 
   const calendarDays = useMemo(() => {
-
     if (!visibleMonth) return [];
-
     const year = visibleMonth.getFullYear();
-
     const month = visibleMonth.getMonth();
-
     const firstDay = new Date(year, month, 1).getDay();
-
     const totalDays = new Date(year, month + 1, 0).getDate();
-
     return [
-
       ...Array.from({ length: firstDay }, () => null),
-
       ...Array.from({ length: totalDays }, (_, index) => index + 1),
-
     ];
-
   }, [visibleMonth]);
+
+  // Dynamic available courts based on selected sport (MUST be called before any early return)
+  const availableCourts = useMemo(() => {
+    // If sport is Football, only court1 and court2 exist in DB
+    if (selectedSport === "Football") {
+      return allCourts.filter((c) => c.id === "court1" || c.id === "court2");
+    }
+    // If Cricket, all courts exist (court1, court2, combined)
+    return allCourts;
+  }, [selectedSport]);
 
   if (!isLoaded || !today || !selectedDate || !visibleMonth || !maxDate) {
 
@@ -326,82 +378,114 @@ export default function User_Booking() {
 
   }
 
+  function getSlotInfo(time: string): {
+    status: SlotStatus;
+    price: number | null;
+    isBlocked: boolean;
+    isUnconfigured: boolean;
+  } {
+    if (isDateClosed) {
+      return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
+    }
+
+    const time24 = formatTimeTo24h(time);
+
+    const courtSlot = dbSlots.find(
+      (s) =>
+        s.sport_name?.toLowerCase() === selectedSport.toLowerCase() &&
+        s.court_type === selectedCourt &&
+        s.start_time.slice(0, 5) === time24
+    );
+
+    const court1Slot = dbSlots.find(
+      (s) =>
+        s.sport_name?.toLowerCase() === selectedSport.toLowerCase() &&
+        s.court_type === "court1" &&
+        s.start_time.slice(0, 5) === time24
+    );
+    const court2Slot = dbSlots.find(
+      (s) =>
+        s.sport_name?.toLowerCase() === selectedSport.toLowerCase() &&
+        s.court_type === "court2" &&
+        s.start_time.slice(0, 5) === time24
+    );
+    const combinedSlot = dbSlots.find(
+      (s) =>
+        s.sport_name?.toLowerCase() === selectedSport.toLowerCase() &&
+        s.court_type === "combined" &&
+        s.start_time.slice(0, 5) === time24
+    );
+
+    if (!courtSlot) {
+      return { status: "unavailable", price: null, isBlocked: false, isUnconfigured: true };
+    }
+
+    // 1. If booked by another customer in DB
+    if (courtSlot.is_booked) {
+      return { status: "booked", price: courtSlot.amount, isBlocked: false, isUnconfigured: false };
+    }
+
+    // 2. If explicitly blocked by admin
+    if (courtSlot.is_blocked) {
+      return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
+    }
+
+    // 3. Mutual exclusion (ONLY when another court is actually booked or explicitly blocked):
+    if (selectedCourt === "court1" || selectedCourt === "court2") {
+      if (combinedSlot?.is_booked) {
+        return { status: "booked", price: null, isBlocked: false, isUnconfigured: false };
+      }
+      if (combinedSlot?.is_blocked) {
+        return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
+      }
+    }
+
+    if (selectedCourt === "combined") {
+      if (court1Slot?.is_booked || court2Slot?.is_booked) {
+        return { status: "booked", price: null, isBlocked: false, isUnconfigured: false };
+      }
+      if (court1Slot?.is_blocked || court2Slot?.is_blocked) {
+        return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
+      }
+    }
+
+    // 4. Configured price check:
+    // If no price set in admin (null, undefined, 0) -> Unconfigured!
+    const slotPrice =
+      courtSlot.amount !== null &&
+      courtSlot.amount !== undefined &&
+      Number.isFinite(Number(courtSlot.amount)) &&
+      Number(courtSlot.amount) > 0
+        ? Number(courtSlot.amount)
+        : null;
+
+    if (slotPrice === null) {
+      return { status: "unavailable", price: null, isBlocked: false, isUnconfigured: true };
+    }
+
+    return {
+      status: "available",
+      price: slotPrice,
+      isBlocked: false,
+      isUnconfigured: false,
+    };
+  }
+
   function getSlotStatus(time: string): SlotStatus {
-
-    // Example unavailable slot.
-
-    if (time === "9:00 AM" && selectedCourt === "combined") {
-
-      return "unavailable";
-
-    }
-
-    const court1Booked = bookedSlots.court1.includes(time);
-
-    const court2Booked = bookedSlots.court2.includes(time);
-
-    const combinedBooked = bookedSlots.combined.includes(time);
-
-    // A combined booking blocks both individual courts.
-
-    if (
-
-      (selectedCourt === "court1" ||
-
-        selectedCourt === "court2") &&
-
-      combinedBooked
-
-    ) {
-
-      return "booked";
-
-    }
-
-    if (selectedCourt === "court1" && court1Booked) {
-
-      return "booked";
-
-    }
-
-    if (selectedCourt === "court2" && court2Booked) {
-
-      return "booked";
-
-    }
-
-    // Combined court requires both individual courts to be free.
-
-    if (
-
-      selectedCourt === "combined" &&
-
-      (court1Booked || court2Booked || combinedBooked)
-
-    ) {
-
-      return "booked";
-
-    }
-
-    return "available";
-
+    return getSlotInfo(time).status;
   }
 
   function handleCourtChange(court: Court) {
-
     setSelectedCourt(court);
-
     setSelectedTimes([]);
-
   }
 
   function handleSportChange(sport: Sport) {
-
     setSelectedSport(sport);
-
     setSelectedTimes([]);
-
+    if (sport === "Football" && selectedCourt === "combined") {
+      setSelectedCourt("court1");
+    }
   }
 
   function handlePhoneChange(value: string) {
@@ -631,41 +715,44 @@ export default function User_Booking() {
                 );
 
                 const isSelected =
-
                   dateKey(date) === dateKey(bookingSelectedDate);
 
-                const isAvailable = isWithinBookingWindow(date);
+                const dateKeyStr = dateKey(date);
+                const matchingClosure = closedDates.find((c) => c.date === dateKeyStr);
+                const isBlockedDate = Boolean(matchingClosure);
+                const isAvailable = isWithinBookingWindow(date) && !isBlockedDate;
 
                 return (
-
                   <button
-
                     type="button"
-
                     key={`${currentMonth.getFullYear()}-${currentMonth.getMonth()}-${day}`}
-
                     className={[
-
                       "booking-calendar-day",
-
                       isSelected ? "selected" : "",
-
                       !isAvailable ? "disabled-day" : "",
-
+                      isBlockedDate ? "blocked-day" : "",
                     ].join(" ")}
-
-                    disabled={!isAvailable}
-
+                    disabled={!isWithinBookingWindow(date)}
                     onClick={() => selectDay(day)}
-
                     aria-pressed={isSelected}
-
+                    title={matchingClosure ? `Blocked: ${matchingClosure.title}` : undefined}
                   >
-
                     {day}
-
+                    {isBlockedDate && (
+                      <span
+                        style={{
+                          display: "block",
+                          fontSize: 9,
+                          color: "#be123c",
+                          fontWeight: 700,
+                          lineHeight: 1,
+                          marginTop: 1,
+                        }}
+                      >
+                        Closed
+                      </span>
+                    )}
                   </button>
-
                 );
 
               })}
@@ -697,37 +784,22 @@ export default function User_Booking() {
             </div>
 
             <div className="booking-court-options">
-
-              {courts.map((court) => (
-
+              {availableCourts.map((court) => (
                 <button
-
                   type="button"
-
                   key={court.id}
-
-                  className={`booking-court-option ${selectedCourt === court.id ? "selected" : ""
-
-                    }`}
-
+                  className={`booking-court-option ${
+                    selectedCourt === court.id ? "selected" : ""
+                  }`}
                   onClick={() => handleCourtChange(court.id)}
-
                   aria-pressed={selectedCourt === court.id}
-
                 >
-
                   <CircleDot size={17} />
-
                   <Goal size={24} />
-
                   <strong>{court.title}</strong>
-
                   <span>{court.subtitle}</span>
-
                 </button>
-
               ))}
-
             </div>
 
             <div className="booking-section-divider" />
@@ -839,17 +911,11 @@ export default function User_Booking() {
             {/* Available Time Slots */}
 
             <div className="booking-panel-title">
-
               <Clock3 />
-
               <h2>
-
                 Available Time Slots -{" "}
-
-                {courts.find((court) => court.id === selectedCourt)?.title}
-
+                {allCourts.find((court) => court.id === selectedCourt)?.title}
               </h2>
-
             </div>
 
             <p className="booking-multi-select-hint">
@@ -857,26 +923,53 @@ export default function User_Booking() {
             </p>
 
             <div className="booking-slot-legend">
-
               <span>
-
                 <i className="available-dot" /> Available
-
               </span>
-
               <span>
-
                 <i className="booked-dot" /> Booked
-
               </span>
-
               <span>
-
-                <i className="unavailable-dot" /> Not Available
-
+                <i
+                  style={{
+                    display: "inline-block",
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    background: "#e11d48",
+                    marginRight: 6,
+                  }}
+                />{" "}
+                Blocked
               </span>
-
+              <span>
+                <i className="unavailable-dot" /> Unconfigured (--)
+              </span>
             </div>
+
+            {isDateClosed && (
+              <div
+                style={{
+                  background: "#fff1f2",
+                  border: "1px solid #fecdd3",
+                  color: "#be123c",
+                  padding: "14px 18px",
+                  borderRadius: 12,
+                  marginBottom: 20,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                }}
+              >
+                <span style={{ fontSize: 22 }}>⚠️</span>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 14 }}>Date Blocked / Closed by Admin</div>
+                  <div style={{ fontSize: 12, opacity: 0.9 }}>
+                    Reason: {closureReason}. All slots on this date are unavailable for online booking.
+                  </div>
+                </div>
+              </div>
+            )}
 
             {timeGroups.map((group) => (
 
@@ -887,55 +980,49 @@ export default function User_Booking() {
                 <div className="booking-time-options">
 
                   {group.times.map((time) => {
-
-                    const status = getSlotStatus(time);
-
+                    const { status, price, isBlocked, isUnconfigured } = getSlotInfo(time);
                     const isSelected = selectedTimes.includes(time);
 
                     return (
-
                       <button
-
                         type="button"
-
                         key={time}
-
                         disabled={status !== "available"}
-
                         className={[
-
                           "booking-time-slot",
-
                           status,
-
                           isSelected ? "selected" : "",
-
+                          isBlocked ? "slot-blocked" : "",
                         ].join(" ")}
-
                         onClick={() => toggleTimeSelection(time)}
-
                         aria-pressed={isSelected}
-
+                        title={
+                          isBlocked
+                            ? "This slot has been blocked by the admin."
+                            : isUnconfigured
+                            ? "Pricing not configured yet by admin for this slot."
+                            : status === "booked"
+                            ? "This slot has already been booked."
+                            : undefined
+                        }
                       >
-
                         <strong>{time}</strong>
-
-                        {status === "booked" && (
-
-                          <small>Booked</small>
-
+                        {price !== null && status === "available" && (
+                          <span style={{ fontSize: 11, fontWeight: 700, color: "var(--green)" }}>
+                            ₹{price}
+                          </span>
                         )}
-
-                        {status === "unavailable" && (
-
-                          <small>Unavailable</small>
-
+                        {status === "booked" && <small>Booked</small>}
+                        {isBlocked && (
+                          <small style={{ color: "#e11d48", fontWeight: 700 }}>
+                            Blocked
+                          </small>
                         )}
-
+                        {isUnconfigured && status !== "booked" && !isBlocked && (
+                          <small style={{ color: "#94a3b8" }}>--</small>
+                        )}
                       </button>
-
                     );
-
                   })}
 
                 </div>

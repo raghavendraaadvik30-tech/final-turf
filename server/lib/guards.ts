@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { pool } from "@/server/db/pool";
 import { ForbiddenError, UnauthorizedError } from "./errors";
@@ -51,8 +51,18 @@ export async function requireAuth() {
   if (!userId) throw new UnauthorizedError();
 
   // Role comes from Clerk token claims (see README-ROLES.md).
-  // Change this line if your role is stored somewhere else.
-  const isAdmin = sessionClaims?.metadata?.role === "admin";
+  // Fast path: check session claim metadata.
+  // Fallback: query Clerk user publicMetadata directly if claim is not configured yet.
+  let isAdmin = (sessionClaims as any)?.metadata?.role === "admin";
+  if (!isAdmin) {
+    try {
+      const client = await clerkClient();
+      const user = await client.users.getUser(userId);
+      isAdmin = user.publicMetadata?.role === "admin";
+    } catch {
+      // fallback failed
+    }
+  }
 
   return { userId, isAdmin };
 }

@@ -1,5 +1,6 @@
 import { NotFoundError } from "@/server/lib/errors";
 import { assertTurfOwner } from "@/server/modules/turfs/turf.access";
+import { pool } from "@/server/db/pool";
 import { closureRepository } from "./closure.repository";
 import type { Closure, PaginatedClosures } from "./closure.types";
 import type {
@@ -23,7 +24,20 @@ export const closureService = {
   // A second closure on the same date gives 409 from the DB.
   async create(input: CreateClosureInput, clerkId: string): Promise<Closure> {
     const owner = await assertTurfOwner(input.turf_id, clerkId);
-    return closureRepository.create(input, owner.user_id);
+    const closure = await closureRepository.create(input, owner.user_id);
+
+    // Sync: Mark all unbooked slots on this date as unavailable / blocked
+    await pool.query(
+      `UPDATE court_time_slots
+       SET is_available = FALSE,
+           blocked_reason = $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE slot_date = $2::DATE
+         AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+      [input.title || "Date Blocked by Admin", input.closure_date],
+    ).catch(() => {});
+
+    return closure;
   },
 
   // Repository returns null when not found; service converts it to a 404 error
@@ -74,9 +88,21 @@ export const closureService = {
   },
 
   async remove(id: number, clerkId: string): Promise<void> {
-    await getOwnedClosure(id, clerkId); // 404 / 403 checks
+    const closure = await closureService.getById(id);
+    await assertTurfOwner(closure.turf_id, clerkId);
     const deleted = await closureRepository.delete(id);
     if (!deleted) throw new NotFoundError("Closure not found");
+
+    // Sync: Restore unbooked slots on this date back to available
+    await pool.query(
+      `UPDATE court_time_slots
+       SET is_available = TRUE,
+           blocked_reason = NULL,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE slot_date = $1::DATE
+         AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+      [closure.closure_date],
+    ).catch(() => {});
   },
 };
 

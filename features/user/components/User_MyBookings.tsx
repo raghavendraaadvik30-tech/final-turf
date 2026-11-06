@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -30,68 +30,71 @@ type Booking = {
   amountPaid: number;
 };
 
-const initialBookings: Booking[] = [
-  {
-    id: "GSB123456",
-    sport: "Football",
-    date: "2026-11-06",
-    startTime: "7:00 PM",
-    endTime: "8:00 PM",
-    court: "Single Turf",
-    paymentStatus: "Advance Paid",
-    bookingStatus: "Upcoming",
-    totalAmount: 800,
-    amountPaid: 200,
-  },
-  {
-    id: "GSB123457",
-    sport: "Cricket",
-    date: "2026-11-08",
-    startTime: "5:00 PM",
-    endTime: "6:00 PM",
-    court: "Single Turf",
-    paymentStatus: "Pending",
-    bookingStatus: "Upcoming",
-    totalAmount: 800,
-    amountPaid: 0,
-  },
-  {
-    id: "GSB123458",
-    sport: "Football",
-    date: "2026-10-18",
-    startTime: "6:00 PM",
-    endTime: "7:00 PM",
-    court: "Single Turf",
-    paymentStatus: "Paid",
-    bookingStatus: "Completed",
-    totalAmount: 800,
-    amountPaid: 800,
-  },
-  {
-    id: "GSB123459",
-    sport: "Cricket",
-    date: "2026-10-14",
-    startTime: "8:00 PM",
-    endTime: "9:00 PM",
-    court: "Single Turf",
-    paymentStatus: "Refunded",
-    bookingStatus: "Cancelled",
-    totalAmount: 800,
-    amountPaid: 800,
-  },
-];
-
 type FilterType = "All" | "Upcoming" | "Completed" | "Cancelled";
 
 export default function User_MyBookings() {
   const router = useRouter();
 
-  const [bookings] = useState<Booking[]>(initialBookings);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [selectedBooking, setSelectedBooking] =
     useState<Booking | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/bookings");
+        const json = await res.json();
+        if (active && json?.data?.bookings) {
+          const list: Booking[] = json.data.bookings.map((b: any) => {
+            const courtName =
+              b.court_type === "court1"
+                ? "Court 1 (Single Court)"
+                : b.court_type === "court2"
+                ? "Court 2 (Single Court)"
+                : "Combined Court";
+
+            const rawDate = b.booking_date?.slice(0, 10) || "";
+            const isPast = new Date(`${rawDate}T23:59:59`) < new Date();
+            let bStatus: "Upcoming" | "Completed" | "Cancelled" = "Upcoming";
+            if (b.booking_status === "Cancelled") {
+              bStatus = "Cancelled";
+            } else if (isPast || b.booking_status === "Completed") {
+              bStatus = "Completed";
+            }
+
+            return {
+              id: String(b.booking_id),
+              sport: b.sport_name?.toLowerCase().includes("cricket")
+                ? "Cricket"
+                : "Football",
+              date: rawDate,
+              startTime: b.start_time?.slice(0, 5) || "",
+              endTime: b.end_time?.slice(0, 5) || "",
+              court: courtName,
+              paymentStatus: b.payment_status || "Paid",
+              bookingStatus: bStatus,
+              totalAmount: Number(b.total_amount || 0),
+              amountPaid: Number(b.amount_paid || 0),
+            };
+          });
+          setBookings(list);
+        }
+      } catch (err) {
+        console.error("Failed to load user bookings from database", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredBookings =
     activeFilter === "All"

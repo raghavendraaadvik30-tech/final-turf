@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -29,59 +30,8 @@ type Booking = {
   amountPaid: number;
 };
 
-const bookings: Booking[] = [
-  {
-    id: "GSB123456",
-    sport: "Football",
-    date: "2026-10-26",
-    startTime: "7:00 PM",
-    endTime: "8:00 PM",
-    court: "Court 1 (Single Court)",
-    paymentStatus: "Advance Paid",
-    bookingStatus: "Upcoming",
-    totalAmount: 800,
-    amountPaid: 200,
-  },
-  {
-    id: "GSB123457",
-    sport: "Cricket",
-    date: "2026-10-28",
-    startTime: "5:00 PM",
-    endTime: "6:00 PM",
-    court: "Court 2 (Single Court)",
-    paymentStatus: "Pending",
-    bookingStatus: "Upcoming",
-    totalAmount: 800,
-    amountPaid: 0,
-  },
-  {
-    id: "GSB123458",
-    sport: "Football",
-    date: "2026-10-18",
-    startTime: "6:00 PM",
-    endTime: "7:00 PM",
-    court: "Combined Court",
-    paymentStatus: "Paid",
-    bookingStatus: "Completed",
-    totalAmount: 800,
-    amountPaid: 800,
-  },
-  {
-    id: "GSB123459",
-    sport: "Cricket",
-    date: "2026-10-14",
-    startTime: "8:00 PM",
-    endTime: "9:00 PM",
-    court: "Court 1 (Single Court)",
-    paymentStatus: "Refunded",
-    bookingStatus: "Cancelled",
-    totalAmount: 800,
-    amountPaid: 800,
-  },
-];
-
 type UserInvoiceProps = {
-  bookingId: string;
+  bookingId?: string;
 };
 
 export default function User_Invoice({
@@ -89,16 +39,72 @@ export default function User_Invoice({
 }: UserInvoiceProps) {
   const router = useRouter();
 
-  const booking = bookings.find(
-    (item) => item.id === bookingId
-  );
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!bookingId) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        const numericId = bookingId.replace(/\D/g, "") || bookingId;
+        const res = await fetch(`/api/bookings/${numericId}`);
+        const json = await res.json();
+        if (active && json?.data) {
+          const b = json.data;
+          const courtName =
+            b.court_type === "court1"
+              ? "Court 1 (Single Court)"
+              : b.court_type === "court2"
+              ? "Court 2 (Single Court)"
+              : "Combined Court";
+
+          setBooking({
+            id: String(b.booking_id),
+            sport: b.sport_name?.toLowerCase().includes("cricket")
+              ? "Cricket"
+              : "Football",
+            date: b.booking_date?.slice(0, 10) || "",
+            startTime: b.start_time?.slice(0, 5) || "",
+            endTime: b.end_time?.slice(0, 5) || "",
+            court: courtName,
+            paymentStatus: b.payment_status || "Paid",
+            bookingStatus: b.booking_status || "Confirmed",
+            totalAmount: Number(b.total_amount || 0),
+            amountPaid: Number(b.amount_paid || 0),
+          });
+        }
+      } catch (err) {
+        console.error("Failed to load invoice booking", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [bookingId]);
+
+  if (loading) {
+    return (
+      <main className="invoice-page">
+        <div className="invoice-card">
+          <h1>Loading invoice...</h1>
+        </div>
+      </main>
+    );
+  }
 
   if (!booking) {
     return (
       <main className="invoice-page">
         <div className="invoice-card">
           <h1>Invoice Not Found</h1>
-          <p>We could not find a booking with this ID.</p>
+          <p>We could not find a booking with ID {bookingId || "provided"}.</p>
           <button onClick={() => router.push("/my-bookings")}>
             Back to My Bookings
           </button>

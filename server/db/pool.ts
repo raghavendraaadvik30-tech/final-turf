@@ -7,7 +7,7 @@ const globalForPg = globalThis as unknown as { pgPool?: Pool };
 export const pool =
   globalForPg.pgPool ??
   new Pool({
-    connectionString: process.env.DATABASE_URL, // from .env
+    connectionString: process.env.DATABASE_URL || process.env.database_url, // from .env
     max: 10, // maximum connections in the pool
     idleTimeoutMillis: 30_000, // close idle connections after 30s
   });

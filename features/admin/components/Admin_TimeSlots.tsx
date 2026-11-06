@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -10,27 +10,45 @@ import {
   Layers3,
   Pencil,
   Save,
-  RefreshCw,
-  Info,
   Check,
-  X,
 } from "lucide-react";
-
+import {
+  getSports,
+  getCourts,
+  createCourt,
+  updateCourt,
+  getPriceRules,
+  savePriceRule,
+  deletePriceRule,
+  getPriceOverrides,
+  savePriceOverride,
+  deletePriceOverride,
+  getTimeSlots,
+  updateTimeSlot,
+  generateTimeSlots,
+  ensureCourtExists,
+  type Sport,
+  type Court,
+  type PriceRule,
+  type PriceOverride,
+  type TimeSlot,
+} from "@/features/admin/api/timeSlotsApi";
+import {
+  fetchClosures,
+  fetchBlockedSlots,
+  type Closure,
+  type BlockedSlot,
+} from "@/features/admin/api/blockDatesApi";
+import { COURT_TYPES, type CourtType } from "@/features/admin/api/sportsCourtsApi";
 import "../admin.css";
-
-type Sport = "Football" | "Cricket";
-type Court = "Court 1" | "Court 2" | "Combined";
 
 type Slot = {
   id: string;
   date: string;
   time: string;
-  price: number;
+  price: number | null;
   available: boolean;
 };
-
-const SPORTS: Sport[] = ["Football", "Cricket"];
-const COURTS: Court[] = ["Court 1", "Court 2", "Combined"];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -65,52 +83,22 @@ const longDate = (s: string) =>
     year: "numeric",
   });
 
-function makeDemoSlots(start: Date): Slot[] {
-  const rows: Slot[] = [];
+function courtTypeToLabel(type: string): string {
+  const match = COURT_TYPES.find((c) => c.value === type);
+  return match ? match.label : type;
+}
 
-  for (let day = 0; day < 8; day++) {
-    for (const sport of SPORTS) {
-      for (const court of COURTS) {
-        TIMES.forEach((time, index) => {
-          let price =
-            index === 3 || index === 12 ? 1000 : 500;
+function timeLabelTo24h(timeStr: string): string {
+  const startPart = timeStr.split("-")[0].trim();
+  const parts = startPart.split(":");
+  let hour = parseInt(parts[0], 10);
+  const isPM = startPart.toUpperCase().includes("PM");
+  const isAM = startPart.toUpperCase().includes("AM");
 
-          if (
-            (index === 2 && day >= 1 && day <= 4) ||
-            (index === 9 && day <= 3)
-          ) {
-            price = 800;
-          }
+  if (isPM && hour !== 12) hour += 12;
+  if (isAM && hour === 12) hour = 0;
 
-          const blocked =
-            (day === 1 &&
-              index === 6 &&
-              sport === "Football" &&
-              court === "Court 1") ||
-            (day === 5 &&
-              index === 6 &&
-              sport === "Cricket" &&
-              court === "Court 2") ||
-            (day === 3 &&
-              index === 13 &&
-              sport === "Football" &&
-              court === "Court 1");
-
-          const date = dateKey(addDays(start, day));
-
-          rows.push({
-            id: `${date}-${sport}-${court}-${index}`,
-            date,
-            time,
-            price,
-            available: !blocked,
-          });
-        });
-      }
-    }
-  }
-
-  return rows;
+  return `${pad(hour)}:00`;
 }
 
 export default function Admin_TimeSlotsPricing() {
@@ -121,130 +109,563 @@ export default function Admin_TimeSlotsPricing() {
   }, []);
 
   const [start, setStart] = useState(today);
-  const [sport, setSport] = useState<Sport>("Football");
-  const [court, setCourt] = useState<Court>("Court 1");
+
+  // Backend state for Sports and Courts
+  const [sports, setSports] = useState<Sport[]>([]);
+  const [selectedSportId, setSelectedSportId] = useState<string>("");
+  const [courts, setCourts] = useState<Court[]>([]);
+  const [selectedCourtType, setSelectedCourtType] = useState<string>("court1");
 
   const [view, setView] = useState<"week" | "calendar">("week");
-
-  const [slots, setSlots] = useState<Slot[]>(() =>
-    makeDemoSlots(today)
-  );
-
   const [selected, setSelected] = useState<Slot | null>(null);
-  const [price, setPrice] = useState("800");
+  const [price, setPrice] = useState("");
 
-  const [bulkTime, setBulkTime] = useState(TIMES[2]);
-  const [bulkPrice, setBulkPrice] = useState("800");
+  const [bulkTime, setBulkTime] = useState("ALL");
+  const [bulkPrice, setBulkPrice] = useState("");
 
   const [notice, setNotice] = useState("");
+  const [bulkNotice, setBulkNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // In-memory slot overrides (key -> { price, available })
+  const [slotOverrides, setSlotOverrides] = useState<
+    Record<string, { price?: number; available?: boolean }>
+  >({});
+
+  // 1. Fetch Sports and Courts from backend
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [sportList, courtList] = await Promise.all([getSports(), getCourts()]);
+        if (!active) return;
+        setSports(sportList);
+        if (sportList.length > 0) {
+          setSelectedSportId(String(sportList[0].sport_id));
+        }
+        setCourts(courtList);
+      } catch (err) {
+        console.error("Failed to load sports/courts from backend", err);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Dynamic court options: standard types + any court types returned from Neon DB
+  const courtOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    COURT_TYPES.forEach((ct) => map.set(ct.value, ct.label));
+
+    // Also include any court_types found in DB
+    courts.forEach((c) => {
+      if (!map.has(c.court_type)) {
+        const label =
+          c.court_type.charAt(0).toUpperCase() +
+          c.court_type.slice(1).replace(/_/g, " ");
+        map.set(c.court_type, label);
+      }
+    });
+
+    return Array.from(map.entries()).map(([value, label]) => ({
+      value,
+      label,
+    }));
+  }, [courts]);
+
+  // When sport or court selection changes, clear selection and temporary overrides
+  useEffect(() => {
+    setSlotOverrides({});
+    setSelected(null);
+    setNotice("");
+    setBulkNotice("");
+  }, [selectedSportId, selectedCourtType]);
+
+  // Matching court from backend for selected sport & court type
+  const activeCourt = useMemo(() => {
+    return courts.find(
+      (c) =>
+        String(c.sport_id) === String(selectedSportId) &&
+        c.court_type === selectedCourtType
+    );
+  }, [courts, selectedSportId, selectedCourtType]);
+
+  const [priceRules, setPriceRules] = useState<PriceRule[]>([]);
+  const [priceOverrides, setPriceOverrides] = useState<PriceOverride[]>([]);
+  const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
+  const [closures, setClosures] = useState<Closure[]>([]);
+  const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
+  const [rulesLoading, setRulesLoading] = useState(false);
 
   const days = useMemo(
     () => Array.from({ length: 8 }, (_, i) => addDays(start, i)),
     [start]
   );
 
-  const visible = slots.filter(
-    (s) =>
-      s.id.includes(`-${sport}-${court}-`) &&
-      s.date >= dateKey(days[0]) &&
-      s.date <= dateKey(days[7])
-  );
+  // Load price rules, date overrides, actual time slots and closures for active court from Neon DB
+  useEffect(() => {
+    if (!activeCourt?.court_id) {
+      setPriceRules([]);
+      setPriceOverrides([]);
+      setTimeSlots([]);
+      setClosures([]);
+      setBlockedSlots([]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        setRulesLoading(true);
+        const fromDate = dateKey(days[0]);
+        const toDate = dateKey(days[7]);
+
+        const [rules, overrides, slotsData, closuresData, blockedSlotsData] =
+          await Promise.all([
+            getPriceRules(Number(activeCourt.court_id)),
+            getPriceOverrides(Number(activeCourt.court_id), fromDate, toDate),
+            getTimeSlots(Number(activeCourt.court_id), fromDate, toDate),
+            fetchClosures(),
+            fetchBlockedSlots(),
+          ]);
+
+        if (active) {
+          setPriceRules(rules);
+          setPriceOverrides(overrides);
+          setTimeSlots(slotsData);
+          setClosures(closuresData);
+          setBlockedSlots(blockedSlotsData);
+        }
+      } catch (err) {
+        console.error("Failed to load pricing data from database", err);
+      } finally {
+        if (active) setRulesLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [activeCourt?.court_id, days]);
+
+  // Base price from backend court configuration (turf_courts table default price ONLY)
+  const basePrice = useMemo<number | null>(() => {
+    if (
+      activeCourt &&
+      Number.isFinite(Number(activeCourt.amount)) &&
+      Number(activeCourt.amount) > 0
+    ) {
+      return Number(activeCourt.amount);
+    }
+    return null;
+  }, [activeCourt]);
+
+  // Generate slots for the 8 displayed days following the strict 4-level pricing priority:
+  // 1. In-memory temporary override
+  // 2. Specific date override (slot_price_overrides)
+  // 3. Weekly recurring day-specific rule (slot_price_rules)
+  // 4. Weekly recurring everyday rule (slot_price_rules, day_of_week IS NULL)
+  // 5. Existing time slot record (court_time_slots.amount)
+  // 6. Base default court price (turf_courts.amount)
+  const slots = useMemo<Slot[]>(() => {
+    const list: Slot[] = [];
+
+    days.forEach((dayDate) => {
+      const dateStr = dateKey(dayDate);
+      const dayOfWeek = dayDate.getDay(); // 0 = Sunday ... 6 = Saturday
+
+      TIMES.forEach((time, timeIdx) => {
+        const slotKey = `${dateStr}-${selectedSportId}-${selectedCourtType}-${timeIdx}`;
+        const memOverride = slotOverrides[slotKey];
+        const startTime24 = `${pad(6 + timeIdx)}:00`;
+
+        // 1. Date-specific override
+        const dateOverride = priceOverrides.find(
+          (o) =>
+            Number(o.court_id) === Number(activeCourt?.court_id) &&
+            o.slot_date === dateStr &&
+            o.start_time.slice(0, 5) === startTime24
+        );
+
+        // 2. Weekly day-specific rule
+        const dayRule = priceRules.find(
+          (r) =>
+            Number(r.court_id) === Number(activeCourt?.court_id) &&
+            r.day_of_week === dayOfWeek &&
+            r.start_time.slice(0, 5) === startTime24
+        );
+
+        // 3. Weekly everyday rule
+        const everyDayRule = priceRules.find(
+          (r) =>
+            Number(r.court_id) === Number(activeCourt?.court_id) &&
+            r.day_of_week === null &&
+            r.start_time.slice(0, 5) === startTime24
+        );
+
+        // 4. Existing court_time_slots record
+        const timeSlotRecord = timeSlots.find(
+          (ts) =>
+            Number(ts.court_id) === Number(activeCourt?.court_id) &&
+            ts.slot_date === dateStr &&
+            ts.start_time.slice(0, 5) === startTime24
+        );
+
+        // Check if date or slot is blocked via Block Dates (turf_closures / turf_blocked_slots)
+        const isDateClosed = closures.some((c) => c.closure_date === dateStr);
+        const isSlotBlockedByTime = blockedSlots.some(
+          (b) =>
+            b.blocked_date === dateStr &&
+            b.is_blocked &&
+            startTime24 >= b.start_time.slice(0, 5) &&
+            startTime24 < b.end_time.slice(0, 5)
+        );
+
+        // Availability priority: in-memory -> block dates -> court_time_slots -> default true
+        const slotAvailable =
+          memOverride?.available !== undefined
+            ? memOverride.available
+            : isDateClosed
+            ? false
+            : isSlotBlockedByTime
+            ? false
+            : timeSlotRecord?.is_available !== undefined
+            ? timeSlotRecord.is_available
+            : true;
+
+        // Pricing priority:
+        // 1. In-memory temporary override
+        // 2. Specific date override (slot_price_overrides)
+        // 3. Weekly day-specific rule (slot_price_rules)
+        // 4. Weekly everyday rule (slot_price_rules, day_of_week IS NULL)
+        // If no override or rule is set by admin, it is strictly UNCONFIGURED (null / "--")!
+        // NEVER show dummy court base prices or auto-generated fallback prices!
+        const slotPrice: number | null =
+          memOverride?.price !== undefined
+            ? memOverride.price
+            : dateOverride
+            ? Number(dateOverride.price)
+            : dayRule
+            ? Number(dayRule.price)
+            : everyDayRule
+            ? Number(everyDayRule.price)
+            : null;
+
+        list.push({
+          id: slotKey,
+          date: dateStr,
+          time,
+          price: slotPrice,
+          available: slotAvailable,
+        });
+      });
+    });
+
+    return list;
+  }, [
+    days,
+    selectedSportId,
+    selectedCourtType,
+    basePrice,
+    slotOverrides,
+    priceOverrides,
+    priceRules,
+    timeSlots,
+    closures,
+    blockedSlots,
+    activeCourt?.court_id,
+  ]);
 
   const findSlot = (date: string, time: string) =>
-    visible.find((s) => s.date === date && s.time === time);
+    slots.find((s) => s.date === date && s.time === time);
 
-  function saveSelected() {
+  // Helper to resolve court without touching turf_courts.amount
+  async function resolveCourt(): Promise<Court> {
+    const court = await ensureCourtExists(selectedSportId, selectedCourtType, courts);
+    // If court wasn't in local state yet, add it
+    if (!courts.some((c) => c.court_id === court.court_id)) {
+      setCourts((prev) => [...prev, court]);
+    }
+    return court;
+  }
+
+  // 1. Individual Time Slot Update -> Saves strictly to slot_price_overrides
+  // (DOES NOT touch turf_courts.amount!)
+  async function saveSelected() {
     if (!selected) return;
 
-    const amount = Number(price);
+    if (!price || price.trim() === "") {
+      await clearSelectedPrice();
+      return;
+    }
 
+    const amount = Number(price);
     if (!Number.isFinite(amount) || amount < 0) {
       setNotice("Enter a valid price.");
       return;
     }
 
-    setSlots((old) =>
-      old.map((s) =>
-        s.id === selected.id
-          ? { ...s, price: amount }
-          : s
-      )
-    );
+    try {
+      setBusy(true);
+      setNotice("Saving date override to database...");
 
-    setSelected({ ...selected, price: amount });
-    setNotice("Selected slot price saved.");
+      const court = await resolveCourt();
+      const startTime24 = timeLabelTo24h(selected.time);
+
+      // Save date-specific override in slot_price_overrides!
+      await savePriceOverride({
+        court_id: Number(court.court_id),
+        slot_date: selected.date,
+        start_time: startTime24,
+        price: amount,
+      });
+
+      // Refresh overrides and time-slots for displayed week
+      const fromDate = dateKey(days[0]);
+      const toDate = dateKey(days[7]);
+      const [freshOverrides, freshSlots] = await Promise.all([
+        getPriceOverrides(Number(court.court_id), fromDate, toDate),
+        getTimeSlots(Number(court.court_id), fromDate, toDate),
+      ]);
+      setPriceOverrides(freshOverrides);
+      setTimeSlots(freshSlots);
+
+      setSlotOverrides((prev) => ({
+        ...prev,
+        [selected.id]: { ...prev[selected.id], price: amount },
+      }));
+
+      setSelected({ ...selected, price: amount });
+      setNotice(
+        `Saved date-specific price (₹${amount}) to slot_price_overrides for ${selected.date} (${selected.time})!`
+      );
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Failed to save price override");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function toggleBlock() {
+  // Clear / Reset price for selected slot (removes override & rule)
+  async function clearSelectedPrice() {
     if (!selected) return;
+    try {
+      setBusy(true);
+      setNotice("Clearing price...");
 
-    const updated = {
-      ...selected,
-      available: !selected.available,
-    };
+      const court = await resolveCourt();
+      const startTime24 = timeLabelTo24h(selected.time);
 
-    setSlots((old) =>
-      old.map((s) =>
-        s.id === selected.id ? updated : s
-      )
-    );
+      // Delete date override if present
+      const matchOverride = priceOverrides.find(
+        (o) =>
+          Number(o.court_id) === Number(court.court_id) &&
+          o.slot_date === selected.date &&
+          o.start_time.slice(0, 5) === startTime24
+      );
+      if (matchOverride) {
+        await deletePriceOverride(matchOverride.override_id);
+      }
 
-    setSelected(updated);
+      // Delete weekly rule if present
+      const dayOfWeek = new Date(selected.date).getDay();
+      const matchRule = priceRules.find(
+        (r) =>
+          Number(r.court_id) === Number(court.court_id) &&
+          (r.day_of_week === dayOfWeek || r.day_of_week === null) &&
+          r.start_time.slice(0, 5) === startTime24
+      );
+      if (matchRule) {
+        await deletePriceRule(matchRule.rule_id);
+      }
 
-    setNotice(
-      updated.available
-        ? "Slot is available now."
-        : "Slot has been blocked."
-    );
+      // Refresh data
+      const fromDate = dateKey(days[0]);
+      const toDate = dateKey(days[7]);
+      const [freshRules, freshOverrides, freshSlots] = await Promise.all([
+        getPriceRules(Number(court.court_id)),
+        getPriceOverrides(Number(court.court_id), fromDate, toDate),
+        getTimeSlots(Number(court.court_id), fromDate, toDate),
+      ]);
+      setPriceRules(freshRules);
+      setPriceOverrides(freshOverrides);
+      setTimeSlots(freshSlots);
+
+      setSlotOverrides((prev) => {
+        const next = { ...prev };
+        if (next[selected.id]) {
+          next[selected.id] = { ...next[selected.id], price: undefined };
+        }
+        return next;
+      });
+
+      setSelected({ ...selected, price: null });
+      setPrice("");
+      setNotice(`Price cleared for ${selected.date} (${selected.time})!`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Failed to clear price");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function applyBulk() {
-    const amount = Number(bulkPrice);
+  // 2. Block / Unblock Selected Slot -> Updates court_time_slots.is_available
+  async function toggleBlock() {
+    if (!selected) return;
+    const nextAvailable = !selected.available;
 
+    try {
+      setBusy(true);
+      const court = await resolveCourt();
+      const startTime24 = timeLabelTo24h(selected.time);
+
+      const matchingSlot = timeSlots.find(
+        (ts) =>
+          Number(ts.court_id) === Number(court.court_id) &&
+          ts.slot_date === selected.date &&
+          ts.start_time.slice(0, 5) === startTime24
+      );
+
+      if (matchingSlot) {
+        await updateTimeSlot(matchingSlot.slot_id, {
+          is_available: nextAvailable,
+          blocked_reason: nextAvailable ? null : "Blocked by admin",
+        });
+      } else {
+        const nextHour = parseInt(startTime24.split(":")[0], 10) + 1;
+        const endTime24 = `${pad(nextHour)}:00`;
+        const res = await fetch("/api/time-slots", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            court_id: Number(court.court_id),
+            slot_date: selected.date,
+            start_time: startTime24,
+            end_time: endTime24,
+            amount: selected.price !== null ? selected.price : Number(court.amount ?? 0),
+            is_available: nextAvailable,
+            blocked_reason: nextAvailable ? null : "Blocked by admin",
+          }),
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData?.message || "Failed to save block status");
+        }
+      }
+
+      // Refresh slots from database
+      const fromDate = dateKey(days[0]);
+      const toDate = dateKey(days[7]);
+      const freshSlots = await getTimeSlots(Number(court.court_id), fromDate, toDate);
+      setTimeSlots(freshSlots);
+
+      setSlotOverrides((prev) => ({
+        ...prev,
+        [selected.id]: { ...prev[selected.id], available: nextAvailable },
+      }));
+
+      setSelected({ ...selected, available: nextAvailable });
+      setNotice(
+        nextAvailable
+          ? "Slot is available for booking now (is_available = true)."
+          : "Slot has been blocked (is_available = false)."
+      );
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Failed to toggle slot availability");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // 3. Bulk Update -> Saves weekly recurring rules to slot_price_rules
+  // (DOES NOT touch turf_courts.amount!)
+  async function applyBulk() {
+    const amount = Number(bulkPrice);
     if (!Number.isFinite(amount) || amount < 0) {
-      setNotice("Enter a valid bulk price.");
+      setBulkNotice("Enter a valid bulk price.");
       return;
     }
 
-    const dates = new Set(days.map(dateKey));
+    const isAllTimes = bulkTime === "ALL";
+    const targetTimes = isAllTimes ? TIMES : [bulkTime];
 
-    setSlots((old) =>
-      old.map((s) =>
-        dates.has(s.date) &&
-          s.time === bulkTime &&
-          s.id.includes(`-${sport}-${court}-`)
-          ? { ...s, price: amount }
-          : s
-      )
-    );
+    try {
+      setBusy(true);
+      setBulkNotice("Saving weekly price rules to database...");
 
-    setNotice(
-      `${bulkTime} updated across the 8 displayed dates.`
-    );
+      const court = await resolveCourt();
+
+      // Save weekly recurring rules (day_of_week: null = every day) to slot_price_rules!
+      for (const t of targetTimes) {
+        await savePriceRule({
+          court_id: Number(court.court_id),
+          day_of_week: null,
+          start_time: timeLabelTo24h(t),
+          price: amount,
+        });
+      }
+
+      // Refresh weekly rules and slots from Neon DB
+      const fromDate = dateKey(days[0]);
+      const toDate = dateKey(days[7]);
+      const [freshRules, freshSlots] = await Promise.all([
+        getPriceRules(Number(court.court_id)),
+        getTimeSlots(Number(court.court_id), fromDate, toDate),
+      ]);
+      setPriceRules(freshRules);
+      setTimeSlots(freshSlots);
+
+      const dates = new Set(days.map(dateKey));
+      const nextOverrides = { ...slotOverrides };
+
+      slots.forEach((s) => {
+        if (dates.has(s.date) && (isAllTimes || s.time === bulkTime)) {
+          nextOverrides[s.id] = { ...nextOverrides[s.id], price: amount };
+        }
+      });
+
+      setSlotOverrides(nextOverrides);
+      setBulkNotice(
+        `Saved weekly recurring rules (₹${amount}) to slot_price_rules for ${courtTypeToLabel(
+          selectedCourtType
+        )} across ${isAllTimes ? "all hours" : bulkTime}!`
+      );
+    } catch (e) {
+      setBulkNotice(e instanceof Error ? e.message : "Failed to apply bulk update");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function shiftWeek(delta: number) {
     const next = addDays(start, delta * 7);
-
     if (next < today) return;
-
     setStart(next);
     setSelected(null);
   }
+
+  const selectedSportName =
+    sports.find((s) => String(s.sport_id) === String(selectedSportId))?.sport_name ||
+    "Selected Sport";
 
   return (
     <main className="tsp-page">
       <div className="tsp-title">
         <div>
-          <h1>Time Slots & Pricing</h1>
+          <h1>Time Slots &amp; Pricing</h1>
           <p>
-            Manage operating hours, availability and pricing
-            for your turf
+            Manage operating hours, availability and pricing for your turf
+            {rulesLoading ? (
+              <span className="ml-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                Loading rules from Neon...
+              </span>
+            ) : priceRules.length > 0 ? (
+              <span className="ml-2 inline-block rounded bg-lime-100 px-2 py-0.5 text-xs font-semibold text-lime-800">
+                {priceRules.length} price rule{priceRules.length > 1 ? "s" : ""} connected
+              </span>
+            ) : null}
           </p>
         </div>
       </div>
-
-
 
       <div className="tsp-layout">
         <section className="tsp-calendar-panel">
@@ -252,29 +673,40 @@ export default function Admin_TimeSlotsPricing() {
             <label>
               Sport
               <select
-                value={sport}
+                value={selectedSportId}
                 onChange={(e) => {
-                  setSport(e.target.value as Sport);
+                  setSelectedSportId(e.target.value);
                   setSelected(null);
                 }}
               >
-                {SPORTS.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
+                {sports.length === 0 ? (
+                  <>
+                    <option value="1">Football</option>
+                    <option value="2">Cricket</option>
+                  </>
+                ) : (
+                  sports.map((s) => (
+                    <option key={String(s.sport_id)} value={String(s.sport_id)}>
+                      {s.sport_name}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
 
             <label>
               Court Type
               <select
-                value={court}
+                value={selectedCourtType}
                 onChange={(e) => {
-                  setCourt(e.target.value as Court);
+                  setSelectedCourtType(e.target.value);
                   setSelected(null);
                 }}
               >
-                {COURTS.map((x) => (
-                  <option key={x}>{x}</option>
+                {courtOptions.map((ct) => (
+                  <option key={ct.value} value={ct.value}>
+                    {ct.label}
+                  </option>
                 ))}
               </select>
             </label>
@@ -308,14 +740,10 @@ export default function Admin_TimeSlotsPricing() {
             <CalendarDays />
 
             <strong>
-              {dayLabel(days[0])} – {dayLabel(days[7])},{" "}
-              {days[0].getFullYear()}
+              {dayLabel(days[0])} – {dayLabel(days[7])}, {days[0].getFullYear()}
             </strong>
 
-            <button
-              onClick={() => shiftWeek(1)}
-              aria-label="Next week"
-            >
+            <button onClick={() => shiftWeek(1)} aria-label="Next week">
               <ChevronRight />
             </button>
           </div>
@@ -326,15 +754,20 @@ export default function Admin_TimeSlotsPricing() {
                 <thead>
                   <tr>
                     <th>Time Slot</th>
-                    {days.map((d, i) => (
-                      <th key={dateKey(d)}>
-                        {dayLabel(d)}
-                        {i === 0 &&
-                          dateKey(d) === dateKey(today) && (
-                            <small>Today</small>
+                    {days.map((d, i) => {
+                      const isClosed = closures.some((c) => c.closure_date === dateKey(d));
+                      return (
+                        <th key={dateKey(d)}>
+                          {dayLabel(d)}
+                          {i === 0 && dateKey(d) === dateKey(today) && <small>Today</small>}
+                          {isClosed && (
+                            <small style={{ display: "block", color: "#dc2626", fontWeight: 700 }}>
+                              Closed
+                            </small>
                           )}
-                      </th>
-                    ))}
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
 
@@ -344,41 +777,33 @@ export default function Admin_TimeSlotsPricing() {
                       <th>{time}</th>
 
                       {days.map((d) => {
-                        const slot = findSlot(
-                          dateKey(d),
-                          time
-                        );
+                        const slot = findSlot(dateKey(d), time);
 
                         return (
                           <td key={dateKey(d)}>
                             {slot && (
                               <button
-                                className={`tsp-slot ${!slot.available
-                                  ? "blocked"
-                                  : slot.price >= 1000
-                                    ? "premium"
-                                    : slot.price > 500
-                                      ? "custom"
-                                      : ""
-                                  } ${selected?.id === slot.id
-                                    ? "selected"
+                                className={`tsp-slot ${
+                                  !slot.available
+                                    ? "blocked"
+                                    : slot.price === null
+                                    ? "empty"
                                     : ""
-                                  }`}
+                                } ${selected?.id === slot.id ? "selected" : ""}`}
                                 onClick={() => {
                                   setSelected(slot);
-                                  setPrice(String(slot.price));
+                                  setPrice(slot.price !== null ? String(slot.price) : "");
                                   setNotice("");
                                 }}
                               >
                                 {slot.available
-                                  ? `₹${slot.price.toLocaleString("en-IN")}`
+                                  ? slot.price !== null
+                                    ? `₹${slot.price.toLocaleString("en-IN")}`
+                                    : "--"
                                   : "Blocked"}
 
                                 {selected?.id === slot.id && (
-                                  <Pencil
-                                    className="tsp-cell-pencil"
-                                    size={13}
-                                  />
+                                  <Pencil className="tsp-cell-pencil" size={13} />
                                 )}
                               </button>
                             )}
@@ -396,27 +821,17 @@ export default function Admin_TimeSlotsPricing() {
                 <button
                   key={dateKey(d)}
                   onClick={() => {
-                    const s = findSlot(
-                      dateKey(d),
-                      TIMES[0]
-                    );
-
+                    const s = findSlot(dateKey(d), TIMES[0]);
                     if (s) {
                       setSelected(s);
-                      setPrice(String(s.price));
+                      setPrice(s.price !== null ? String(s.price) : "");
                     }
                   }}
                 >
                   <strong>{d.getDate()}</strong>
                   <span>{dayLabel(d)}</span>
                   <small>
-                    {
-                      visible.filter(
-                        (s) =>
-                          s.date === dateKey(d) &&
-                          s.available
-                      ).length
-                    }{" "}
+                    {slots.filter((s) => s.date === dateKey(d) && s.available).length}{" "}
                     available slots
                   </small>
                 </button>
@@ -425,10 +840,18 @@ export default function Admin_TimeSlotsPricing() {
           )}
 
           <div className="tsp-legend">
-            <span><i className="standard" />₹500 Standard</span>
-            <span><i className="custom" />₹800 Custom</span>
-            <span><i className="premium" />₹1,000 Premium</span>
-            <span><i className="blocked" />Blocked</span>
+            <span>
+              <i className="standard" />
+              Available (Price set)
+            </span>
+            <span>
+              <i className="empty" />
+              Not Set (Empty)
+            </span>
+            <span>
+              <i className="blocked" />
+              Blocked
+            </span>
           </div>
         </section>
 
@@ -438,9 +861,7 @@ export default function Admin_TimeSlotsPricing() {
               <Pencil />
               <div>
                 <h2>Edit Selected Slot</h2>
-                <p>
-                  Update price or availability for one date and time.
-                </p>
+                <p>Update price or availability for one date and time.</p>
               </div>
             </div>
 
@@ -456,13 +877,13 @@ export default function Admin_TimeSlotsPricing() {
                   <p>
                     <span className="tsp-info-icon">●</span>
                     <b>Sport</b>
-                    <span>{sport}</span>
+                    <span>{selectedSportName}</span>
                   </p>
 
                   <p>
                     <Layers3 />
                     <b>Court</b>
-                    <span>{court}</span>
+                    <span>{courtTypeToLabel(selectedCourtType)}</span>
                   </p>
 
                   <p>
@@ -477,10 +898,9 @@ export default function Admin_TimeSlotsPricing() {
                   <input
                     type="number"
                     min="0"
+                    placeholder="Enter price"
                     value={price}
-                    onChange={(e) =>
-                      setPrice(e.target.value)
-                    }
+                    onChange={(e) => setPrice(e.target.value)}
                   />
                 </label>
 
@@ -488,50 +908,42 @@ export default function Admin_TimeSlotsPricing() {
                   <strong>Availability</strong>
                   <span
                     className={
-                      selected.available
-                        ? "available-label"
-                        : "blocked-label"
+                      selected.available ? "available-label" : "blocked-label"
                     }
                   >
-                    {selected.available
-                      ? "Available for booking"
-                      : "Blocked"}
+                    {selected.available ? "Available for booking" : "Blocked"}
                   </span>
                 </div>
 
                 <div className="tsp-actions">
-                  <button
-                    className="primary"
-                    onClick={saveSelected}
-                  >
+                  <button className="primary" onClick={saveSelected} disabled={busy}>
                     <Save size={17} />
-                    Save Changes
+                    {busy ? "Saving..." : "Save Changes"}
                   </button>
 
-                  <button
-                    className="danger"
-                    onClick={toggleBlock}
-                  >
-                    {selected.available ? (
-                      <Ban size={17} />
-                    ) : (
-                      <Check size={17} />
-                    )}
-
-                    {selected.available
-                      ? "Block Slot"
-                      : "Unblock Slot"}
+                  <button className="danger" onClick={toggleBlock} disabled={busy}>
+                    {selected.available ? <Ban size={17} /> : <Check size={17} />}
+                    {selected.available ? "Block Slot" : "Unblock Slot"}
                   </button>
+
+                  {selected.price !== null && (
+                    <button
+                      className="secondary full"
+                      onClick={clearSelectedPrice}
+                      disabled={busy}
+                      style={{ gridColumn: "span 2", marginTop: 4 }}
+                    >
+                      Clear / Reset Price
+                    </button>
+                  )}
                 </div>
+
+                {notice && <p className="tsp-notice">{notice}</p>}
               </>
             ) : (
-              <div className="tsp-empty">
-                <Info />
-                <p>
-                  Select a price cell in the calendar to edit
-                  its price or availability.
-                </p>
-              </div>
+              <p className="tsp-empty-select">
+                Click any slot in the week grid to edit its price or toggle availability.
+              </p>
             )}
           </section>
 
@@ -539,10 +951,8 @@ export default function Admin_TimeSlotsPricing() {
             <div className="tsp-card-heading">
               <Layers3 />
               <div>
-                <h2>Apply Price Across Dates</h2>
-                <p>
-                  Update one time slot across the 8 displayed dates.
-                </p>
+                <h2>Bulk Update</h2>
+                <p>Change the price of a specific time slot across all 8 displayed dates.</p>
               </div>
             </div>
 
@@ -550,12 +960,13 @@ export default function Admin_TimeSlotsPricing() {
               Time Slot
               <select
                 value={bulkTime}
-                onChange={(e) =>
-                  setBulkTime(e.target.value)
-                }
+                onChange={(e) => setBulkTime(e.target.value)}
               >
-                {TIMES.map((t) => (
-                  <option key={t}>{t}</option>
+                <option value="ALL">All Time Slots (Full Day 6 AM - 10 PM)</option>
+                {TIMES.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
                 ))}
               </select>
             </label>
@@ -565,42 +976,24 @@ export default function Admin_TimeSlotsPricing() {
               <input
                 type="number"
                 min="0"
+                placeholder="Enter price"
                 value={bulkPrice}
-                onChange={(e) =>
-                  setBulkPrice(e.target.value)
-                }
+                onChange={(e) => setBulkPrice(e.target.value)}
               />
             </label>
 
-            <button
-              className="primary full"
-              onClick={applyBulk}
-            >
-              <RefreshCw size={17} />
-              Update for All Dates
+            <button className="primary full" onClick={applyBulk} disabled={busy}>
+              {busy ? "Saving to DB..." : "Apply to 8 Dates"}
             </button>
-          </section>
 
-          {notice && (
-            <div className="tsp-notice">
-              <Check size={16} />
-              {notice}
-              <button
-                onClick={() => setNotice("")}
-                aria-label="Dismiss"
-              >
-                <X size={15} />
-              </button>
-            </div>
-          )}
+            {bulkNotice && (
+              <p className="tsp-notice" style={{ marginTop: 10 }}>
+                {bulkNotice}
+              </p>
+            )}
+          </section>
         </aside>
       </div>
-
-      <p className="tsp-demo-note">
-        Demo data is shown locally. Connect your API/database
-        to load and save live pricing, operating hours,
-        closures and blocked slots.
-      </p>
     </main>
   );
 }

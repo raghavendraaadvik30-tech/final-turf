@@ -2,8 +2,8 @@ import { z } from "zod";
 
 // Reusable field rules ------------------------------------------------------
 
-const courtTypeField = z.enum(["single", "double", "both"], {
-  error: "court_type must be single, double or both",
+const courtTypeField = z.enum(["court1", "court2", "combined"], {
+  error: "court_type must be court1, court2 or combined",
 });
 
 const sportIdField = z
@@ -12,7 +12,6 @@ const sportIdField = z
   .positive("sport_id must be a positive number");
 
 // NUMERIC(10,2) -> max 8 digits before the decimal point and 2 after it.
-// The refine checks that there are at most 2 decimal places (e.g. 200.50 is ok, 200.555 is not).
 const amountField = z
   .number("amount is required")
   .min(0, "amount cannot be negative")
@@ -31,16 +30,13 @@ export const courtIdSchema = z.coerce
 
 // Request body for POST /api/courts ------------------------------------------
 export const createCourtSchema = z.object({
-  turf_id: z.uuid("Invalid turf id"),
   sport_id: sportIdField,
   court_type: courtTypeField,
   amount: amountField,
   is_available: isAvailableField.default(true), // defaults to true when not sent
 });
 
-// PUT replaces the whole record, so all fields are required (is_available defaults to true).
-// strictObject rejects unknown keys, so sending turf_id here gives a clear 400 error:
-// a court can never be moved to another turf.
+// PUT replaces the whole record, so all fields are required
 export const updateCourtSchema = z.strictObject({
   sport_id: sportIdField,
   court_type: courtTypeField,
@@ -49,7 +45,6 @@ export const updateCourtSchema = z.strictObject({
 });
 
 // PATCH updates only the fields that are sent, so every field is optional.
-// An empty body {} makes no sense, so we reject it.
 export const patchCourtSchema = z
   .strictObject({
     sport_id: sportIdField.optional(),
@@ -65,16 +60,12 @@ export const patchCourtSchema = z
 export const listCourtsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
-  turf_id: z.uuid("Invalid turf id").optional(),
   sport_id: z.coerce.number().int().positive().optional(),
   court_type: courtTypeField.optional(),
-  // Query strings are text. z.coerce.boolean() would turn "false" into true,
-  // so we accept only "true" / "false" and convert manually.
   is_available: z
     .enum(["true", "false"])
     .transform((value) => value === "true")
     .optional(),
-  // enum = whitelist, so only these columns can be used in ORDER BY
   sort_by: z
     .enum([
       "court_id",
@@ -93,4 +84,3 @@ export type CreateCourtInput = z.infer<typeof createCourtSchema>;
 export type UpdateCourtInput = z.infer<typeof updateCourtSchema>;
 export type PatchCourtInput = z.infer<typeof patchCourtSchema>;
 export type ListCourtsQuery = z.infer<typeof listCourtsQuerySchema>;
-

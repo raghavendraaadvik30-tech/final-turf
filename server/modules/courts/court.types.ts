@@ -1,12 +1,11 @@
-// Allowed values of the court_type column (same as the DB CHECK constraint)
-export type CourtType = "single" | "double" | "both";
+// Allowed values of the court_type column (court1, court2, combined)
+export type CourtType = "court1" | "court2" | "combined";
 
 // Shape of a court as returned by our API.
 // court_id is BIGINT -> number, amount is NUMERIC -> number,
 // sport_name comes from a JOIN with the sports table (handy for the UI).
 export interface Court {
   court_id: number;
-  turf_id: string;
   sport_id: number;
   sport_name: string;
   court_type: CourtType;
@@ -29,4 +28,3 @@ export interface PaginatedCourts {
   courts: Court[];
   pagination: PaginationMeta;
 }
-

@@ -3,7 +3,6 @@
 // sport_name comes from a JOIN with the sports table (handy for the UI).
 export interface TurfSport {
   turf_sport_id: number;
-  turf_id: string;
   sport_id: number;
   sport_name: string;
   is_available: boolean;
@@ -23,4 +22,3 @@ export interface PaginatedTurfSports {
   turf_sports: TurfSport[];
   pagination: PaginationMeta;
 }
-

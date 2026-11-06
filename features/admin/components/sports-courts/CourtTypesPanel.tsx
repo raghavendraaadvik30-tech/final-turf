@@ -1,14 +1,14 @@
 import { COURT_TYPES } from "@/features/admin/api/sportsCourtsApi";
 import { ActiveBadge } from "./helpers";
 
-// DB alli court_type CHECK ('single','double','both') ide, so idu fixed list
+// DB CHECK constraint: court_type IN ('court1', 'court2', 'combined')
 export default function CourtTypesPanel() {
   return (
     <div className="rounded-2xl border border-lime-200 bg-white p-6">
       <div className="mb-4">
         <h2 className="text-lg font-bold text-slate-900">Court Types (Master Data)</h2>
         <p className="text-xs text-slate-500">
-          Court types available for every sport (Single, Double, Full Court)
+          Court types available for every sport (Court 1, Court 2, Combined Court)
         </p>
       </div>
 
@@ -33,4 +33,3 @@ export default function CourtTypesPanel() {
     </div>
   );
 }
-

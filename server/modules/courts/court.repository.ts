@@ -13,7 +13,7 @@ import type {
 // Base SELECT used by findById and findAll.
 // JOIN sports so every court comes with its sport_name.
 const SELECT_COURT = `
-  SELECT tc.court_id, tc.turf_id, tc.sport_id, s.sport_name,
+  SELECT tc.court_id, tc.sport_id, s.sport_name,
          tc.court_type, tc.amount, tc.is_available,
          tc.created_at, tc.updated_at
   FROM turf_courts tc
@@ -22,7 +22,6 @@ const SELECT_COURT = `
 // Raw row from Postgres. BIGINT and NUMERIC come as strings.
 type CourtRow = {
   court_id: string;
-  turf_id: string;
   sport_id: string;
   sport_name: string;
   court_type: CourtType;
@@ -36,7 +35,6 @@ type CourtRow = {
 function mapRow(row: CourtRow): Court {
   return {
     court_id: Number(row.court_id),
-    turf_id: row.turf_id,
     sport_id: Number(row.sport_id),
     sport_name: row.sport_name,
     court_type: row.court_type,
@@ -48,7 +46,6 @@ function mapRow(row: CourtRow): Court {
 }
 
 // Maps the sort_by value from the API to a real (qualified) column name.
-// Only these columns can ever reach the ORDER BY clause.
 const SORT_COLUMNS: Record<ListCourtsQuery["sort_by"], string> = {
   court_id: "tc.court_id",
   sport_name: "s.sport_name",
@@ -58,7 +55,7 @@ const SORT_COLUMNS: Record<ListCourtsQuery["sort_by"], string> = {
   updated_at: "tc.updated_at",
 };
 
-// Columns that PATCH is allowed to change (fixed list = safe to put in SQL)
+// Columns that PATCH is allowed to change
 const PATCHABLE_COLUMNS = [
   "sport_id",
   "court_type",
@@ -66,7 +63,6 @@ const PATCHABLE_COLUMNS = [
   "is_available",
 ] as const;
 
-// Reads the Postgres error code from an unknown error
 function getPgErrorCode(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null) {
     return (error as { code?: string }).code;
@@ -74,9 +70,9 @@ function getPgErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-// Message used when UNIQUE (turf_id, sport_id, court_type) is violated
+// Message used when UNIQUE (sport_id, court_type) is violated
 const DUPLICATE_MESSAGE =
-  "This turf already has a court with the same sport and court type";
+  "This sport already has a court with the same court type";
 
 export const courtRepository = {
   // SELECT one court by primary key. Returns null when not found.
@@ -92,11 +88,10 @@ export const courtRepository = {
   async create(input: CreateCourtInput): Promise<Court> {
     try {
       const { rows } = await pool.query<{ court_id: string }>(
-        `INSERT INTO turf_courts (turf_id, sport_id, court_type, amount, is_available)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO turf_courts (sport_id, court_type, amount, is_available)
+         VALUES ($1, $2, $3, $4)
          RETURNING court_id`,
         [
-          input.turf_id,
           input.sport_id,
           input.court_type,
           input.amount,
@@ -108,31 +103,23 @@ export const courtRepository = {
       if (!court) throw new Error("Court not found after insert");
       return court;
     } catch (error) {
-      // 23505 = unique violation
       if (getPgErrorCode(error) === "23505") {
         throw new ConflictError(DUPLICATE_MESSAGE);
       }
-      throw error; // any other error goes to handleApiError
+      throw error;
     }
   },
 
   // SELECT with filters + sort + pagination.
-  // Returns the current page courts AND the total count (for total_pages).
   async findAll(
     query: ListCourtsQuery,
   ): Promise<{ courts: Court[]; total: number }> {
-    const { page, limit, turf_id, sport_id, court_type, is_available } = query;
+    const { page, limit, sport_id, court_type, is_available } = query;
     const offset = (page - 1) * limit;
 
-    // Build the WHERE clause only from the filters that were sent.
-    // Values always go through $ placeholders, never directly into the string.
     const conditions: string[] = [];
     const values: unknown[] = [];
 
-    if (turf_id !== undefined) {
-      values.push(turf_id);
-      conditions.push(`tc.turf_id = $${values.length}`);
-    }
     if (sport_id !== undefined) {
       values.push(sport_id);
       conditions.push(`tc.sport_id = $${values.length}`);
@@ -147,12 +134,9 @@ export const courtRepository = {
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-
-    // sort_by comes from a fixed map and order from a Zod enum, so both are safe
     const sortColumn = SORT_COLUMNS[query.sort_by];
     const sortOrder = query.order === "asc" ? "ASC" : "DESC";
 
-    // LIMIT and OFFSET use the next two placeholder numbers
     const limitPlaceholder = `$${values.length + 1}`;
     const offsetPlaceholder = `$${values.length + 2}`;
 
@@ -176,7 +160,7 @@ export const courtRepository = {
     };
   },
 
-  // Full UPDATE (used by PUT). Returns null if the id does not exist.
+  // Full UPDATE (used by PUT).
   async update(id: number, input: UpdateCourtInput): Promise<Court | null> {
     try {
       const { rows } = await pool.query<{ court_id: string }>(
@@ -200,7 +184,7 @@ export const courtRepository = {
     }
   },
 
-  // Partial UPDATE (used by PATCH). Only the fields that were sent are changed.
+  // Partial UPDATE (used by PATCH).
   async patch(id: number, input: PatchCourtInput): Promise<Court | null> {
     const setClauses: string[] = [];
     const values: unknown[] = [];
@@ -213,12 +197,10 @@ export const courtRepository = {
       }
     }
 
-    // Nothing to change: just return the current record
     if (setClauses.length === 0) {
       return courtRepository.findById(id);
     }
 
-    // updated_at is always refreshed. The id is the last placeholder.
     values.push(id);
 
     try {
@@ -239,9 +221,7 @@ export const courtRepository = {
     }
   },
 
-  // DELETE by id. Returns true if deleted, false if the id was not found.
-  // bookings.court_id uses ON DELETE RESTRICT, so a court that has bookings
-  // cannot be deleted. Postgres throws 23503 and we convert it to a 409.
+  // DELETE by id.
   async delete(id: number): Promise<boolean> {
     try {
       const { rowCount } = await pool.query(
@@ -259,4 +239,3 @@ export const courtRepository = {
     }
   },
 };
-

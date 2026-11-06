@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import {
@@ -18,6 +18,17 @@ import {
 
 import User_Payment, { type PaymentDetails } from "./User_Payment";
 import "../user.css";
+
+function formatTimeTo24h(timeStr: string): string {
+  const parts = timeStr.trim().split(" ");
+  const timePart = parts[0];
+  const period = parts[1];
+  const [rawH, rawM] = timePart.split(":");
+  let h = parseInt(rawH, 10);
+  if (period?.toUpperCase() === "PM" && h !== 12) h += 12;
+  if (period?.toUpperCase() === "AM" && h === 12) h = 0;
+  return `${String(h).padStart(2, "0")}:${rawM || "00"}`;
+}
 
 function BookingDetailsContent() {
   const router = useRouter();
@@ -64,10 +75,78 @@ function BookingDetailsContent() {
     setTermsAccepted(accepted);
   }, []);
 
-  // Dynamic booking price
-  const pricePerSlot = 800;
+  // Dynamic booking price fetched from court_time_slots / price rules
+  const [pricePerSlot, setPricePerSlot] = useState<number | null>(null);
+  const [slotDetails, setSlotDetails] = useState<any[]>([]);
+  const [isDateClosed, setIsDateClosed] = useState(false);
+  const [closureReason, setClosureReason] = useState("");
 
-  const totalAmount = totalHours * pricePerSlot;
+  useEffect(() => {
+    if (!date) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/public/slots?date=${date}`);
+        const json = await res.json();
+        if (active) {
+          if (json?.data?.is_closed) {
+            setIsDateClosed(true);
+            setClosureReason(json.data.closure_reason || "Maintenance / Closed");
+            setSlotDetails([]);
+          } else {
+            setIsDateClosed(false);
+            setClosureReason("");
+            const slots: any[] = json?.data?.slots ?? [];
+            const matchingCourtSlots = slots.filter(
+              (s) =>
+                s.sport_name?.toLowerCase() === sport.toLowerCase() &&
+                s.court_type === court
+            );
+
+            const matched = selectedTimes
+              .map((t) => {
+                const t24 = formatTimeTo24h(t);
+                return matchingCourtSlots.find(
+                  (s) => s.start_time.slice(0, 5) === t24
+                );
+              })
+              .filter(Boolean);
+
+            setSlotDetails(matched);
+
+            if (matched.length > 0) {
+              const avg = Math.round(
+                matched.reduce(
+                  (acc: number, s: any) => acc + Number(s.amount || 0),
+                  0
+                ) / matched.length
+              );
+              setPricePerSlot(avg);
+            } else if (matchingCourtSlots.length > 0 && matchingCourtSlots[0].amount) {
+              setPricePerSlot(Number(matchingCourtSlots[0].amount));
+            } else {
+              setPricePerSlot(null);
+            }
+          }
+        }
+      } catch {
+        // Fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [date, court, sport, selectedTimes.join(",")]);
+
+  const totalAmount = useMemo(() => {
+    if (slotDetails.length > 0) {
+      return slotDetails.reduce(
+        (sum: number, s: any) => sum + Number(s.amount || 0),
+        0
+      );
+    }
+    return pricePerSlot !== null ? totalHours * pricePerSlot : 0;
+  }, [slotDetails, totalHours, pricePerSlot]);
 
   const advanceAmount = Math.round(totalAmount * 0.25);
 
@@ -348,10 +427,27 @@ function BookingDetailsContent() {
               </button>
             </div>
 
+            {isDateClosed && (
+              <div
+                style={{
+                  background: "#fff1f2",
+                  border: "1px solid #fecdd3",
+                  color: "#be123c",
+                  padding: "12px 16px",
+                  borderRadius: 10,
+                  marginTop: 16,
+                  fontWeight: 600,
+                  fontSize: 13,
+                }}
+              >
+                ⚠️ This date is blocked by admin ({closureReason}). Online bookings cannot be completed.
+              </div>
+            )}
+
             <button
               type="button"
               className="booking-pay-button"
-              disabled={!termsAccepted || totalHours === 0}
+              disabled={!termsAccepted || totalHours === 0 || isDateClosed}
               onClick={handlePayNow}
             >
               Pay Now ₹{paymentAmount.toLocaleString("en-IN")}
@@ -371,6 +467,12 @@ function BookingDetailsContent() {
             time: selectedTimes.join(", "),
             amount: paymentAmount,
             paymentType,
+            phone: phone.trim(),
+            slots: slotDetails.map((s) => ({
+              slot_id: Number(s.slot_id),
+              start_time: s.start_time,
+              amount: Number(s.amount),
+            })),
           }}
           onClose={() => setShowPayment(false)}
         />
