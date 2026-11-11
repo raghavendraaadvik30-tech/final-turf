@@ -8,12 +8,11 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_req: NextRequest, { params }: RouteContext) {
   try {
-    await requireAuth();
+    const { userId, isAdmin } = await requireAuth();
     const id = bookingIdSchema.parse((await params).id);
-    const booking = await bookingService.getById(id);
+    const booking = await bookingService.getById(id, userId, isAdmin);
     return ok("Booking fetched successfully", booking);
   } catch (error) {
     return handleApiError(error);
   }
 }
-

@@ -1,14 +1,23 @@
 import { pool } from "@/server/db/pool";
-import { ConflictError, NotFoundError } from "@/server/lib/errors";
-import type { Booking } from "./booking.types";
+import { AppError, ConflictError, NotFoundError } from "@/server/lib/errors";
+import type { AdminBookingStats, Booking } from "./booking.types";
 import type { CreateBookingInput, ListBookingsQuery } from "./booking.schema";
 
 const SELECT_COLUMNS = `
-  b.booking_id, b.slot_id, b.court_id, tc.court_type, s.sport_name,
+  b.booking_id, b.slot_id, b.court_id,
+  CASE
+    WHEN tc.court_type = 'court1' THEN 'Court 1'
+    WHEN tc.court_type = 'court2' THEN 'Court 2'
+    ELSE 'Combined Court'
+  END AS court_name,
+  tc.court_type, s.sport_name,
   b.user_id, b.user_name, b.phone_number,
   TO_CHAR(b.booking_date, 'YYYY-MM-DD') AS booking_date,
   b.start_time, b.end_time, b.total_amount, b.amount_paid,
   b.payment_type, b.payment_status, b.booking_status,
+  b.utr_number, b.payment_rejection_reason,
+  TO_CHAR(b.cancelled_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cancelled_at,
+  b.cancel_reason,
   b.created_at, b.updated_at`;
 
 const FROM_JOINS = `
@@ -20,6 +29,7 @@ type BookingRow = {
   booking_id: string;
   slot_id: string;
   court_id: string;
+  court_name: string;
   court_type: string;
   sport_name: string;
   user_id: string | null;
@@ -30,18 +40,25 @@ type BookingRow = {
   end_time: string;
   total_amount: string;
   amount_paid: string;
-  payment_type: "advance" | "full";
-  payment_status: "Pending" | "Advance Paid" | "Paid" | "Refunded";
-  booking_status: "Confirmed" | "Pending" | "Cancelled" | "Completed";
+  payment_type: "advance" | "full" | "pay_at_turf";
+  payment_status: "Pending" | "Advance Paid" | "Paid" | "Rejected" | "Refunded";
+  booking_status: "Pending" | "Confirmed" | "Cancelled" | "Completed";
+  utr_number: string | null;
+  payment_rejection_reason: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
   created_at: Date;
   updated_at: Date;
 };
 
 function mapRow(row: BookingRow): Booking {
+  const totalAmount = Number(row.total_amount);
+  const amountPaid = Number(row.amount_paid);
   return {
     booking_id: Number(row.booking_id),
     slot_id: Number(row.slot_id),
     court_id: Number(row.court_id),
+    court_name: row.court_name,
     court_type: row.court_type,
     sport_name: row.sport_name,
     user_id: row.user_id ? Number(row.user_id) : null,
@@ -50,11 +67,16 @@ function mapRow(row: BookingRow): Booking {
     booking_date: row.booking_date,
     start_time: row.start_time.slice(0, 5),
     end_time: row.end_time.slice(0, 5),
-    total_amount: Number(row.total_amount),
-    amount_paid: Number(row.amount_paid),
+    total_amount: totalAmount,
+    amount_paid: amountPaid,
+    balance_amount: Math.max(0, totalAmount - amountPaid),
     payment_type: row.payment_type,
     payment_status: row.payment_status,
     booking_status: row.booking_status,
+    utr_number: row.utr_number,
+    payment_rejection_reason: row.payment_rejection_reason,
+    cancelled_at: row.cancelled_at,
+    cancel_reason: row.cancel_reason,
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
   };
@@ -73,7 +95,17 @@ export const bookingRepository = {
     query: ListBookingsQuery,
     userId?: number,
   ): Promise<{ bookings: Booking[]; total: number }> {
-    const { page, limit, court_id, booking_date, booking_status } = query;
+    const {
+      page,
+      limit,
+      court_id,
+      booking_date,
+      booking_status,
+      payment_status,
+      search,
+      sort_by,
+      order,
+    } = query;
     const offset = (page - 1) * limit;
 
     const conditions: string[] = [];
@@ -89,14 +121,35 @@ export const bookingRepository = {
     }
     if (booking_date !== undefined) {
       values.push(booking_date);
-      conditions.push(`b.booking_date = $${values.length}`);
+      conditions.push(`b.booking_date = $${values.length}::DATE`);
     }
     if (booking_status !== undefined) {
       values.push(booking_status);
       conditions.push(`b.booking_status = $${values.length}`);
     }
+    if (payment_status !== undefined) {
+      values.push(payment_status);
+      conditions.push(`b.payment_status = $${values.length}`);
+    }
+    if (search && search.trim() !== "") {
+      values.push(`%${search.trim()}%`);
+      const searchPlaceholder = `$${values.length}`;
+      conditions.push(
+        `(b.user_name ILIKE ${searchPlaceholder} OR b.phone_number ILIKE ${searchPlaceholder} OR b.utr_number ILIKE ${searchPlaceholder} OR b.booking_id::TEXT ILIKE ${searchPlaceholder})`,
+      );
+    }
 
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    const sortMap: Record<string, string> = {
+      booking_id: "b.booking_id",
+      booking_date: "b.booking_date",
+      start_time: "b.start_time",
+      total_amount: "b.total_amount",
+      created_at: "b.created_at",
+    };
+    const sortField = sortMap[sort_by] || "b.booking_date";
+    const sortOrder = order === "asc" ? "ASC" : "DESC";
 
     const limitPlaceholder = `$${values.length + 1}`;
     const offsetPlaceholder = `$${values.length + 2}`;
@@ -109,7 +162,7 @@ export const bookingRepository = {
       pool.query<BookingRow>(
         `SELECT ${SELECT_COLUMNS} ${FROM_JOINS}
          ${where}
-         ORDER BY b.booking_date DESC, b.start_time DESC, b.booking_id DESC
+         ORDER BY ${sortField} ${sortOrder}, b.start_time DESC, b.booking_id DESC
          LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
         [...values, limit, offset],
       ),
@@ -117,7 +170,43 @@ export const bookingRepository = {
 
     return {
       bookings: listResult.rows.map(mapRow),
-      total: Number(countResult.rows[0].count),
+      total: Number(countResult.rows[0]?.count ?? 0),
+    };
+  },
+
+  async getAdminStats(): Promise<AdminBookingStats> {
+    const { rows } = await pool.query<{
+      total_bookings: string;
+      today_bookings: string;
+      pending_bookings: string;
+      confirmed_bookings: string;
+      cancelled_bookings: string;
+      completed_bookings: string;
+      total_revenue: string;
+      pending_utr_count: string;
+    }>(`
+      SELECT
+        COUNT(*)::INT AS total_bookings,
+        COUNT(*) FILTER (WHERE b.booking_date = CURRENT_DATE)::INT AS today_bookings,
+        COUNT(*) FILTER (WHERE b.booking_status = 'Pending')::INT AS pending_bookings,
+        COUNT(*) FILTER (WHERE b.booking_status = 'Confirmed')::INT AS confirmed_bookings,
+        COUNT(*) FILTER (WHERE b.booking_status = 'Cancelled')::INT AS cancelled_bookings,
+        COUNT(*) FILTER (WHERE b.booking_status = 'Completed')::INT AS completed_bookings,
+        COALESCE(SUM(b.amount_paid) FILTER (WHERE b.payment_status IN ('Advance Paid', 'Paid')), 0)::NUMERIC AS total_revenue,
+        COUNT(*) FILTER (WHERE b.utr_number IS NOT NULL AND b.payment_status = 'Pending' AND b.booking_status <> 'Cancelled')::INT AS pending_utr_count
+      FROM bookings b
+    `);
+
+    const r = rows[0];
+    return {
+      total_bookings: Number(r?.total_bookings ?? 0),
+      today_bookings: Number(r?.today_bookings ?? 0),
+      pending_bookings: Number(r?.pending_bookings ?? 0),
+      confirmed_bookings: Number(r?.confirmed_bookings ?? 0),
+      cancelled_bookings: Number(r?.cancelled_bookings ?? 0),
+      completed_bookings: Number(r?.completed_bookings ?? 0),
+      total_revenue: Number(r?.total_revenue ?? 0),
+      pending_utr_count: Number(r?.pending_utr_count ?? 0),
     };
   },
 
@@ -133,10 +222,12 @@ export const bookingRepository = {
 
       // 1. Lock the time slot row using FOR UPDATE to prevent race conditions
       const slotQuery = `
-        SELECT slot_id, court_id, TO_CHAR(slot_date, 'YYYY-MM-DD') AS slot_date,
-               start_time, end_time, amount, is_available
-        FROM court_time_slots
-        WHERE slot_id = $1
+        SELECT ts.slot_id, ts.court_id, TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS slot_date,
+               ts.start_time, ts.end_time, ts.amount, ts.is_available,
+               tc.court_type, tc.sport_id
+        FROM court_time_slots ts
+        JOIN turf_courts tc ON tc.court_id = ts.court_id
+        WHERE ts.slot_id = $1
         FOR UPDATE
       `;
       const { rows: slotRows } = await client.query<{
@@ -147,6 +238,8 @@ export const bookingRepository = {
         end_time: string;
         amount: string;
         is_available: boolean;
+        court_type: string;
+        sport_id: string;
       }>(slotQuery, [input.slot_id]);
 
       if (!slotRows[0]) {
@@ -156,7 +249,9 @@ export const bookingRepository = {
       const slot = slotRows[0];
 
       if (!slot.is_available) {
-        throw new ConflictError("This time slot is blocked or unavailable for booking");
+        throw new ConflictError(
+          "This time slot is blocked or unavailable for booking",
+        );
       }
 
       // Check if the entire date is closed in turf_closures
@@ -166,38 +261,120 @@ export const bookingRepository = {
       );
       if (closureCheck.rows.length > 0) {
         throw new ConflictError(
-          `This date is blocked (${closureCheck.rows[0].title || "Closed by Admin"}) and cannot be booked`
+          `This date is blocked (${closureCheck.rows[0].title || "Closed by Admin"}) and cannot be booked`,
         );
       }
 
-      // 2. Check if a booking already exists for this slot_id
-      const existingBookingCheck = await client.query<{ booking_id: string }>(
-        `SELECT booking_id FROM bookings WHERE slot_id = $1`,
-        [input.slot_id],
+      // Check if slot falls in turf_blocked_slots
+      const blockedSlotCheck = await client.query<{ reason: string }>(
+        `SELECT reason FROM turf_blocked_slots
+         WHERE blocked_date = $1::DATE
+           AND is_blocked = TRUE
+           AND start_time <= $2::TIME
+           AND end_time > $2::TIME
+         LIMIT 1`,
+        [slot.slot_date, slot.start_time],
       );
-
-      if (existingBookingCheck.rows.length > 0) {
-        throw new ConflictError("This time slot has already been booked by another customer");
+      if (blockedSlotCheck.rows.length > 0) {
+        throw new ConflictError(
+          `This slot is blocked by admin (${blockedSlotCheck.rows[0].reason || "Maintenance"})`,
+        );
       }
 
-      // 3. Price snapshot: use the final calculated price stored in court_time_slots.amount
-      const totalAmount = Number(slot.amount);
-      const paymentType = input.payment_type ?? "full";
-      const amountPaid =
-        paymentType === "advance"
-          ? Math.round(totalAmount * 0.25)
-          : totalAmount;
-      const paymentStatus =
-        paymentType === "advance" ? "Advance Paid" : "Paid";
+      // 2. Check if an active booking already exists for this slot_id
+      const existingBookingCheck = await client.query<{ booking_id: string }>(
+        `SELECT booking_id FROM bookings WHERE slot_id = $1 AND booking_status <> 'Cancelled'`,
+        [input.slot_id],
+      );
+      if (existingBookingCheck.rows.length > 0) {
+        throw new ConflictError(
+          "This time slot has already been booked by another customer",
+        );
+      }
 
-      // 4. Create the booking record
+      // 3. Mutual exclusion check between single courts and combined court
+      if (slot.court_type === "combined") {
+        const subCourtConflict = await client.query<{ booking_id: string }>(
+          `SELECT b.booking_id FROM bookings b
+           JOIN court_time_slots s ON s.slot_id = b.slot_id
+           JOIN turf_courts c ON c.court_id = s.court_id
+           WHERE s.slot_date = $1::DATE
+             AND s.start_time = $2::TIME
+             AND c.sport_id = $3
+             AND c.court_type IN ('court1', 'court2')
+             AND b.booking_status <> 'Cancelled'
+           LIMIT 1`,
+          [slot.slot_date, slot.start_time, slot.sport_id],
+        );
+        if (subCourtConflict.rows.length > 0) {
+          throw new ConflictError(
+            "This slot cannot be booked because Court 1 or Court 2 is already booked",
+          );
+        }
+      } else if (slot.court_type === "court1" || slot.court_type === "court2") {
+        const combinedConflict = await client.query<{ booking_id: string }>(
+          `SELECT b.booking_id FROM bookings b
+           JOIN court_time_slots s ON s.slot_id = b.slot_id
+           JOIN turf_courts c ON c.court_id = s.court_id
+           WHERE s.slot_date = $1::DATE
+             AND s.start_time = $2::TIME
+             AND c.sport_id = $3
+             AND c.court_type = 'combined'
+             AND b.booking_status <> 'Cancelled'
+           LIMIT 1`,
+          [slot.slot_date, slot.start_time, slot.sport_id],
+        );
+        if (combinedConflict.rows.length > 0) {
+          throw new ConflictError(
+            "This slot cannot be booked because the Combined Court is already booked",
+          );
+        }
+      }
+
+      // 4. Validate UTR uniqueness if payment requires UTR
+      const paymentType = input.payment_type ?? "full";
+      let cleanUtr: string | null = null;
+
+      if (paymentType === "advance" || paymentType === "full") {
+        if (!input.utr_number || !input.utr_number.trim()) {
+          throw new AppError("12-digit UTR is required for UPI payments", 400);
+        }
+        cleanUtr = input.utr_number.trim();
+        const utrCheck = await client.query<{ booking_id: string }>(
+          `SELECT booking_id FROM bookings WHERE utr_number = $1`,
+          [cleanUtr],
+        );
+        if (utrCheck.rows.length > 0) {
+          throw new ConflictError(
+            "This UTR number has already been used for another booking",
+          );
+        }
+      } else if (paymentType === "pay_at_turf") {
+        cleanUtr = null;
+      }
+
+      // 5. Price calculation: use live database slot amount
+      const totalAmount = Number(slot.amount);
+      if (totalAmount <= 0) {
+        throw new AppError(
+          "Slot price is not configured by admin and cannot be booked",
+          400,
+        );
+      }
+
+      // Amount paid stays 0 until admin verifies UPI or marks payment received
+      const amountPaid = 0;
+      const paymentStatus = "Pending";
+      const bookingStatus = "Pending";
+
+      // 6. Create booking record
       const insertBookingQuery = `
         INSERT INTO bookings (
           slot_id, court_id, user_id, user_name, phone_number,
           booking_date, start_time, end_time, total_amount, amount_paid,
-          payment_type, payment_status, booking_status
+          payment_type, payment_status, booking_status, utr_number
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'Confirmed')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
         RETURNING booking_id
       `;
       const { rows: insertedRows } = await client.query<{ booking_id: string }>(
@@ -206,8 +383,8 @@ export const bookingRepository = {
           Number(slot.slot_id),
           Number(slot.court_id),
           userId ?? null,
-          input.user_name,
-          input.phone_number,
+          input.user_name.trim(),
+          input.phone_number.trim(),
           slot.slot_date,
           slot.start_time,
           slot.end_time,
@@ -215,10 +392,12 @@ export const bookingRepository = {
           amountPaid,
           paymentType,
           paymentStatus,
+          bookingStatus,
+          cleanUtr,
         ],
       );
 
-      // 5. Mark the slot as unavailable
+      // 7. Mark the slot as unavailable
       await client.query(
         `UPDATE court_time_slots
          SET is_available = FALSE, updated_at = CURRENT_TIMESTAMP
@@ -240,5 +419,265 @@ export const bookingRepository = {
       client.release();
     }
   },
-};
 
+  // Admin Accept:
+  // - For UPI bookings: confirms booking and verifies amount (25% for advance, 100% for full)
+  // - For Pay at Turf: confirms booking, keeping payment_status = 'Pending' and amount_paid = 0
+  // - Prevents repeated acceptance
+  async acceptBooking(bookingId: number): Promise<Booking> {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const { rows } = await client.query<BookingRow>(
+        `SELECT ${SELECT_COLUMNS} ${FROM_JOINS} WHERE b.booking_id = $1 FOR UPDATE`,
+        [bookingId],
+      );
+      if (!rows[0]) throw new NotFoundError("Booking not found");
+
+      const b = rows[0];
+
+      if (b.booking_status === "Confirmed") {
+        throw new ConflictError("Booking is already confirmed and accepted");
+      }
+      if (b.booking_status === "Cancelled") {
+        throw new ConflictError("Cancelled bookings cannot be accepted");
+      }
+
+      let newPaymentStatus: string = b.payment_status;
+      let newPaidAmount: number = Number(b.amount_paid);
+
+      if (b.payment_type === "pay_at_turf") {
+        newPaymentStatus = "Pending";
+        newPaidAmount = 0;
+      } else if (b.payment_type === "advance") {
+        newPaymentStatus = "Advance Paid";
+        newPaidAmount = Math.round(Number(b.total_amount) * 0.25);
+      } else {
+        newPaymentStatus = "Paid";
+        newPaidAmount = Number(b.total_amount);
+      }
+
+      await client.query(
+        `UPDATE bookings
+         SET booking_status = 'Confirmed',
+             payment_status = $1,
+             amount_paid = $2,
+             payment_rejection_reason = NULL,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE booking_id = $3`,
+        [newPaymentStatus, newPaidAmount, bookingId],
+      );
+
+      await client.query("COMMIT");
+
+      const updated = await bookingRepository.findById(bookingId);
+      if (!updated)
+        throw new Error("Booking not found after approval");
+      return updated;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  // Admin Reject:
+  // - Saves rejection reason in payment_rejection_reason
+  // - Sets payment_status = 'Rejected'
+  // - Sets booking_status = 'Cancelled'
+  // - Does not overwrite cancel_reason
+  // - Restores slot availability in court_time_slots
+  async rejectBooking(
+    bookingId: number,
+    rejectionReason: string,
+  ): Promise<Booking> {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const { rows } = await client.query<{
+        slot_id: string;
+        booking_status: string;
+        cancel_reason: string | null;
+      }>(
+        `SELECT slot_id, booking_status, cancel_reason FROM bookings WHERE booking_id = $1 FOR UPDATE`,
+        [bookingId],
+      );
+      if (!rows[0]) throw new NotFoundError("Booking not found");
+
+      const row = rows[0];
+      const preserveReason = row.cancel_reason || "Rejected by administrator";
+
+      await client.query(
+        `UPDATE bookings
+         SET payment_status = 'Rejected',
+             booking_status = 'Cancelled',
+             payment_rejection_reason = $1,
+             cancelled_at = CURRENT_TIMESTAMP,
+             cancel_reason = $2,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE booking_id = $3`,
+        [rejectionReason, preserveReason, bookingId],
+      );
+
+      // Restore slot availability so others can book
+      await client.query(
+        `UPDATE court_time_slots
+         SET is_available = TRUE, updated_at = CURRENT_TIMESTAMP
+         WHERE slot_id = $1`,
+        [Number(row.slot_id)],
+      );
+
+      await client.query("COMMIT");
+
+      const updated = await bookingRepository.findById(bookingId);
+      if (!updated) throw new Error("Booking not found after rejection");
+      return updated;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  // Admin Collect Payment (Pay at Turf / venue payment collection):
+  // - Updates amount_paid to actual received amount
+  // - Updates payment_status to 'Paid' when full amount is collected
+  async collectPayment(
+    bookingId: number,
+    amountReceived?: number,
+  ): Promise<Booking> {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const { rows } = await client.query<BookingRow>(
+        `SELECT ${SELECT_COLUMNS} ${FROM_JOINS} WHERE b.booking_id = $1 FOR UPDATE`,
+        [bookingId],
+      );
+      if (!rows[0]) throw new NotFoundError("Booking not found");
+
+      const b = rows[0];
+      const totalAmount = Number(b.total_amount);
+      const currentPaid = Number(b.amount_paid);
+      const remainingBalance = Math.max(0, totalAmount - currentPaid);
+
+      const actualReceived =
+        amountReceived !== undefined && amountReceived > 0
+          ? amountReceived
+          : remainingBalance;
+
+      const newTotalPaid = Math.min(totalAmount, currentPaid + actualReceived);
+      const newPaymentStatus =
+        newTotalPaid >= totalAmount ? "Paid" : "Advance Paid";
+
+      await client.query(
+        `UPDATE bookings
+         SET amount_paid = $1,
+             payment_status = $2,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE booking_id = $3`,
+        [newTotalPaid, newPaymentStatus, bookingId],
+      );
+
+      await client.query("COMMIT");
+
+      const updated = await bookingRepository.findById(bookingId);
+      if (!updated) throw new Error("Booking not found after collecting payment");
+      return updated;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  // Customer Cancellation
+  async cancelBooking(
+    bookingId: number,
+    cancelReason: string,
+  ): Promise<Booking> {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const { rows } = await client.query<{
+        slot_id: string;
+        booking_status: string;
+      }>(
+        `SELECT slot_id, booking_status FROM bookings WHERE booking_id = $1 FOR UPDATE`,
+        [bookingId],
+      );
+      if (!rows[0]) throw new NotFoundError("Booking not found");
+
+      if (rows[0].booking_status === "Completed") {
+        throw new ConflictError("Completed bookings cannot be cancelled");
+      }
+
+      await client.query(
+        `UPDATE bookings
+         SET booking_status = 'Cancelled',
+             cancelled_at = CURRENT_TIMESTAMP,
+             cancel_reason = $1,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE booking_id = $2`,
+        [cancelReason, bookingId],
+      );
+
+      // Restore slot availability
+      await client.query(
+        `UPDATE court_time_slots
+         SET is_available = TRUE, updated_at = CURRENT_TIMESTAMP
+         WHERE slot_id = $1`,
+        [Number(rows[0].slot_id)],
+      );
+
+      await client.query("COMMIT");
+
+      const updated = await bookingRepository.findById(bookingId);
+      if (!updated) throw new Error("Booking not found after cancellation");
+      return updated;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  async updateBookingStatus(
+    bookingId: number,
+    status: "Confirmed" | "Pending" | "Cancelled" | "Completed",
+  ): Promise<Booking> {
+    if (status === "Cancelled") {
+      return bookingRepository.cancelBooking(bookingId, "Cancelled by admin");
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE bookings
+       SET booking_status = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE booking_id = $2
+       RETURNING booking_id`,
+      [status, bookingId],
+    );
+    if (!rows[0]) throw new NotFoundError("Booking not found");
+
+    const updated = await bookingRepository.findById(bookingId);
+    if (!updated) throw new Error("Booking not found");
+    return updated;
+  },
+
+  // Backward compatibility alias for verifyPayment -> acceptBooking
+  async verifyPayment(bookingId: number): Promise<Booking> {
+    return this.acceptBooking(bookingId);
+  },
+
+  // Backward compatibility alias for rejectPayment -> rejectBooking
+  async rejectPayment(bookingId: number, reason: string): Promise<Booking> {
+    return this.rejectBooking(bookingId, reason);
+  },
+};

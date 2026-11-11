@@ -135,4 +135,29 @@ export const userRepository = {
     );
     return (rowCount ?? 0) > 0;
   },
+
+  // Check if a user owns any turf record
+  async checkUserOwnsTurf(clerkId: string): Promise<boolean> {
+    const { rows } = await pool.query<{ turf_id: string }>(
+      `SELECT t.turf_id
+       FROM turfs t
+       JOIN users u ON u.user_id = t.user_id
+       WHERE u.clerk_id = $1
+       LIMIT 1`,
+      [clerkId],
+    );
+    return rows.length > 0;
+  },
+
+  // DELETE by Clerk ID (used by DELETE /api/users/me)
+  // Preserves historical bookings (bookings.user_id has ON DELETE SET NULL)
+  async deleteByClerkId(clerkId: string): Promise<User | null> {
+    const { rows } = await pool.query<UserRow>(
+      `DELETE FROM users
+       WHERE clerk_id = $1
+       RETURNING ${COLUMNS}`,
+      [clerkId],
+    );
+    return rows[0] ? mapRow(rows[0]) : null;
+  },
 };

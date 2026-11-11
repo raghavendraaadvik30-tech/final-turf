@@ -3,6 +3,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
 
 import {
   ArrowLeft,
@@ -33,6 +34,7 @@ function formatTimeTo24h(timeStr: string): string {
 function BookingDetailsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useUser();
 
   // Booking information from the previous booking screen
   const date = searchParams.get("date") ?? "";
@@ -60,7 +62,7 @@ function BookingDetailsContent() {
     searchParams.get("phone") ?? ""
   );
 
-  const [paymentType, setPaymentType] = useState<"advance" | "full">(
+  const [paymentType, setPaymentType] = useState<"advance" | "full" | "pay_at_turf">(
     "advance"
   );
 
@@ -223,6 +225,13 @@ function BookingDetailsContent() {
       time: selectedTimes.join(", "),
       amount: paymentAmount,
       paymentType,
+      slots: slotDetails.map((s) => ({
+        slot_id: Number(s.slot_id),
+        start_time: s.start_time,
+        amount: Number(s.amount),
+      })),
+      phone: phone.trim(),
+      userName: user?.fullName || user?.firstName || "Customer",
     };
 
     // Open the existing payment component
@@ -351,7 +360,7 @@ function BookingDetailsContent() {
 
           {/* PAYMENT OPTIONS */}
           <section className="booking-details-card booking-payment-card">
-            <h2>Choose Payment Amount</h2>
+            <h2>Choose Payment Option</h2>
 
             <div className="booking-payment-options">
 
@@ -366,7 +375,7 @@ function BookingDetailsContent() {
                 </span>
 
                 <div>
-                  <small>25% Advance</small>
+                  <small>1. 25% Advance Payment</small>
                   <strong>
                     ₹{advanceAmount.toLocaleString("en-IN")}
                   </strong>
@@ -384,9 +393,27 @@ function BookingDetailsContent() {
                 </span>
 
                 <div>
-                  <small>100% Full Payment</small>
+                  <small>2. 100% Full Payment</small>
                   <strong>
                     ₹{totalAmount.toLocaleString("en-IN")}
+                  </strong>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`booking-payment-option ${paymentType === "pay_at_turf" ? "selected" : ""
+                  }`}
+                onClick={() => setPaymentType("pay_at_turf")}
+              >
+                <span className="booking-payment-radio">
+                  {paymentType === "pay_at_turf" && <span />}
+                </span>
+
+                <div>
+                  <small>3. Pay at Turf</small>
+                  <strong>
+                    Pay at Venue (₹{totalAmount.toLocaleString("en-IN")})
                   </strong>
                 </div>
               </button>
@@ -396,9 +423,12 @@ function BookingDetailsContent() {
             <p className="booking-payment-note">
               <Info size={16} />
 
-              {paymentType === "advance"
-                ? `Pay 25% now (₹${advanceAmount.toLocaleString("en-IN")}) to confirm your booking. Remaining ₹${remainingAmount.toLocaleString("en-IN")} can be paid later.`
-                : "Pay the full amount now to complete your booking."}
+              {paymentType === "advance" &&
+                `Pay 25% advance (₹${advanceAmount.toLocaleString("en-IN")}) now via UPI QR. Remaining ₹${remainingAmount.toLocaleString("en-IN")} will be collected at the turf venue.`}
+              {paymentType === "full" &&
+                `Pay 100% full amount (₹${totalAmount.toLocaleString("en-IN")}) now via UPI QR.`}
+              {paymentType === "pay_at_turf" &&
+                `No online payment required now. You can pay the total amount of ₹${totalAmount.toLocaleString("en-IN")} directly at the venue before starting your game.`}
             </p>
 
             <div className="booking-terms">
@@ -450,8 +480,17 @@ function BookingDetailsContent() {
               disabled={!termsAccepted || totalHours === 0 || isDateClosed}
               onClick={handlePayNow}
             >
-              Pay Now ₹{paymentAmount.toLocaleString("en-IN")}
-              <ArrowRight size={19} />
+              {paymentType === "pay_at_turf" ? (
+                <>
+                  Confirm Booking (Pay at Turf)
+                  <ArrowRight size={19} />
+                </>
+              ) : (
+                <>
+                  Pay Now ₹{paymentAmount.toLocaleString("en-IN")}
+                  <ArrowRight size={19} />
+                </>
+              )}
             </button>
 
           </section>

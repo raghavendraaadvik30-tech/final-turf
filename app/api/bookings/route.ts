@@ -24,20 +24,14 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    let clerkId: string | undefined;
-    try {
-      const authResult = await requireAuth();
-      clerkId = authResult.userId;
-    } catch {
-      // allow guest checkout with name and phone number
-    }
+    // Authenticate customer via Clerk
+    const { userId } = await requireAuth();
 
     const body = createBookingSchema.parse(await req.json());
-    const booking = await bookingService.create(body, clerkId);
+    const booking = await bookingService.create(body, userId);
 
-    return created("Slot booked successfully", booking);
+    return created("Booking submitted successfully. Pending UTR verification by admin.", booking);
   } catch (error) {
     return handleApiError(error);
   }
 }
-

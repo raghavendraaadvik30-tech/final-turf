@@ -39,6 +39,7 @@ import {
   type Closure,
   type BlockedSlot,
 } from "@/features/admin/api/blockDatesApi";
+import { getTurfs } from "@/features/admin/api/turfApi";
 import { COURT_TYPES, type CourtType } from "@/features/admin/api/sportsCourtsApi";
 import "../admin.css";
 
@@ -115,6 +116,7 @@ export default function Admin_TimeSlotsPricing() {
   const [selectedSportId, setSelectedSportId] = useState<string>("");
   const [courts, setCourts] = useState<Court[]>([]);
   const [selectedCourtType, setSelectedCourtType] = useState<string>("court1");
+  const [turfId, setTurfId] = useState<string>("");
 
   const [view, setView] = useState<"week" | "calendar">("week");
   const [selected, setSelected] = useState<Slot | null>(null);
@@ -132,18 +134,25 @@ export default function Admin_TimeSlotsPricing() {
     Record<string, { price?: number; available?: boolean }>
   >({});
 
-  // 1. Fetch Sports and Courts from backend
+  // 1. Fetch Sports, Courts, and Turf from backend
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [sportList, courtList] = await Promise.all([getSports(), getCourts()]);
+        const [sportList, courtList, turfsList] = await Promise.all([
+          getSports(),
+          getCourts(),
+          getTurfs(),
+        ]);
         if (!active) return;
         setSports(sportList);
         if (sportList.length > 0) {
           setSelectedSportId(String(sportList[0].sport_id));
         }
         setCourts(courtList);
+        if (turfsList && turfsList.length > 0) {
+          setTurfId(turfsList[0].turf_id);
+        }
       } catch (err) {
         console.error("Failed to load sports/courts from backend", err);
       }
@@ -225,8 +234,8 @@ export default function Admin_TimeSlotsPricing() {
             getPriceRules(Number(activeCourt.court_id)),
             getPriceOverrides(Number(activeCourt.court_id), fromDate, toDate),
             getTimeSlots(Number(activeCourt.court_id), fromDate, toDate),
-            fetchClosures(),
-            fetchBlockedSlots(),
+            fetchClosures(turfId || undefined),
+            fetchBlockedSlots(turfId || undefined),
           ]);
 
         if (active) {
@@ -245,7 +254,7 @@ export default function Admin_TimeSlotsPricing() {
     return () => {
       active = false;
     };
-  }, [activeCourt?.court_id, days]);
+  }, [activeCourt?.court_id, days, turfId]);
 
   // Base price from backend court configuration (turf_courts table default price ONLY)
   const basePrice = useMemo<number | null>(() => {

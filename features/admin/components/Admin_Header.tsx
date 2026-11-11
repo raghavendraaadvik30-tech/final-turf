@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
   UserCircle,
@@ -15,11 +15,11 @@ const navigation = [
   { label: "Sports & Courts", href: "/admin/sports-courts" },
   { label: "Time Slots & Pricing", href: "/admin/time-slots" },
   { label: "Block Dates", href: "/admin/blocked-dates" },
-  { label: "Users", href: "/admin/users" },
 ];
 
 export default function Admin_Header() {
   const pathname = usePathname();
+  const router = useRouter();
 
   return (
     <header className="gamespot-admin-header">
@@ -88,6 +88,7 @@ export default function Admin_Header() {
           type="button"
           className="gamespot-admin-profile"
           aria-label="Admin profile"
+          onClick={() => router.push("/admin/profile")}
         >
           <UserCircle size={30} />
           <span>Admin</span>

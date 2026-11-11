@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -12,6 +11,8 @@ import {
   FileText,
   Ticket,
   CheckCircle2,
+  AlertCircle,
+  Hash,
 } from "lucide-react";
 
 import User_CancellationForm from "./User_CancellationForm";
@@ -24,13 +25,15 @@ type Booking = {
   startTime: string;
   endTime: string;
   court: string;
-  paymentStatus: "Advance Paid" | "Pending" | "Paid" | "Refunded";
-  bookingStatus: "Upcoming" | "Completed" | "Cancelled";
+  paymentStatus: "Advance Paid" | "Pending" | "Paid" | "Rejected" | "Refunded";
+  bookingStatus: "Pending" | "Confirmed" | "Completed" | "Cancelled";
   totalAmount: number;
   amountPaid: number;
+  balanceAmount: number;
+  utrNumber?: string | null;
 };
 
-type FilterType = "All" | "Upcoming" | "Completed" | "Cancelled";
+type FilterType = "All" | "Pending" | "Confirmed" | "Completed" | "Cancelled";
 
 export default function User_MyBookings() {
   const router = useRouter();
@@ -40,70 +43,81 @@ export default function User_MyBookings() {
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
   const [showCancelForm, setShowCancelForm] = useState(false);
-  const [selectedBooking, setSelectedBooking] =
-    useState<Booking | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+
+  const loadBookings = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await fetch("/api/bookings/my-bookings");
+      const json = await res.json();
+      if (json?.data?.bookings) {
+        const list: Booking[] = json.data.bookings.map((b: any) => {
+          const courtName =
+            b.court_name ||
+            (b.court_type === "court1"
+              ? "Court 1 (Single Court)"
+              : b.court_type === "court2"
+              ? "Court 2 (Single Court)"
+              : "Combined Court");
+
+          const rawDate = b.booking_date?.slice(0, 10) || "";
+          const isPast = new Date(`${rawDate}T23:59:59`) < new Date();
+          let bStatus: "Pending" | "Confirmed" | "Completed" | "Cancelled" =
+            b.booking_status || "Pending";
+
+          if (b.booking_status === "Cancelled") {
+            bStatus = "Cancelled";
+          } else if (isPast || b.booking_status === "Completed") {
+            bStatus = "Completed";
+          } else if (b.booking_status === "Confirmed") {
+            bStatus = "Confirmed";
+          } else {
+            bStatus = "Pending";
+          }
+
+          const total = Number(b.total_amount || 0);
+          const paid = Number(b.amount_paid || 0);
+          const balance = Number(b.balance_amount ?? Math.max(0, total - paid));
+
+          return {
+            id: String(b.booking_id),
+            sport: b.sport_name?.toLowerCase().includes("cricket")
+              ? "Cricket"
+              : "Football",
+            date: rawDate,
+            startTime: b.start_time?.slice(0, 5) || "",
+            endTime: b.end_time?.slice(0, 5) || "",
+            court: courtName,
+            paymentStatus: b.payment_status || "Pending",
+            bookingStatus: bStatus,
+            totalAmount: total,
+            amountPaid: paid,
+            balanceAmount: balance,
+            utrNumber: b.utr_number,
+          };
+        });
+        setBookings(list);
+      }
+    } catch (err) {
+      console.error("Failed to load user bookings from database", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/bookings");
-        const json = await res.json();
-        if (active && json?.data?.bookings) {
-          const list: Booking[] = json.data.bookings.map((b: any) => {
-            const courtName =
-              b.court_type === "court1"
-                ? "Court 1 (Single Court)"
-                : b.court_type === "court2"
-                ? "Court 2 (Single Court)"
-                : "Combined Court";
-
-            const rawDate = b.booking_date?.slice(0, 10) || "";
-            const isPast = new Date(`${rawDate}T23:59:59`) < new Date();
-            let bStatus: "Upcoming" | "Completed" | "Cancelled" = "Upcoming";
-            if (b.booking_status === "Cancelled") {
-              bStatus = "Cancelled";
-            } else if (isPast || b.booking_status === "Completed") {
-              bStatus = "Completed";
-            }
-
-            return {
-              id: String(b.booking_id),
-              sport: b.sport_name?.toLowerCase().includes("cricket")
-                ? "Cricket"
-                : "Football",
-              date: rawDate,
-              startTime: b.start_time?.slice(0, 5) || "",
-              endTime: b.end_time?.slice(0, 5) || "",
-              court: courtName,
-              paymentStatus: b.payment_status || "Paid",
-              bookingStatus: bStatus,
-              totalAmount: Number(b.total_amount || 0),
-              amountPaid: Number(b.amount_paid || 0),
-            };
-          });
-          setBookings(list);
-        }
-      } catch (err) {
-        console.error("Failed to load user bookings from database", err);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+    loadBookings();
+  }, [loadBookings]);
 
   const filteredBookings =
     activeFilter === "All"
       ? bookings
       : bookings.filter(
-        (booking) => booking.bookingStatus === activeFilter
-      );
+          (booking) => booking.bookingStatus === activeFilter,
+        );
 
   function formatDate(date: string) {
+    if (!date) return "N/A";
     return new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", {
       weekday: "short",
       day: "2-digit",
@@ -114,7 +128,8 @@ export default function User_MyBookings() {
 
   const filters: FilterType[] = [
     "All",
-    "Upcoming",
+    "Pending",
+    "Confirmed",
     "Completed",
     "Cancelled",
   ];
@@ -125,7 +140,7 @@ export default function User_MyBookings() {
         <div className="my-bookings-heading">
           <div>
             <h1>My Bookings</h1>
-            <p>Track and manage all your turf bookings.</p>
+            <p>Track and manage your real-time turf reservations.</p>
           </div>
         </div>
 
@@ -138,7 +153,8 @@ export default function User_MyBookings() {
               onClick={() => setActiveFilter(filter)}
             >
               {filter === "All" && <Ticket size={19} />}
-              {filter === "Upcoming" && <Clock3 size={19} />}
+              {filter === "Pending" && <Clock3 size={19} />}
+              {filter === "Confirmed" && <CheckCircle2 size={19} />}
               {filter === "Completed" && <CheckCircle2 size={19} />}
               {filter === "Cancelled" && <CircleX size={19} />}
 
@@ -146,19 +162,23 @@ export default function User_MyBookings() {
               {filter === "All"
                 ? bookings.length
                 : bookings.filter(
-                  (booking) => booking.bookingStatus === filter
-                ).length}
+                    (booking) => booking.bookingStatus === filter,
+                  ).length}
               )
             </button>
           ))}
         </div>
 
         <div className="my-bookings-list">
-          {filteredBookings.length === 0 ? (
+          {loading ? (
+            <div style={{ textAlign: "center", padding: "40px 10px", color: "#64748b" }}>
+              Loading your bookings from database...
+            </div>
+          ) : filteredBookings.length === 0 ? (
             <div className="my-bookings-empty">
               <Ticket size={35} />
               <h2>No bookings found</h2>
-              <p>Your bookings will appear here.</p>
+              <p>Your reservations will appear here.</p>
             </div>
           ) : (
             filteredBookings.map((booking) => (
@@ -171,7 +191,14 @@ export default function User_MyBookings() {
                   <div>
                     <h3>{booking.sport}</h3>
                     <small>{booking.court}</small>
-                    <small>ID: {booking.id}</small>
+                    <small style={{ display: "block", color: "#64748b", fontWeight: 600 }}>
+                      Booking #{booking.id}
+                    </small>
+                    {booking.utrNumber && (
+                      <small style={{ display: "block", color: "#0f172a", fontSize: 11, fontWeight: 700 }}>
+                        UTR: {booking.utrNumber}
+                      </small>
+                    )}
                   </div>
                 </div>
 
@@ -209,9 +236,14 @@ export default function User_MyBookings() {
                   </strong>
 
                   <small>
-                    ₹{booking.amountPaid.toLocaleString("en-IN")} of ₹
+                    Paid: ₹{booking.amountPaid.toLocaleString("en-IN")} / Total: ₹
                     {booking.totalAmount.toLocaleString("en-IN")}
                   </small>
+                  {booking.balanceAmount > 0 && (
+                    <small style={{ color: "#d97706", fontWeight: 700 }}>
+                      Balance Due: ₹{booking.balanceAmount.toLocaleString("en-IN")}
+                    </small>
+                  )}
                 </div>
 
                 <div className="my-booking-actions">
@@ -226,26 +258,37 @@ export default function User_MyBookings() {
                     Invoice
                   </button>
 
-                  {booking.bookingStatus === "Upcoming" ? (
-                    <button
-                      type="button"
-                      className="my-booking-cancel-btn"
-                      onClick={() => {
-                        setSelectedBooking(booking);
-                        setShowCancelForm(true);
-                      }}
-                    >
-                      <CircleX size={17} />
-                      Cancel Booking
-                    </button>
-                  ) : (
-                    <span
-                      className={`booking-status ${booking.bookingStatus.toLowerCase()}`}
-                    >
-                      {booking.bookingStatus === "Completed"
-                        ? "✓ Completed"
-                        : "⊗ Cancelled"}
+                  {booking.bookingStatus === "Cancelled" ? (
+                    <span className="booking-status cancelled">
+                      ⊗ Cancelled
                     </span>
+                  ) : booking.bookingStatus === "Completed" ? (
+                    <span className="booking-status completed">
+                      ✓ Completed
+                    </span>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <span
+                        className={`booking-status ${
+                          booking.bookingStatus === "Confirmed" ? "confirmed" : "pending"
+                        }`}
+                      >
+                        {booking.bookingStatus === "Confirmed"
+                          ? "✓ Confirmed"
+                          : "⏳ Pending Verification"}
+                      </span>
+                      <button
+                        type="button"
+                        className="my-booking-cancel-btn"
+                        onClick={() => {
+                          setSelectedBooking(booking);
+                          setShowCancelForm(true);
+                        }}
+                      >
+                        <CircleX size={15} />
+                        Cancel
+                      </button>
+                    </div>
                   )}
                 </div>
               </article>
@@ -262,6 +305,7 @@ export default function User_MyBookings() {
             setShowCancelForm(false);
             setSelectedBooking(null);
           }}
+          onCancelled={loadBookings}
         />
       )}
     </main>

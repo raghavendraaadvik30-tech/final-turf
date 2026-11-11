@@ -1,4 +1,4 @@
-import { NotFoundError } from "@/server/lib/errors";
+import { ForbiddenError, NotFoundError } from "@/server/lib/errors";
 import { userService } from "@/server/modules/users/user.service";
 import { bookingRepository } from "./booking.repository";
 import type { Booking, PaginatedBookings } from "./booking.types";
@@ -24,9 +24,23 @@ export const bookingService = {
     return bookingRepository.createWithTransaction(input, userId);
   },
 
-  async getById(id: number): Promise<Booking> {
+  async getById(id: number, clerkId?: string, isAdmin = false): Promise<Booking> {
     const booking = await bookingRepository.findById(id);
     if (!booking) throw new NotFoundError("Booking not found");
+
+    if (!isAdmin && clerkId && booking.user_id !== null) {
+      try {
+        const user = await userService.getByClerkId(clerkId);
+        if (booking.user_id !== user.user_id) {
+          throw new ForbiddenError(
+            "You do not have permission to view this booking",
+          );
+        }
+      } catch (err) {
+        if (err instanceof ForbiddenError) throw err;
+      }
+    }
+
     return booking;
   },
 
@@ -49,7 +63,12 @@ export const bookingService = {
       }
     }
 
-    const { bookings, total } = await bookingRepository.findAll(query, filterUserId);
+    const { bookings, total } = await bookingRepository.findAll(
+      query,
+      filterUserId,
+    );
+    const stats = isAdmin ? await bookingRepository.getAdminStats() : undefined;
+
     return {
       bookings,
       pagination: {
@@ -58,7 +77,46 @@ export const bookingService = {
         total,
         total_pages: Math.ceil(total / query.limit),
       },
+      stats,
     };
   },
-};
 
+  async cancel(
+    id: number,
+    cancelReason: string,
+    clerkId?: string,
+    isAdmin = false,
+  ): Promise<Booking> {
+    if (!isAdmin && clerkId) {
+      await this.getById(id, clerkId, false);
+    }
+    return bookingRepository.cancelBooking(id, cancelReason);
+  },
+
+  async accept(id: number): Promise<Booking> {
+    return bookingRepository.acceptBooking(id);
+  },
+
+  async reject(id: number, reason: string): Promise<Booking> {
+    return bookingRepository.rejectBooking(id, reason);
+  },
+
+  async collectPayment(id: number, amountReceived?: number): Promise<Booking> {
+    return bookingRepository.collectPayment(id, amountReceived);
+  },
+
+  async verifyPayment(id: number): Promise<Booking> {
+    return bookingRepository.acceptBooking(id);
+  },
+
+  async rejectPayment(id: number, reason: string): Promise<Booking> {
+    return bookingRepository.rejectBooking(id, reason);
+  },
+
+  async updateStatus(
+    id: number,
+    status: "Confirmed" | "Pending" | "Cancelled" | "Completed",
+  ): Promise<Booking> {
+    return bookingRepository.updateBookingStatus(id, status);
+  },
+};

@@ -14,3 +14,13 @@ export async function GET() {
     return handleApiError(error);
   }
 }
+
+export async function DELETE() {
+  try {
+    const { userId } = await requireAuth();
+    const deleted = await userService.deleteMe(userId);
+    return ok("Account deleted successfully", deleted);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

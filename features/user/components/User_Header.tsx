@@ -62,7 +62,11 @@ export default function User_Header() {
           {isLoaded && isSignedIn && (
             <>
               <div className="user-header__profile">
-                <span className="user-header__avatar">
+                <span
+                  className="user-header__avatar"
+                  onClick={() => router.push("/profile")}
+                  style={{ cursor: "pointer" }}
+                >
                   {initials}
                 </span>
 

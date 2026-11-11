@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -9,6 +8,7 @@ import {
   CreditCard,
   Clock3,
   Trophy,
+  AlertCircle,
 } from "lucide-react";
 
 type Booking = {
@@ -25,6 +25,7 @@ type Props = {
   booking: Booking;
   customerName?: string;
   onClose: () => void;
+  onCancelled?: () => void;
 };
 
 // GameSpot admin WhatsApp number with India country code
@@ -34,21 +35,48 @@ export default function User_CancellationForm({
   booking,
   customerName = "",
   onClose,
+  onCancelled,
 }: Props) {
   const [name, setName] = useState(customerName);
   const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
-  const [refund, setRefund] = useState(
-    String(booking.amountPaid)
-  );
+  const [refund, setRefund] = useState(String(booking.amountPaid));
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleDirectCancel() {
+    if (!reason.trim()) {
+      setError("Please provide a reason for cancellation.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError("");
+
+      const res = await fetch(`/api/bookings/${booking.id}/cancel`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cancel_reason: reason.trim() }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json?.message || "Failed to cancel booking");
+      }
+
+      alert("Booking has been successfully cancelled in the system.");
+      if (onCancelled) onCancelled();
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || "Cancellation failed");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   function handleWhatsApp() {
-    if (
-      !name.trim() ||
-      !phone.trim() ||
-      !reason.trim() ||
-      !refund.trim()
-    ) {
+    if (!name.trim() || !phone.trim() || !reason.trim() || !refund.trim()) {
       alert("Please fill in all fields.");
       return;
     }
@@ -65,9 +93,7 @@ export default function User_CancellationForm({
       refundAmount < 0 ||
       refundAmount > booking.amountPaid
     ) {
-      alert(
-        "Enter a valid refund amount not exceeding the amount paid."
-      );
+      alert("Enter a valid refund amount not exceeding the amount paid.");
       return;
     }
 
@@ -88,7 +114,6 @@ Please review my cancellation request.
 `;
 
     const url = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(message)}`;
-
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
@@ -109,7 +134,7 @@ Please review my cancellation request.
 
         <div className="cancel-heading">
           <span className="cancel-icon">
-            <CircleXIcon />
+            <X size={20} />
           </span>
           <h2>Cancel Booking</h2>
           <p>
@@ -120,33 +145,35 @@ Please review my cancellation request.
         <div className="cancel-booking-info">
           <h3>Booking Information</h3>
 
-          <p>
-            <Trophy size={16} />
-            Sport: <strong>{booking.sport}</strong>
-          </p>
+          <div>
+            <span>
+              <Trophy size={16} /> Sport:
+            </span>
+            <strong>{booking.sport}</strong>
+          </div>
 
-          <p>
-            Booking ID: <strong>{booking.id}</strong>
-          </p>
+          <div>
+            <span>
+              <CalendarDays size={16} /> Date:
+            </span>
+            <strong>{booking.date}</strong>
+          </div>
 
-          <p>
-            <CalendarDays size={16} />
-            Date: <strong>{booking.date}</strong>
-          </p>
-
-          <p>
-            <Clock3 size={16} />
-            Time:{" "}
+          <div>
+            <span>
+              <Clock3 size={16} /> Time:
+            </span>
             <strong>
-              {booking.startTime} - {booking.endTime}
+              {booking.startTime} – {booking.endTime}
             </strong>
-          </p>
+          </div>
 
-          <p>
-            <CreditCard size={16} />
-            Amount Paid:{" "}
+          <div>
+            <span>
+              <CreditCard size={16} /> Paid Amount:
+            </span>
             <strong>₹{booking.amountPaid}</strong>
-          </p>
+          </div>
         </div>
 
         <div className="cancel-form">
@@ -155,7 +182,7 @@ Please review my cancellation request.
             id="cancel-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Enter your full name"
+            placeholder="Your name"
           />
 
           <label htmlFor="cancel-phone">Phone Number *</label>
@@ -165,12 +192,8 @@ Please review my cancellation request.
             inputMode="numeric"
             maxLength={10}
             value={phone}
-            onChange={(e) =>
-              setPhone(
-                e.target.value.replace(/\D/g, "").slice(0, 10)
-              )
-            }
-            placeholder="Enter 10-digit mobile number"
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+            placeholder="10-digit mobile number"
           />
 
           <label htmlFor="cancel-reason">
@@ -184,24 +207,26 @@ Please review my cancellation request.
             rows={3}
           />
 
-          <label htmlFor="cancel-refund">
-            Refund Amount Requested (₹) *
-          </label>
-          <input
-            id="cancel-refund"
-            type="number"
-            min="0"
-            max={booking.amountPaid}
-            value={refund}
-            onChange={(e) => setRefund(e.target.value)}
-            placeholder="Enter refund amount"
-          />
+          {error && (
+            <p style={{ color: "#dc2626", fontSize: 13, display: "flex", alignItems: "center", gap: 6, margin: "6px 0" }}>
+              <AlertCircle size={15} /> {error}
+            </p>
+          )}
 
-          <small>
-            Refund eligibility will be subject to GameSpot's
-            cancellation policy. The refund is not automatic.
+          <small style={{ color: "#64748b", fontSize: 12 }}>
+            Cancelling your booking frees up the time slot. Refund eligibility is subject to the turf cancellation policy.
           </small>
         </div>
+
+        <button
+          className="cancel-whatsapp-btn"
+          type="button"
+          style={{ background: "#dc2626", color: "#fff", marginBottom: 8 }}
+          disabled={loading}
+          onClick={handleDirectCancel}
+        >
+          {loading ? "Cancelling in System..." : "Confirm Cancellation in System"}
+        </button>
 
         <button
           className="cancel-whatsapp-btn"
@@ -209,7 +234,7 @@ Please review my cancellation request.
           onClick={handleWhatsApp}
         >
           <MessageCircle size={19} />
-          Continue to WhatsApp
+          Contact Support on WhatsApp
         </button>
 
         <button
@@ -222,8 +247,4 @@ Please review my cancellation request.
       </section>
     </div>
   );
-}
-
-function CircleXIcon() {
-  return <X size={20} />;
 }

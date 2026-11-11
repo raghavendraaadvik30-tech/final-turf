@@ -2250,150 +2250,6 @@
     }
 }
 
-/* Recent User Logins — GameSpot palette */
-
-.recent-logins-card {
-    width: 100%;
-    padding: 18px 18px 14px;
-    border: 1px solid #D1D5DB;
-    border-radius: 15px;
-    background: #FFFFFF;
-    color: #1F2937;
-    box-shadow: 0 8px 22px rgba(31, 41, 55, 0.06);
-}
-
-.recent-logins-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 15px;
-}
-
-.recent-logins-header h2 {
-    margin: 0;
-    color: #1F2937;
-    font-size: 19px;
-    font-weight: 800;
-}
-
-.recent-logins-view-all {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 5px 0 5px 8px;
-    border: 0;
-    background: transparent;
-    color: #58A900;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.recent-logins-view-all:hover {
-    color: #1F2937;
-}
-
-.recent-logins-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-    border: 1px solid #D1D5DB;
-    border-radius: 10px;
-    background: #FFFFFF;
-}
-
-.recent-logins-table {
-    width: 100%;
-    min-width: 760px;
-    border-collapse: collapse;
-    text-align: left;
-}
-
-.recent-logins-table thead {
-    background: #F4FBEA;
-}
-
-.recent-logins-table th {
-    padding: 11px 13px;
-    color: #1F2937;
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-}
-
-.recent-logins-table td {
-    padding: 10px 13px;
-    border-top: 1px solid #D1D5DB;
-    color: #1F2937;
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-.recent-logins-table tbody tr {
-    transition: background 0.15s ease;
-}
-
-.recent-logins-table tbody tr:hover {
-    background: #F4FBEA;
-}
-
-.recent-login-user {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.recent-login-user svg {
-    flex-shrink: 0;
-    color: #58A900;
-}
-
-.recent-login-user strong {
-    color: #1F2937;
-    font-size: 12px;
-    font-weight: 750;
-}
-
-.recent-login-status {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 65px;
-    padding: 5px 10px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    font-size: 11px;
-    font-weight: 750;
-}
-
-.recent-login-status.is-active {
-    border-color: #58A900;
-    background: #F4FBEA;
-    color: #367A00;
-}
-
-.recent-login-status.is-inactive {
-    border-color: #D1D5DB;
-    background: #F3F4F6;
-    color: #6B7280;
-}
-
-.recent-logins-note {
-    margin: 9px 2px 0;
-    color: #6B7280;
-    font-size: 11px;
-}
-
-@media (max-width: 640px) {
-    .recent-logins-card {
-        padding: 14px 12px;
-    }
-
-    .recent-logins-header h2 {
-        font-size: 16px;
-    }
-}
-
 /* @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"); */
 
 .tsp-page {
@@ -3035,4 +2891,157 @@
     .tsp-calendar-days {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+/* =========================================
+   DASHBOARD DATE CONTROLS & STATES
+========================================= */
+
+.admin-dashboard__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.admin-dashboard__presets {
+    display: inline-flex;
+    align-items: center;
+    background: #F3F4F6;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.admin-dashboard__preset-btn {
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4B5563;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.admin-dashboard__preset-btn:hover {
+    color: #111827;
+}
+
+.admin-dashboard__preset-btn.active {
+    background: #FFFFFF;
+    color: #1F2937;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.admin-dashboard__custom-dates {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 10px;
+    padding: 5px 12px;
+}
+
+.admin-dashboard__custom-dates label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6B7280;
+}
+
+.admin-dashboard__date-input {
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 13px;
+    color: #1F2937;
+    outline: none;
+}
+
+.admin-dashboard__date-input:focus {
+    border-color: #58A900;
+}
+
+.admin-dashboard__apply-btn {
+    background: #58A900;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.admin-dashboard__apply-btn:hover {
+    background: #4A8F00;
+}
+
+.admin-dashboard__refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #D1D5DB;
+    border-radius: 11px;
+    background: #FFFFFF;
+    color: #4B5563;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.admin-dashboard__refresh-btn:hover {
+    color: #58A900;
+    border-color: #58A900;
+}
+
+.admin-dashboard__refresh-btn.spinning svg {
+    animation: dashboardSpin 1s linear infinite;
+}
+
+@keyframes dashboardSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.admin-dashboard__error-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: #FEE2E2;
+    border: 1px solid #FCA5A5;
+    border-radius: 12px;
+    color: #991B1B;
+    margin-bottom: 24px;
+    font-size: 14px;
+}
+
+.admin-dashboard__error-retry {
+    background: #DC2626;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-stat-card__skeleton {
+    width: 90px;
+    height: 32px;
+    background: #E5E7EB;
+    border-radius: 6px;
+    animation: dashboardPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes dashboardPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
 }
