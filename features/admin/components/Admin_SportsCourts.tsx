@@ -38,6 +38,7 @@ export default function Admin_SportsCourts() {
         <p className="text-sm text-slate-500">
           Create and manage sports and court types with pricing and availability
         </p>
+        
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
