@@ -22,14 +22,13 @@ export default function Home_Image() {
                     <div className="sport-card sport-card--cricket">
                         <div className="sport-card__content">
                             <h3>Cricket Turfs</h3>
-                            <span>Explore cricket venues </span>
+                    
                         </div>
                     </div>
 
                     <div className="sport-card sport-card--football">
                         <div className="sport-card__content">
                             <h3>Football Grounds</h3>
-                            <span>Explore football venues </span>
                         </div>
                     </div>
                 </div>
