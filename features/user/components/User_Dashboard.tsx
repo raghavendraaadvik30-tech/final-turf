@@ -147,7 +147,7 @@ export default function User_Booking() {
 
   const [visibleMonth, setVisibleMonth] = useState<Date | null>(null);
 
-  const [selectedCourt, setSelectedCourt] = useState<Court>("court1");
+  const [selectedCourt, setSelectedCourt] = useState<Court>("combined");
 
   const [selectedSport, setSelectedSport] = useState<Sport>("Football");
 
@@ -254,15 +254,10 @@ export default function User_Booking() {
     ];
   }, [visibleMonth]);
 
-  // Dynamic available courts based on selected sport (MUST be called before any early return)
+  // All courts (Court 1, Court 2, Combined) are available for both Football and Cricket
   const availableCourts = useMemo(() => {
-    // If sport is Football, only court1 and court2 exist in DB
-    if (selectedSport === "Football") {
-      return allCourts.filter((c) => c.id === "court1" || c.id === "court2");
-    }
-    // If Cricket, all courts exist (court1, court2, combined)
     return allCourts;
-  }, [selectedSport]);
+  }, []);
 
   if (!isLoaded || !today || !selectedDate || !visibleMonth || !maxDate) {
 
@@ -483,8 +478,8 @@ export default function User_Booking() {
   function handleSportChange(sport: Sport) {
     setSelectedSport(sport);
     setSelectedTimes([]);
-    if (sport === "Football" && selectedCourt === "combined") {
-      setSelectedCourt("court1");
+    if (sport === "Football") {
+      setSelectedCourt("combined");
     }
   }
 
