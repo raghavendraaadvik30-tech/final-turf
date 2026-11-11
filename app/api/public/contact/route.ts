@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import { findPublicContact } from "@/server/modules/public-contact/public-contact.repository";
 
-// GET /api/public/contact  (public, no login)
+/**
+ * @swagger
+ * /api/public/contact:
+ *   get:
+ *     summary: Fetch public turf contact information and location
+ *     tags: [Public]
+ *     responses:
+ *       200:
+ *         description: Contact details fetched successfully
+ */
 export async function GET() {
   try {
     const contact = await findPublicContact();

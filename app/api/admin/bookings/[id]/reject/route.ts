@@ -9,6 +9,37 @@ import { bookingService } from "@/server/modules/bookings/booking.service";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+/**
+ * @swagger
+ * /api/admin/bookings/{id}/reject:
+ *   patch:
+ *     summary: Reject payment and cancel booking (releases slot)
+ *     tags: [Admin - Bookings]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [reason]
+ *             properties:
+ *               reason: { type: string, example: "Invalid UTR / Payment not received" }
+ *     responses:
+ *       200:
+ *         description: Booking rejected and slot released
+ *       403:
+ *         description: Forbidden - Admin access required
+ *       404:
+ *         description: Booking not found
+ */
 export async function PATCH(req: NextRequest, { params }: RouteContext) {
   try {
     await requireAdmin();

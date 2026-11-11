@@ -7,6 +7,52 @@ import {
 } from "@/server/modules/courts/court.schema";
 import { courtService } from "@/server/modules/courts/court.service";
 
+/**
+ * @swagger
+ * /api/courts:
+ *   get:
+ *     summary: List turf courts
+ *     tags: [Courts]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - { in: query, name: page, schema: { type: integer, default: 1 } }
+ *       - { in: query, name: limit, schema: { type: integer, default: 10 } }
+ *       - { in: query, name: sport_id, schema: { type: integer } }
+ *       - { in: query, name: court_type, schema: { type: string, enum: [court1, court2, combined] } }
+ *       - { in: query, name: is_available, schema: { type: boolean } }
+ *     responses:
+ *       200:
+ *         description: Courts fetched successfully
+ *       401:
+ *         description: Unauthorized
+ *   post:
+ *     summary: Create new turf court (Admin only)
+ *     tags: [Courts]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [sport_id, court_type, amount]
+ *             properties:
+ *               sport_id: { type: integer, example: 2 }
+ *               court_type: { type: string, enum: [court1, court2, combined], example: "combined" }
+ *               amount: { type: number, example: 800 }
+ *               is_available: { type: boolean, default: true }
+ *     responses:
+ *       201:
+ *         description: Court created successfully
+ *       400:
+ *         description: Validation failed
+ *       403:
+ *         description: Forbidden - Admin access required
+ *       409:
+ *         description: Court with sport and court_type already exists
+ */
 export async function GET(req: NextRequest) {
   try {
     await requireAuth();

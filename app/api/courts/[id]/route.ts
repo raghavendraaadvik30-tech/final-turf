@@ -10,6 +10,87 @@ import { courtService } from "@/server/modules/courts/court.service";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+/**
+ * @swagger
+ * /api/courts/{id}:
+ *   get:
+ *     summary: Get court by ID
+ *     tags: [Courts]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200: { description: Court fetched successfully }
+ *       404: { description: Court not found }
+ *   put:
+ *     summary: Update court (Admin only)
+ *     tags: [Courts]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [sport_id, court_type, amount, is_available]
+ *             properties:
+ *               sport_id: { type: integer }
+ *               court_type: { type: string, enum: [court1, court2, combined] }
+ *               amount: { type: number }
+ *               is_available: { type: boolean }
+ *     responses:
+ *       200: { description: Court updated successfully }
+ *       403: { description: Admin access required }
+ *       404: { description: Court not found }
+ *   patch:
+ *     summary: Partially update court (Admin only)
+ *     tags: [Courts]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               amount: { type: number }
+ *               is_available: { type: boolean }
+ *     responses:
+ *       200: { description: Court updated successfully }
+ *   delete:
+ *     summary: Delete court (Admin only)
+ *     tags: [Courts]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200: { description: Court deleted successfully }
+ *       403: { description: Admin access required }
+ *       404: { description: Court not found }
+ */
 export async function GET(_req: NextRequest, { params }: RouteContext) {
   try {
     await requireAuth();

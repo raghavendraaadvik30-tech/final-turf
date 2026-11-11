@@ -12,7 +12,6 @@ import {
   Search,
   RefreshCw,
   Eye,
-  CheckCircle2,
   XCircle,
   AlertCircle,
   Filter,
@@ -66,9 +65,6 @@ export default function Admin_Bookings() {
 
   // Modals
   const [viewBooking, setViewBooking] = useState<Booking | null>(null);
-  const [acceptModal, setAcceptModal] = useState<Booking | null>(null);
-  const [rejectModal, setRejectModal] = useState<Booking | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
 
   // Pay at Turf Collection in View Modal
   const [amountToCollect, setAmountToCollect] = useState<string>("");
@@ -126,7 +122,6 @@ export default function Admin_Bookings() {
       if (!res.ok) {
         throw new Error(json?.message || "Failed to accept booking");
       }
-      setAcceptModal(null);
       if (viewBooking?.booking_id === bookingId) {
         setViewBooking(json.data);
       }
@@ -139,24 +134,21 @@ export default function Admin_Bookings() {
   }
 
   // Reject booking with reason
-  async function handleReject(bookingId: number) {
-    if (!rejectReason.trim()) {
-      alert("Please provide a reason for rejecting this booking.");
-      return;
-    }
+  async function handleReject(bookingId: number, defaultReason?: string) {
+    const reason =
+      defaultReason?.trim() ||
+      "Invalid UTR / Transaction not found / Rejected by administrator";
     try {
       setActionBusy(true);
       const res = await fetch(`/api/admin/bookings/${bookingId}/reject`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: rejectReason.trim() }),
+        body: JSON.stringify({ reason }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(json?.message || "Failed to reject booking");
       }
-      setRejectModal(null);
-      setRejectReason("");
       if (viewBooking?.booking_id === bookingId) {
         setViewBooking(json.data);
       }
@@ -842,7 +834,7 @@ export default function Admin_Bookings() {
                                 : "Accept Booking"
                             }
                             disabled={!isPendingApproval || actionBusy}
-                            onClick={() => setAcceptModal(booking)}
+                            onClick={() => handleAccept(booking.booking_id)}
                             style={{
                               background: isPendingApproval ? "#16a34a" : "#e2e8f0",
                               border: "none",
@@ -866,16 +858,14 @@ export default function Admin_Bookings() {
                             title={
                               isCancelled
                                 ? "Booking already cancelled"
-                                : "Reject Booking with Reason"
+                                : "Reject Booking"
                             }
                             disabled={isCancelled || actionBusy}
                             onClick={() => {
-                              setRejectModal(booking);
-                              setRejectReason(
-                                booking.utr_number
-                                  ? "Invalid UTR / Transaction not found in bank statement"
-                                  : "Slot unavailable / Request rejected by administrator"
-                              );
+                              const reason = booking.utr_number
+                                ? "Invalid UTR / Transaction not found in bank statement"
+                                : "Slot unavailable / Request rejected by administrator";
+                              handleReject(booking.booking_id, reason);
                             }}
                             style={{
                               background: !isCancelled ? "#dc2626" : "#e2e8f0",
@@ -1326,210 +1316,7 @@ export default function Admin_Bookings() {
         </div>
       )}
 
-      {/* CONFIRM ACCEPT MODAL */}
-      {acceptModal && (
-        <div className="cancel-overlay" onClick={() => setAcceptModal(null)}>
-          <div
-            className="cancel-modal"
-            style={{ maxWidth: 460 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ textAlign: "center", marginBottom: 16 }}>
-              <CheckCircle2
-                size={48}
-                color="#16a34a"
-                style={{ margin: "0 auto 8px" }}
-              />
-              <h2
-                style={{
-                  fontSize: 20,
-                  fontWeight: 800,
-                  margin: 0,
-                  color: "#0f172a",
-                }}
-              >
-                Accept Booking #{acceptModal.booking_id}?
-              </h2>
-              <p style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>
-                {acceptModal.payment_type === "pay_at_turf"
-                  ? "This will confirm the customer's reservation. Payment will remain Pending (₹0 paid) until collected at the venue."
-                  : "Please verify that the UTR transaction has been received in your bank statement before confirming."}
-              </p>
-            </div>
-
-            <div
-              style={{
-                background: "#f8fafc",
-                padding: "12px",
-                borderRadius: 8,
-                fontSize: 13,
-                marginBottom: 16,
-              }}
-            >
-              <p style={{ margin: "3px 0" }}>
-                <strong>Customer:</strong> {acceptModal.user_name} (
-                {acceptModal.phone_number})
-              </p>
-              <p style={{ margin: "3px 0" }}>
-                <strong>Court &amp; Sport:</strong>{" "}
-                {acceptModal.court_name || acceptModal.court_type} (
-                {acceptModal.sport_name})
-              </p>
-              <p style={{ margin: "3px 0" }}>
-                <strong>Payment Option:</strong>{" "}
-                {acceptModal.payment_type === "pay_at_turf"
-                  ? "Pay at Turf"
-                  : acceptModal.payment_type === "advance"
-                  ? "25% Advance Payment"
-                  : "100% Full Payment"}
-              </p>
-
-              {acceptModal.utr_number && (
-                <p style={{ margin: "3px 0" }}>
-                  <strong>UTR Number:</strong>{" "}
-                  <span
-                    style={{
-                      fontFamily: "monospace",
-                      fontWeight: 700,
-                      color: "#4f46e5",
-                    }}
-                  >
-                    {acceptModal.utr_number}
-                  </span>
-                </p>
-              )}
-
-              <p style={{ margin: "3px 0" }}>
-                <strong>Amount to Credit:</strong>{" "}
-                <span style={{ color: "#16a34a", fontWeight: 800 }}>
-                  {acceptModal.payment_type === "pay_at_turf"
-                    ? "₹0.00 (Will be collected at venue)"
-                    : acceptModal.payment_type === "advance"
-                    ? formatMoney(Math.round(Number(acceptModal.total_amount) * 0.25))
-                    : formatMoney(Number(acceptModal.total_amount))}
-                </span>
-              </p>
-            </div>
-
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                type="button"
-                disabled={actionBusy}
-                style={{
-                  flex: 1,
-                  background: "#16a34a",
-                  color: "#ffffff",
-                  padding: "10px",
-                  borderRadius: 6,
-                  border: "none",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-                onClick={() => handleAccept(acceptModal.booking_id)}
-              >
-                {actionBusy ? "Accepting..." : "Confirm & Accept"}
-              </button>
-              <button
-                type="button"
-                className="cancel-keep-btn"
-                style={{ flex: 1, margin: 0 }}
-                onClick={() => setAcceptModal(null)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* REJECT BOOKING MODAL */}
-      {rejectModal && (
-        <div className="cancel-overlay" onClick={() => setRejectModal(null)}>
-          <div
-            className="cancel-modal"
-            style={{ maxWidth: 460 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2
-              style={{
-                fontSize: 20,
-                fontWeight: 800,
-                margin: "0 0 8px",
-                color: "#b91c1c",
-              }}
-            >
-              Reject Booking #{rejectModal.booking_id}
-            </h2>
-            <p style={{ color: "#64748b", fontSize: 13, marginBottom: 12 }}>
-              This will update payment status to <strong>Rejected</strong>, mark
-              the booking as <strong>Cancelled</strong>, and immediately release
-              the slot back to available for other customers.
-            </p>
-
-            {rejectModal.utr_number && (
-              <p style={{ color: "#475569", fontSize: 13, marginBottom: 10 }}>
-                Submitted UTR:{" "}
-                <strong style={{ color: "#0f172a" }}>
-                  {rejectModal.utr_number}
-                </strong>
-              </p>
-            )}
-
-            <label
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                display: "block",
-                marginBottom: 4,
-              }}
-            >
-              Reason for Rejection *
-            </label>
-            <input
-              type="text"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Invalid UTR / Transaction not found in bank account"
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                fontSize: 13,
-                marginBottom: 16,
-              }}
-            />
-
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                type="button"
-                disabled={actionBusy}
-                style={{
-                  flex: 1,
-                  background: "#dc2626",
-                  color: "#ffffff",
-                  padding: "10px",
-                  borderRadius: 6,
-                  border: "none",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-                onClick={() => handleReject(rejectModal.booking_id)}
-              >
-                {actionBusy ? "Rejecting..." : "Reject Booking"}
-              </button>
-              <button
-                type="button"
-                className="cancel-keep-btn"
-                style={{ flex: 1, margin: 0 }}
-                onClick={() => setRejectModal(null)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* CONFIRM ACCEPT MODAL & REJECT MODAL REMOVED: 1-click direct actions */}
     </section>
   );
 }

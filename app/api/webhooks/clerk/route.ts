@@ -2,6 +2,22 @@ import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/server/db/pool";
 
+/**
+ * @swagger
+ * /api/webhooks/clerk:
+ *   post:
+ *     summary: Clerk authentication webhook handler (user.created, user.updated, user.deleted)
+ *     tags: [Webhooks]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       200: { description: Webhook processed successfully }
+ *       400: { description: Webhook signature verification failed }
+ */
 export async function POST(req: NextRequest) {
   try {
     // Verify that the request genuinely came from Clerk

@@ -2,6 +2,21 @@ import { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/server/lib/api-response";
 import { pool } from "@/server/db/pool";
 
+/**
+ * @swagger
+ * /api/public/closures:
+ *   get:
+ *     summary: Fetch turf closures (maintenance, holidays) for public calendar
+ *     tags: [Public]
+ *     parameters:
+ *       - in: query
+ *         name: turf_id
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Closures list fetched successfully
+ */
 export async function GET(req: NextRequest) {
   try {
     const turfId = req.nextUrl.searchParams.get("turf_id");

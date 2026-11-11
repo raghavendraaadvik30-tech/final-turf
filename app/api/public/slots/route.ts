@@ -5,6 +5,34 @@ import { timeSlotService } from "@/server/modules/time-slots/time-slot.service";
 import { courtRepository } from "@/server/modules/courts/court.repository";
 import { pool } from "@/server/db/pool";
 
+/**
+ * @swagger
+ * /api/public/slots:
+ *   get:
+ *     summary: Fetch available time slots for public booking calendar (No auth required)
+ *     tags: [Public]
+ *     parameters:
+ *       - in: query
+ *         name: date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Date for slot availability (YYYY-MM-DD)
+ *         example: "2026-11-17"
+ *       - in: query
+ *         name: sport_id
+ *         schema:
+ *           type: integer
+ *         description: Optional filter by sport ID
+ *       - in: query
+ *         name: court_id
+ *         schema:
+ *           type: integer
+ *         description: Optional filter by court ID
+ *     responses:
+ *       200:
+ *         description: Available slots and closure info fetched successfully
+ */
 export async function GET(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams;

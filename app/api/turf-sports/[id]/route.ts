@@ -10,6 +10,36 @@ import { turfSportService } from "@/server/modules/turf-sports/turf-sport.servic
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+/**
+ * @swagger
+ * /api/turf-sports/{id}:
+ *   get:
+ *     summary: Get turf-sport mapping by ID
+ *     tags: [Turf Sports]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: Turf sport mapping fetched successfully }
+ *       404: { description: Turf sport mapping not found }
+ *   delete:
+ *     summary: Delete turf-sport mapping (Admin only)
+ *     tags: [Turf Sports]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: Turf sport mapping deleted successfully }
+ *       403: { description: Admin access required }
+ */
 export async function GET(_req: NextRequest, { params }: RouteContext) {
   try {
     await requireAuth();

@@ -8,6 +8,38 @@ import { userService } from "@/server/modules/users/user.service";
 import { created, handleApiError, ok } from "@/server/lib/api-response";
 import { ForbiddenError } from "@/server/lib/errors";
 
+/**
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: List registered users (Admin only)
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - { in: query, name: page, schema: { type: integer, default: 1 } }
+ *       - { in: query, name: limit, schema: { type: integer, default: 10 } }
+ *       - { in: query, name: search, schema: { type: string } }
+ *     responses:
+ *       200: { description: Users fetched successfully }
+ *       403: { description: Admin access required }
+ *   post:
+ *     summary: Register or sync a user
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [clerk_id]
+ *             properties:
+ *               clerk_id: { type: string, example: "user_2test123456" }
+ *     responses:
+ *       201: { description: User created successfully }
+ */
 export async function GET(req: NextRequest) {
   try {
     // 1. Only admins can see the full user list

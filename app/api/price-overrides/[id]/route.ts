@@ -10,6 +10,61 @@ import { priceOverrideService } from "@/server/modules/price-overrides/price-ove
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+/**
+ * @swagger
+ * /api/price-overrides/{id}:
+ *   get:
+ *     summary: Get price override by ID
+ *     tags: [Price Overrides]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: Override fetched successfully }
+ *       404: { description: Override not found }
+ *   put:
+ *     summary: Update price override (Admin only)
+ *     tags: [Price Overrides]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [court_id, slot_date, start_time, price]
+ *             properties:
+ *               court_id: { type: integer }
+ *               slot_date: { type: string, format: date }
+ *               start_time: { type: string }
+ *               price: { type: number }
+ *     responses:
+ *       200: { description: Override updated successfully }
+ *       403: { description: Admin access required }
+ *   delete:
+ *     summary: Delete price override (Admin only)
+ *     tags: [Price Overrides]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: Override deleted successfully }
+ *       403: { description: Admin access required }
+ */
 export async function GET(_req: NextRequest, { params }: RouteContext) {
   try {
     await requireAuth();
