@@ -18,7 +18,7 @@ import {
   createBlockedSlot,
   deleteBlockedSlot,
 } from "@/features/admin/api/blockDatesApi";
-import { getTurfs } from "@/features/admin/api/turfApi";
+import { getTurfs, createTurf } from "@/features/admin/api/turfApi";
 import "../admin.css";
 
 type BlockedDateItem = {
@@ -106,7 +106,21 @@ export default function Admin_BlockDate() {
 
       let tId = targetTurfId || turfId;
       if (!tId) {
-        const turfsList = await getTurfs();
+        let turfsList = await getTurfs();
+        if (turfsList.length === 0) {
+          try {
+            const created = await createTurf({
+              email: "admin@gamespot.com",
+              contact_number: "9876543210",
+              location: "GameSpot Arena - Bengaluru",
+            });
+            if (created?.turf_id) {
+              turfsList = [created];
+            }
+          } catch {
+            // ignore
+          }
+        }
         if (turfsList.length > 0) {
           tId = turfsList[0].turf_id;
           setTurfId(tId);
@@ -206,8 +220,17 @@ export default function Admin_BlockDate() {
       alert("Please select a date.");
       return;
     }
-    if (!turfId) {
-      alert("No turf configured. Please check your master turf settings.");
+    let activeTurfId = turfId;
+    if (!activeTurfId) {
+      let turfsList = await getTurfs();
+      if (turfsList.length > 0) {
+        activeTurfId = turfsList[0].turf_id;
+        setTurfId(activeTurfId);
+      }
+    }
+
+    if (!activeTurfId) {
+      alert("No turf configured. Please check your master turf settings in the 'Turfs' tab.");
       return;
     }
 
@@ -236,7 +259,7 @@ export default function Admin_BlockDate() {
 
       if (blockType === "full") {
         await createClosure({
-          turf_id: turfId,
+          turf_id: activeTurfId,
           closure_date: formDate,
           closure_type: reason === "Holiday" ? "Holiday" : "Maintenance",
           title: reason,
@@ -246,7 +269,7 @@ export default function Admin_BlockDate() {
         const startTime24 = time12to24(startTime);
         const endTime24 = time12to24(endTime);
         await createBlockedSlot({
-          turf_id: turfId,
+          turf_id: activeTurfId,
           blocked_date: formDate,
           start_time: startTime24,
           end_time: endTime24,
