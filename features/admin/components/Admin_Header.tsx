@@ -79,10 +79,10 @@ export default function Admin_Header() {
 
       {/* Right actions */}
       <div className="gamespot-admin-actions">
-        <div className="gamespot-admin-date">
+        {/* <div className="gamespot-admin-date">
           <CalendarDays size={17} />
           <span>Oct 20, 2026 – Oct 27, 2026</span>
-        </div>
+        </div> */}
 
         <button
           type="button"
