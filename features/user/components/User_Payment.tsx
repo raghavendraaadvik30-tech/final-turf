@@ -1,17 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
 import {
   X,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
   FileText,
-  MapPin,
-  Calendar,
-  Clock,
   Banknote,
+  QrCode,
+  ShieldCheck,
+  CalendarDays,
+  Clock3,
+  MapPin,
+  Smartphone,
+  CopyCheck,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import "../user.css";
@@ -28,7 +31,6 @@ export type PaymentDetails = {
   time: string;
   amount: number;
   paymentType: "advance" | "full" | "pay_at_turf";
-  qrPayload?: string;
   slots?: PaymentSlot[];
   phone?: string;
   userName?: string;
@@ -39,8 +41,15 @@ type UserPaymentProps = {
   onClose: () => void;
 };
 
-export default function User_Payment({ payment, onClose }: UserPaymentProps) {
+const formatRupees = (amount: number) =>
+  `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+
+export default function User_Payment({
+  payment,
+  onClose,
+}: UserPaymentProps) {
   const router = useRouter();
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -48,12 +57,25 @@ export default function User_Payment({ payment, onClose }: UserPaymentProps) {
   const [utrNumber, setUtrNumber] = useState("");
   const [customerName, setCustomerName] = useState(payment.userName || "");
   const [customerPhone, setCustomerPhone] = useState(payment.phone || "");
+  const [qrImageError, setQrImageError] = useState(false);
 
   const isPayAtTurf = payment.paymentType === "pay_at_turf";
+  const isAdvance = payment.paymentType === "advance";
 
-  // Standard live UPI QR payload: Google Pay, PhonePe, Paytm, etc.
-  const defaultUpi = `upi://pay?pa=gamespot@upi&pn=GameSpot+Turf&am=${payment.amount}&cu=INR&tn=Booking_${payment.date}`;
-  const [qrPayload] = useState(payment.qrPayload || defaultUpi);
+  const formattedDate = payment.date
+    ? new Date(`${payment.date}T12:00:00`).toLocaleDateString("en-IN", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
+    : "Date unavailable";
+
+  const paymentLabel = isPayAtTurf
+    ? "Pay at Turf"
+    : isAdvance
+      ? "25% Advance"
+      : "100% Full Payment";
 
   async function handleConfirmBooking() {
     if (!payment.slots || payment.slots.length === 0) {
@@ -72,12 +94,16 @@ export default function User_Payment({ payment, onClose }: UserPaymentProps) {
     }
 
     let cleanUtr: string | null = null;
+
     if (!isPayAtTurf) {
+      if (qrImageError) {
+        setError("The payment QR image is not available yet. Please contact the turf administrator.");
+        return;
+      }
+
       cleanUtr = utrNumber.trim();
       if (!/^[0-9]{12}$/.test(cleanUtr)) {
-        setError(
-          "Please enter the exact 12-digit UPI UTR / Transaction Reference number from your payment receipt.",
-        );
+        setError("Please enter the exact 12-digit UPI UTR / Transaction Reference number from your payment receipt.");
         return;
       }
     }
@@ -102,8 +128,9 @@ export default function User_Payment({ payment, onClose }: UserPaymentProps) {
         });
 
         const json = await res.json().catch(() => ({}));
+
         if (!res.ok) {
-          throw new Error(json?.message || "Failed to confirm booking");
+          throw new Error(json?.message || "Failed to submit booking");
         }
 
         if (json?.data?.booking_id && !firstId) {
@@ -113,180 +140,258 @@ export default function User_Payment({ payment, onClose }: UserPaymentProps) {
 
       setCreatedBookingId(firstId);
       setSuccess(true);
-    } catch (err: any) {
-      setError(err?.message || "Booking failed. Please try again.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Booking submission failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
   }
 
-  const formattedDate = payment.date
-    ? new Date(`${payment.date}T12:00:00`).toLocaleDateString("en-IN", {
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "Date unavailable";
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    minHeight: 46,
+    boxSizing: "border-box",
+    border: "1px solid #d8e0e8",
+    borderRadius: 10,
+    padding: "11px 13px",
+    color: "#142b25",
+    background: "#fff",
+    fontSize: 14,
+    outline: "none",
+  };
+
+  const labelStyle: React.CSSProperties = {
+    display: "block",
+    marginBottom: 6,
+    color: "#263b35",
+    fontSize: 12,
+    fontWeight: 700,
+  };
+
+  const primaryButtonStyle: React.CSSProperties = {
+    width: "100%",
+    minHeight: 48,
+    border: 0,
+    borderRadius: 12,
+    background: "#c6ff4d",
+    color: "#071b16",
+    fontSize: 14,
+    fontWeight: 800,
+    cursor: "pointer",
+    padding: "12px 16px",
+  };
 
   return (
     <div
-      className="booking-payment-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !loading) onClose();
+      }}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: "16px",
+        background: "rgba(5, 15, 12, 0.66)",
+        backdropFilter: "blur(5px)",
+      }}
     >
-      <section className="booking-scan-panel">
-        <button
-          type="button"
-          className="booking-scan-close"
-          aria-label="Close payment"
-          onClick={onClose}
+      <section
+        style={{
+          position: "relative",
+          width: "100%",
+          maxWidth: 560,
+          maxHeight: "min(92vh, 900px)",
+          overflowY: "auto",
+          background: "#f8faf9",
+          border: "1px solid rgba(255,255,255,.7)",
+          borderRadius: 22,
+          boxShadow: "0 24px 80px rgba(0,0,0,.28)",
+          color: "#10251f",
+        }}
+      >
+        <div
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 2,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            padding: "17px 22px",
+            background: "#071b16",
+            color: "#fff",
+            borderRadius: "21px 21px 0 0",
+          }}
         >
-          <X size={21} />
-        </button>
-
-        {success ? (
-          <div style={{ textAlign: "center", padding: "24px 16px" }}>
-            <CheckCircle2
-              size={56}
-              style={{ color: "#16a34a", margin: "0 auto 16px" }}
-            />
-            <h2
-              style={{
-                fontSize: 22,
-                fontWeight: 800,
-                color: "#0f172a",
-                marginBottom: 6,
-              }}
-            >
-              Booking Confirmed!
-            </h2>
-
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div
               style={{
-                display: "inline-block",
-                background: isPayAtTurf ? "#fef3c7" : "#fef3c7",
-                color: isPayAtTurf ? "#92400e" : "#92400e",
-                fontWeight: 700,
-                fontSize: 13,
-                padding: "4px 12px",
-                borderRadius: 16,
-                marginBottom: 16,
+                width: 36,
+                height: 36,
+                display: "grid",
+                placeItems: "center",
+                borderRadius: 11,
+                background: "#c6ff4d",
+                color: "#071b16",
               }}
             >
-              {isPayAtTurf
-                ? "Payment Pending – Pay at Turf"
-                : "Status: Pending UTR Verification"}
+              {isPayAtTurf ? <Banknote size={20} /> : <QrCode size={20} />}
             </div>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 900, letterSpacing: ".2px" }}>
+                {isPayAtTurf ? "Confirm Your Booking" : "Secure UPI Payment"}
+              </div>
+              <div style={{ color: "#c6d4ce", fontSize: 11, marginTop: 2 }}>
+                GAMESPOT · PLAY MORE. BOOK SMART.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Close payment"
+            onClick={onClose}
+            disabled={loading}
+            style={{
+              width: 36,
+              height: 36,
+              display: "grid",
+              placeItems: "center",
+              border: "1px solid rgba(255,255,255,.25)",
+              borderRadius: 10,
+              background: "transparent",
+              color: "#fff",
+              cursor: loading ? "not-allowed" : "pointer",
+            }}
+          >
+            <X size={20} />
+          </button>
+        </div>
 
-            <p style={{ color: "#475569", fontSize: 14, marginBottom: 8 }}>
-              Reservation for <strong>{formattedDate}</strong> ({payment.time})
-              has been recorded in the database.
+        {success ? (
+          <div style={{ padding: "34px 26px 28px", textAlign: "center" }}>
+            <div
+              style={{
+                width: 68,
+                height: 68,
+                display: "grid",
+                placeItems: "center",
+                margin: "0 auto 16px",
+                borderRadius: "50%",
+                background: "#e9fbd0",
+                color: "#247a24",
+              }}
+            >
+              <CheckCircle2 size={38} />
+            </div>
+            <h2 style={{ margin: 0, color: "#10251f", fontSize: 25, fontWeight: 900 }}>
+              Booking Request Submitted!
+            </h2>
+            <div
+              style={{
+                display: "inline-flex",
+                marginTop: 12,
+                padding: "7px 12px",
+                borderRadius: 99,
+                background: "#fff4d6",
+                color: "#8a5a00",
+                fontSize: 12,
+                fontWeight: 800,
+              }}
+            >
+              {isPayAtTurf ? "Payment pending · Pay at turf" : "Payment pending · UTR verification"}
+            </div>
+            <p style={{ color: "#60716b", fontSize: 14, lineHeight: 1.6, margin: "16px 0 20px" }}>
+              Your reservation request for <strong>{formattedDate}</strong> ({payment.time}) has been recorded.
+              {isPayAtTurf
+                ? " Please pay at the turf before your session."
+                : " The turf administrator will verify your UTR before confirming payment."}
             </p>
 
             <div
               style={{
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: 10,
-                padding: "12px 16px",
-                marginBottom: 20,
-                fontSize: 13,
+                padding: 16,
+                borderRadius: 14,
+                border: "1px solid #e0e8e3",
+                background: "#fff",
                 textAlign: "left",
+                marginBottom: 22,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  marginBottom: 6,
-                }}
-              >
-                <span style={{ color: "#64748b" }}>Total Amount:</span>
-                <strong>₹{payment.amount.toLocaleString("en-IN")}</strong>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  marginBottom: 6,
-                }}
-              >
-                <span style={{ color: "#64748b" }}>Amount Paid:</span>
-                <strong style={{ color: isPayAtTurf ? "#b45309" : "#16a34a" }}>
-                  ₹0.00 (Pending)
-                </strong>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  borderTop: "1px solid #e2e8f0",
-                  paddingTop: 6,
-                }}
-              >
-                <span style={{ color: "#64748b" }}>Remaining Balance:</span>
-                <strong style={{ color: "#ea580c" }}>
-                  ₹{payment.amount.toLocaleString("en-IN")}
-                </strong>
-              </div>
+              {[
+                ["Amount submitted", formatRupees(payment.amount)],
+                ["Payment mode", paymentLabel],
+                ["Payment status", "Pending verification"],
+                ["Booking date", formattedDate],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 14,
+                    padding: "7px 0",
+                    borderBottom: label === "Booking date" ? 0 : "1px solid #edf1ee",
+                    fontSize: 13,
+                  }}
+                >
+                  <span style={{ color: "#718079" }}>{label}</span>
+                  <strong style={{ color: "#18352b", textAlign: "right" }}>{value}</strong>
+                </div>
+              ))}
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                gap: 10,
-                justifyContent: "center",
-                flexWrap: "wrap",
-              }}
-            >
+            <div style={{ display: "grid", gap: 10 }}>
               {createdBookingId && (
                 <button
                   type="button"
-                  className="booking-pay-button"
-                  style={{
-                    background: "#059669",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "10px 18px",
-                  }}
                   onClick={() => {
                     onClose();
                     router.push(`/invoices/${createdBookingId}`);
                   }}
+                  style={primaryButtonStyle}
                 >
-                  <FileText size={17} />
-                  <span>View Invoice</span>
+                  <FileText size={16} style={{ verticalAlign: "middle", marginRight: 7 }} />
+                  View Invoice
                 </button>
               )}
-
               <button
                 type="button"
-                className="booking-pay-button"
-                style={{
-                  background: "#4f46e5",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "10px 18px",
-                }}
                 onClick={() => {
                   onClose();
                   router.push("/my-bookings");
                 }}
+                style={{
+                  ...primaryButtonStyle,
+                  background: "#071b16",
+                  color: "#fff",
+                }}
               >
-                <span>My Bookings</span>
-                <ArrowRight size={17} />
+                My Bookings <ArrowRight size={16} style={{ verticalAlign: "middle", marginLeft: 6 }} />
               </button>
-
               <button
                 type="button"
-                className="booking-scan-dismiss"
                 onClick={() => {
                   onClose();
                   router.push("/dashboard");
+                }}
+                style={{
+                  border: 0,
+                  background: "transparent",
+                  color: "#64756d",
+                  padding: 10,
+                  fontWeight: 700,
+                  cursor: "pointer",
                 }}
               >
                 Back to Dashboard
@@ -294,316 +399,382 @@ export default function User_Payment({ payment, onClose }: UserPaymentProps) {
             </div>
           </div>
         ) : (
-          <>
-            <div className="booking-scan-heading">
-              <h2 id="payment-title">
-                {isPayAtTurf
-                  ? "Confirm Pay at Turf"
-                  : "Scan & Pay via UPI QR"}
-              </h2>
-              <p>
-                {payment.paymentType === "advance"
-                  ? "25% Advance Payment via UPI"
-                  : payment.paymentType === "full"
-                  ? "100% Full Payment via UPI"
-                  : "Payment will be collected at the venue"}
-              </p>
-              <strong style={{ fontSize: 28, color: "#16a34a" }}>
-                ₹{payment.amount.toLocaleString("en-IN")}
-              </strong>
-            </div>
-
-            {/* If Pay at Turf: Hide UPI QR and UTR input */}
-            {!isPayAtTurf ? (
-              <>
-                <div
-                  className="booking-demo-qr"
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    padding: "10px 0",
-                  }}
-                >
-                  <img
-                    src="/upi-qr.jpg"
-                    alt="GameSpot UPI QR Code"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = "none";
-                      const fallback =
-                        document.getElementById("qr-svg-fallback");
-                      if (fallback) fallback.style.display = "block";
-                    }}
-                    style={{
-                      maxWidth: 220,
-                      maxHeight: 220,
-                      width: "auto",
-                      height: "auto",
-                      objectFit: "contain",
-                      borderRadius: 12,
-                      border: "1px solid #e2e8f0",
-                      boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
-                      background: "#ffffff",
-                      padding: 8,
-                    }}
-                  />
-                  <div id="qr-svg-fallback" style={{ display: "none" }}>
-                    <QRCodeSVG
-                      value={qrPayload}
-                      size={180}
-                      level="M"
-                      includeMargin
-                      title="Payment QR code"
-                    />
-                  </div>
-                </div>
-
-                <p
-                  className="booking-scan-instructions"
-                  style={{ fontSize: 13, color: "#64748b", marginBottom: 12 }}
-                >
-                  Scan QR code using GPay, PhonePe, or Paytm. After payment, enter
-                  your name, phone &amp; 12-digit UTR below.
-                </p>
-              </>
-            ) : (
+          <div style={{ padding: "22px 24px 24px" }}>
+            <div style={{ textAlign: "center", marginBottom: 18 }}>
               <div
                 style={{
-                  background: "#f0fdf4",
-                  border: "1px solid #bbf7d0",
-                  borderRadius: 12,
-                  padding: "16px",
-                  margin: "12px 0 16px",
+                  display: "inline-flex",
+                  padding: "6px 11px",
+                  borderRadius: 99,
+                  background: "#edf7e2",
+                  color: "#3e741e",
+                  fontSize: 11,
+                  fontWeight: 800,
+                  letterSpacing: ".4px",
+                  textTransform: "uppercase",
+                }}
+              >
+                {paymentLabel}
+              </div>
+              <h2
+                id="payment-title"
+                style={{
+                  margin: "10px 0 4px",
+                  fontSize: 24,
+                  lineHeight: 1.2,
+                  fontWeight: 900,
+                  color: "#10251f",
+                }}
+              >
+                {isPayAtTurf ? "Pay when you play" : "Scan & pay via UPI"}
+              </h2>
+              <p style={{ margin: 0, color: "#708078", fontSize: 13 }}>
+                {isPayAtTurf
+                  ? "No online payment is required right now."
+                  : "Complete your payment using any UPI app."}
+              </p>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                padding: "14px 16px",
+                border: "1px solid #e1e9e3",
+                borderRadius: 14,
+                background: "#fff",
+                marginBottom: 16,
+              }}
+            >
+              <div>
+                <div style={{ color: "#75847d", fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}>
+                  {isPayAtTurf ? "Payable at venue" : "Amount to pay now"}
+                </div>
+                <div style={{ color: "#17833c", fontSize: 30, fontWeight: 900, lineHeight: 1.2, marginTop: 3 }}>
+                  {formatRupees(payment.amount)}
+                </div>
+              </div>
+              <div
+                style={{
+                  padding: "8px 10px",
+                  borderRadius: 10,
+                  background: "#f0f8e8",
+                  color: "#3d6c22",
+                  fontSize: 11,
+                  fontWeight: 800,
                   textAlign: "center",
                 }}
               >
-                <Banknote
-                  size={36}
-                  style={{ color: "#16a34a", margin: "0 auto 8px" }}
-                />
-                <h3
+                <ShieldCheck size={18} style={{ display: "block", margin: "0 auto 4px" }} />
+                Admin verified
+              </div>
+            </div>
+
+            {!isPayAtTurf ? (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0, 1fr)",
+                  justifyItems: "center",
+                  padding: "18px 14px",
+                  border: "1px solid #e1e9e3",
+                  borderRadius: 16,
+                  background: "#fff",
+                  marginBottom: 14,
+                }}
+              >
+                <div
                   style={{
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: "#166534",
-                    marginBottom: 4,
+                    width: 232,
+                    height: 232,
+                    display: "grid",
+                    placeItems: "center",
+                    padding: 10,
+                    boxSizing: "border-box",
+                    border: qrImageError ? "1px dashed #e4a0a0" : "1px solid #e0e7e2",
+                    borderRadius: 14,
+                    background: "#fff",
                   }}
                 >
-                  Pay When You Play
-                </h3>
-                <p
-                  style={{
-                    fontSize: 13,
-                    color: "#15803d",
-                    lineHeight: 1.4,
-                    margin: 0,
-                  }}
-                >
-                  No online payment needed now. You will pay the full amount of{" "}
-                  <strong>₹{payment.amount.toLocaleString("en-IN")}</strong> at
-                  the turf desk before starting your session.
-                </p>
+                  {!qrImageError ? (
+                    <img
+                      src="/qr-upi.jpeg"
+                      alt="GameSpot client UPI payment QR code"
+                      onError={() => setQrImageError(true)}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                        borderRadius: 8,
+                      }}
+                    />
+                  ) : (
+                    <div style={{ textAlign: "center", padding: 12 }}>
+                      <div
+                        style={{
+                          width: 54,
+                          height: 54,
+                          display: "grid",
+                          placeItems: "center",
+                          margin: "0 auto 10px",
+                          borderRadius: 14,
+                          background: "#fff1f1",
+                          color: "#c24141",
+                        }}
+                      >
+                        <QrCode size={30} />
+                      </div>
+                      <strong style={{ display: "block", color: "#9b3030", fontSize: 13 }}>
+                        QR code not uploaded
+                      </strong>
+                      <span style={{ display: "block", color: "#8b6a6a", fontSize: 11, lineHeight: 1.5, marginTop: 6 }}>
+                        The turf&apos;s payment QR will appear here once it is added.
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div style={{ marginTop: 12, textAlign: "center" }}>
+                  <div style={{ color: "#263b35", fontSize: 13, fontWeight: 800 }}>
+                    {qrImageError ? "Payment QR unavailable" : "Open your UPI app and scan"}
+                  </div>
+                  <div style={{ color: "#7a8982", fontSize: 11, marginTop: 4 }}>
+                    Google Pay · PhonePe · Paytm
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 13,
+                  padding: 16,
+                  borderRadius: 14,
+                  background: "#eff9e7",
+                  border: "1px solid #d5ebc5",
+                  marginBottom: 14,
+                }}
+              >
+                <div style={{ color: "#397d2b" }}><Banknote size={30} /></div>
+                <div>
+                  <strong style={{ display: "block", color: "#285c24", fontSize: 14 }}>Pay at the turf</strong>
+                  <span style={{ display: "block", color: "#587650", fontSize: 12, lineHeight: 1.5, marginTop: 3 }}>
+                    Pay {formatRupees(payment.amount)} at the venue before your session starts.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {!isPayAtTurf && (
+              <div
+                style={{
+                  display: "flex",
+                  gap: 9,
+                  alignItems: "flex-start",
+                  padding: "10px 12px",
+                  borderRadius: 11,
+                  background: "#f0f5f2",
+                  color: "#52655c",
+                  fontSize: 11,
+                  lineHeight: 1.55,
+                  marginBottom: 16,
+                }}
+              >
+                <CopyCheck size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>After paying, copy the 12-digit UTR / transaction reference from your UPI app receipt. Your payment remains pending until the GameSpot admin verifies it.</span>
               </div>
             )}
 
             <div
               style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                textAlign: "left",
-                marginBottom: 12,
+                display: "grid",
+                gridTemplateColumns: "1fr",
+                gap: 12,
+                padding: 16,
+                border: "1px solid #e1e9e3",
+                borderRadius: 14,
+                background: "#fff",
               }}
             >
               <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: "#334155",
-                    display: "block",
-                    marginBottom: 2,
-                  }}
-                >
-                  Customer Name *
-                </label>
+                <label htmlFor="gamespot-customer-name" style={labelStyle}>Customer name *</label>
                 <input
+                  id="gamespot-customer-name"
                   type="text"
+                  autoComplete="name"
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Your Full Name"
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 14,
-                  }}
+                  onChange={(event) => setCustomerName(event.target.value)}
+                  placeholder="Enter your full name"
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: "#334155",
-                    display: "block",
-                    marginBottom: 2,
-                  }}
-                >
-                  Phone Number *
-                </label>
-                <input
-                  type="tel"
-                  maxLength={10}
-                  value={customerPhone}
-                  onChange={(e) =>
-                    setCustomerPhone(e.target.value.replace(/\D/g, ""))
-                  }
-                  placeholder="10-digit Mobile Number"
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 14,
-                  }}
-                />
+                <label htmlFor="gamespot-customer-phone" style={labelStyle}>Phone number *</label>
+                <div style={{ position: "relative" }}>
+                  <Smartphone
+                    size={17}
+                    style={{ position: "absolute", left: 13, top: 14, color: "#819088" }}
+                  />
+                  <input
+                    id="gamespot-customer-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    maxLength={10}
+                    value={customerPhone}
+                    onChange={(event) => setCustomerPhone(event.target.value.replace(/\D/g, ""))}
+                    placeholder="10-digit mobile number"
+                    style={{ ...inputStyle, paddingLeft: 40 }}
+                  />
+                </div>
               </div>
 
               {!isPayAtTurf && (
                 <div>
-                  <label
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: "#0f172a",
-                      display: "block",
-                      marginBottom: 2,
-                    }}
-                  >
-                    12-Digit UPI UTR / Ref Number *
-                  </label>
+                  <label htmlFor="gamespot-utr" style={labelStyle}>UPI UTR / transaction reference *</label>
                   <input
+                    id="gamespot-utr"
                     type="text"
+                    inputMode="numeric"
                     maxLength={12}
                     value={utrNumber}
-                    onChange={(e) =>
-                      setUtrNumber(e.target.value.replace(/\D/g, ""))
-                    }
-                    placeholder="e.g. 431289562143"
+                    onChange={(event) => setUtrNumber(event.target.value.replace(/\D/g, ""))}
+                    placeholder="Enter 12-digit UTR number"
                     style={{
-                      width: "100%",
-                      padding: "9px 10px",
-                      borderRadius: 6,
-                      border:
-                        utrNumber.length === 12
-                          ? "2px solid #16a34a"
-                          : "2px solid #cbd5e1",
-                      fontSize: 15,
+                      ...inputStyle,
+                      borderColor: utrNumber.length === 12 ? "#69b64a" : "#d8e0e8",
                       fontWeight: 700,
-                      letterSpacing: 1.5,
+                      letterSpacing: 1.2,
                     }}
                   />
-                  <small
-                    style={{
-                      fontSize: 11,
-                      color: utrNumber.length === 12 ? "#16a34a" : "#64748b",
-                    }}
-                  >
-                    {utrNumber.length}/12 digits entered
-                  </small>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5 }}>
+                    <span style={{ color: "#819088", fontSize: 10 }}>Find this in your UPI payment receipt</span>
+                    <span style={{ color: utrNumber.length === 12 ? "#25833c" : "#819088", fontSize: 10, fontWeight: 700 }}>
+                      {utrNumber.length}/12
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
 
             {error && (
-              <p
-                className="booking-payment-error"
+              <div
                 role="alert"
                 style={{
-                  color: "#dc2626",
-                  background: "#fef2f2",
-                  padding: "8px 12px",
-                  borderRadius: 6,
-                  fontSize: 13,
-                  marginBottom: 10,
                   display: "flex",
-                  alignItems: "center",
-                  gap: 6,
+                  alignItems: "flex-start",
+                  gap: 8,
+                  padding: "11px 12px",
+                  marginTop: 13,
+                  borderRadius: 10,
+                  background: "#fff1f1",
+                  color: "#b42323",
+                  fontSize: 12,
+                  lineHeight: 1.5,
                 }}
               >
-                <AlertCircle size={16} />
+                <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
                 <span>{error}</span>
-              </p>
+              </div>
             )}
 
             <button
               type="button"
-              className="booking-pay-button"
               disabled={
                 loading ||
-                (!isPayAtTurf && utrNumber.length !== 12) ||
                 !customerName.trim() ||
-                customerPhone.length !== 10
+                !/^[6-9]\d{9}$/.test(customerPhone.trim()) ||
+                (!isPayAtTurf && (utrNumber.length !== 12 || qrImageError))
               }
               onClick={handleConfirmBooking}
               style={{
-                marginTop: 4,
-                marginBottom: 10,
+                ...primaryButtonStyle,
+                marginTop: 16,
                 opacity:
-                  !isPayAtTurf && utrNumber.length !== 12 ? 0.6 : 1,
-                cursor:
-                  !isPayAtTurf && utrNumber.length !== 12
-                    ? "not-allowed"
-                    : "pointer",
+                  loading ||
+                    !customerName.trim() ||
+                    !/^[6-9]\d{9}$/.test(customerPhone.trim()) ||
+                    (!isPayAtTurf && (utrNumber.length !== 12 || qrImageError))
+                    ? 0.55
+                    : 1,
+                cursor: loading ? "wait" : "pointer",
               }}
             >
               {loading
-                ? "Saving to Database..."
+                ? "Submitting booking..."
                 : isPayAtTurf
-                ? "Confirm Booking (Pay at Turf)"
-                : "Submit Booking for Verification"}
+                  ? "Confirm Booking · Pay at Turf"
+                  : qrImageError
+                    ? "Payment QR Not Available"
+                    : "I Have Paid · Submit UTR"}
+              {!loading && <ArrowRight size={17} style={{ verticalAlign: "middle", marginLeft: 7 }} />}
             </button>
 
-            <div className="booking-scan-summary">
-              <p>
-                <span>Venue</span>
-                <strong>{payment.venue}</strong>
-              </p>
-              <p>
-                <span>Date</span>
-                <strong>{formattedDate}</strong>
-              </p>
-              <p>
-                <span>Time</span>
-                <strong>{payment.time}</strong>
-              </p>
-              <p>
-                <span>Amount</span>
-                <strong>₹{payment.amount.toLocaleString("en-IN")}</strong>
-              </p>
-              <p>
-                <span>Payment Mode</span>
-                <strong>
-                  {isPayAtTurf
-                    ? "Pay at Turf"
-                    : payment.paymentType === "advance"
-                    ? "25% Advance"
-                    : "100% Full"}
-                </strong>
-              </p>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                gap: 10,
+                padding: "14px 2px 2px",
+                marginTop: 14,
+                borderTop: "1px solid #e6ece8",
+              }}
+            >
+              <div style={{ display: "flex", gap: 8, minWidth: 0 }}>
+                <MapPin size={15} style={{ color: "#72914b", flexShrink: 0, marginTop: 2 }} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ color: "#89958f", fontSize: 10 }}>VENUE</div>
+                  <strong style={{ display: "block", color: "#34483f", fontSize: 11, overflowWrap: "anywhere" }}>
+                    {payment.venue}
+                  </strong>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <CalendarDays size={15} style={{ color: "#72914b", flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <div style={{ color: "#89958f", fontSize: 10 }}>DATE</div>
+                  <strong style={{ color: "#34483f", fontSize: 11 }}>{formattedDate}</strong>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Clock3 size={15} style={{ color: "#72914b", flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <div style={{ color: "#89958f", fontSize: 10 }}>TIME</div>
+                  <strong style={{ color: "#34483f", fontSize: 11 }}>{payment.time}</strong>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Banknote size={15} style={{ color: "#72914b", flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <div style={{ color: "#89958f", fontSize: 10 }}>PAYMENT TYPE</div>
+                  <strong style={{ color: "#34483f", fontSize: 11 }}>{paymentLabel}</strong>
+                </div>
+              </div>
             </div>
 
             <button
               type="button"
-              className="booking-scan-dismiss"
               onClick={onClose}
+              disabled={loading}
+              style={{
+                display: "block",
+                margin: "13px auto 0",
+                padding: 8,
+                border: 0,
+                background: "transparent",
+                color: "#74827b",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
             >
-              Cancel
+              Cancel and go back
             </button>
-          </>
+          </div>
         )}
       </section>
     </div>

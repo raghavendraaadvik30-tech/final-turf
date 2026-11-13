@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,32 +10,34 @@ type Contact = {
   location: string | null;
 };
 
-// Admin turf add maadada varege ee default torsutte
-const FALLBACK: Contact = {
-  email: "support@example.com",
-  contact_number: "+91 90000 00000",
-  location: "Chitradurga, Karnataka, India",
-};
-
 export default function Home_ContactInfo() {
-  const [contact, setContact] = useState<Contact>(FALLBACK);
+  const [contact, setContact] = useState<Contact | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
 
     fetch("/api/public/contact", { cache: "no-store" })
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to fetch contact details");
+        }
+        return res.json();
+      })
       .then((json) => {
         if (active && json?.data) {
           setContact({
-            email: json.data.email || FALLBACK.email,
-            contact_number: json.data.contact_number || FALLBACK.contact_number,
-            location: json.data.location || FALLBACK.location,
+            email: json.data.email || "",
+            contact_number: json.data.contact_number || "",
+            location: json.data.location || null,
           });
         }
       })
-      .catch(() => {
-        /* fallback */
+      .catch((error) => {
+        console.error("Contact API error:", error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
 
     return () => {
@@ -42,19 +45,29 @@ export default function Home_ContactInfo() {
     };
   }, []);
 
+  if (loading) return null;
+
+  if (!contact) return null;
+
   return (
     <div className="gamespot-footer__contact-box">
-      <div className="gamespot-footer__contact-item">
-        <Mail size={18} aria-hidden="true" />
-        <a href={`mailto:${contact.email}`}>{contact.email}</a>
-      </div>
+      {contact.email && (
+        <div className="gamespot-footer__contact-item">
+          <Mail size={18} aria-hidden="true" />
+          <a href={`mailto:${contact.email}`}>
+            {contact.email}
+          </a>
+        </div>
+      )}
 
-      <div className="gamespot-footer__contact-item">
-        <Phone size={18} aria-hidden="true" />
-        <a href={`tel:${contact.contact_number.replace(/\s/g, "")}`}>
-          {contact.contact_number}
-        </a>
-      </div>
+      {contact.contact_number && (
+        <div className="gamespot-footer__contact-item">
+          <Phone size={18} aria-hidden="true" />
+          <a href={`tel:${contact.contact_number.replace(/\s/g, "")}`}>
+            {contact.contact_number}
+          </a>
+        </div>
+      )}
 
       {contact.location && (
         <div className="gamespot-footer__contact-item">
@@ -65,4 +78,3 @@ export default function Home_ContactInfo() {
     </div>
   );
 }
-
