@@ -22,5 +22,5 @@ export async function assertCourtOwner(
       // ignore
     }
   }
-  return { court, owner: owner ?? undefined as any };
+  return { court, owner: owner ?? undefined };
 }

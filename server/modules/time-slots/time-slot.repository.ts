@@ -218,8 +218,8 @@ export const timeSlotRepository = {
       const slot = await timeSlotRepository.findById(Number(rows[0].slot_id));
       if (!slot) throw new Error("Time slot not found after insert");
       return slot;
-    } catch (error: any) {
-      if (error?.code === "23505") {
+    } catch (error: unknown) {
+      if ((error as { code?: string })?.code === "23505") {
         throw new ConflictError("Time slot already exists for this court, date and time");
       }
       throw error;

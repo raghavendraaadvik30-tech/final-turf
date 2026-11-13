@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/server/lib/api-response";
 import { timeSlotRepository } from "@/server/modules/time-slots/time-slot.repository";
-import { timeSlotService } from "@/server/modules/time-slots/time-slot.service";
 import { courtRepository } from "@/server/modules/courts/court.repository";
 import { pool } from "@/server/db/pool";
 
@@ -150,7 +149,22 @@ export async function GET(req: NextRequest) {
       ORDER BY tc.sport_id ASC, tc.court_type ASC, ts.start_time ASC
     `, queryValues);
 
-    const availableSlots = rows.map((r: any) => {
+    interface SlotRow {
+      slot_id: number | string;
+      court_id: number | string;
+      court_type: string;
+      sport_id: number | string;
+      sport_name: string;
+      date: string;
+      start_time: string;
+      end_time: string;
+      calculated_amount: number | string | null;
+      is_blocked_by_admin: boolean;
+      is_booked: boolean;
+      blocked_reason: string | null;
+    }
+
+    const availableSlots = (rows as SlotRow[]).map((r) => {
       const isBlocked = Boolean(r.is_blocked_by_admin);
       const isBooked = Boolean(r.is_booked);
       const hasConfiguredPrice =
