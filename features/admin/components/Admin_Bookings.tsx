@@ -20,7 +20,6 @@ import {
   CreditCard,
   Hash,
   Banknote,
-  FileText,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Booking, AdminBookingStats } from "@/server/modules/bookings/booking.types";
@@ -804,7 +803,7 @@ export default function Admin_Bookings() {
                           {/* 1. VIEW */}
                           <button
                             type="button"
-                            title="View Booking Details & Invoice"
+                            title="View Booking Details"
                             onClick={() => setViewBooking(booking)}
                             style={{
                               background: "#f1f5f9",
@@ -933,7 +932,7 @@ export default function Admin_Bookings() {
                     marginTop: 2,
                   }}
                 >
-                  Complete customer, slot, payment &amp; invoice information
+                  Complete customer, slot &amp; payment information
                 </span>
               </div>
               <button
@@ -1277,36 +1276,15 @@ export default function Admin_Bookings() {
               style={{
                 display: "flex",
                 gap: 10,
-                justifyContent: "space-between",
+                justifyContent: "flex-end",
                 alignItems: "center",
                 marginTop: 20,
               }}
             >
-              <a
-                href={`/invoices/${viewBooking.booking_id}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  color: "#059669",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  textDecoration: "none",
-                  background: "#ecfdf5",
-                  padding: "8px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #a7f3d0",
-                }}
-              >
-                <FileText size={16} /> Open Customer Invoice
-              </a>
-
               <button
                 type="button"
                 className="cancel-keep-btn"
-                style={{ width: "auto", margin: 0, padding: "8px 16px" }}
+                style={{ width: "auto", margin: 0, padding: "8px 20px" }}
                 onClick={() => setViewBooking(null)}
               >
                 Close
