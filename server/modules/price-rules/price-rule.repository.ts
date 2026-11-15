@@ -21,7 +21,7 @@ const FROM_JOINS = `
   JOIN turf_courts tc ON tc.court_id = r.court_id
   JOIN sports s ON s.sport_id = tc.sport_id`;
 
-// Day names by day_of_week number. Same numbering as turf_operating_hours.
+// Day names by day_of_week number (0 = Sunday, 6 = Saturday).
 const DAY_NAMES = [
   "Sunday",
   "Monday",
