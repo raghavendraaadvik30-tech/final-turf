@@ -5,16 +5,13 @@ import { Pencil, Trash2 } from "lucide-react";
 import {
   COURT_TYPES,
   createCourt,
-  createTurfSport,
   deleteCourt,
   getCourts,
-  getTurfSports,
   updateCourt,
   type Court,
   type CourtType,
   type Sport,
   type Turf,
-  type TurfSport,
 } from "@/features/admin/api/sportsCourtsApi";
 import { sportIcon } from "./helpers";
 
@@ -23,7 +20,6 @@ type Props = { sports: Sport[]; turfs: Turf[] };
 export default function TurfConfigPanel({ sports, turfs }: Props) {
   const [turfId, setTurfId] = useState("");
   const [courts, setCourts] = useState<Court[]>([]);
-  const [turfSports, setTurfSports] = useState<TurfSport[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [busyKey, setBusyKey] = useState("");
@@ -37,12 +33,8 @@ export default function TurfConfigPanel({ sports, turfs }: Props) {
     try {
       setLoading(true);
       setError("");
-      const [c, ts] = await Promise.all([
-        getCourts(),
-        getTurfSports(),
-      ]);
+      const c = await getCourts();
       setCourts(c);
-      setTurfSports(ts);
       setDrafts({});
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load courts configuration");
@@ -59,16 +51,6 @@ export default function TurfConfigPanel({ sports, turfs }: Props) {
 
   const findCourt = (sportId: string | number, type: CourtType) =>
     courts.find((c) => String(c.sport_id) === String(sportId) && c.court_type === type);
-
-  async function ensureTurfSport(sportId: string | number) {
-    const exists = turfSports.some((t) => String(t.sport_id) === String(sportId));
-    if (exists) return;
-    try {
-      await createTurfSport(sportId);
-    } catch {
-      /* ignore if already mapped */
-    }
-  }
 
   async function savePrice(sport: Sport, type: CourtType) {
     const key = keyOf(sport.sport_id, type);
@@ -90,7 +72,6 @@ export default function TurfConfigPanel({ sports, turfs }: Props) {
           is_available: court.is_available,
         });
       } else {
-        await ensureTurfSport(sport.sport_id);
         await createCourt({
           sport_id: sport.sport_id,
           court_type: type,

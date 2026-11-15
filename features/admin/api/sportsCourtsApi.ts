@@ -15,7 +15,6 @@ export type Court = {
   amount: number | string; // Postgres NUMERIC
   is_available: boolean;
 };
-export type TurfSport = { turf_sport_id?: Id; sport_id: Id; is_available: boolean };
 export type CourtPayload = {
   sport_id: Id;
   court_type: CourtType;
@@ -42,7 +41,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 function toList<T>(data: any, key: string): T[] {
   if (Array.isArray(data)) return data;
-  return data?.items ?? data?.[key] ?? data?.turf_sports ?? data?.sports ?? data?.courts ?? [];
+  return data?.items ?? data?.[key] ?? data?.sports ?? data?.courts ?? [];
 }
 
 /* ---------- Sports ---------- */
@@ -81,13 +80,3 @@ export const updateCourt = (id: Id, payload: CourtPayload) =>
     }),
   });
 export const deleteCourt = (id: Id) => request(`/api/courts/${id}`, { method: "DELETE" });
-
-/* ---------- Active Turf Sports ---------- */
-export async function getTurfSports() {
-  return toList<TurfSport>(await request<any>("/api/turf-sports?limit=100"), "turfSports");
-}
-export const createTurfSport = (sport_id: Id) =>
-  request("/api/turf-sports", {
-    method: "POST",
-    body: JSON.stringify({ sport_id: Number(sport_id), is_available: true }),
-  });

@@ -153,7 +153,7 @@ export const sportRepository = {
   },
 
   // DELETE by id. Returns true if deleted, false if the id was not found.
-  // turf_sports, turf_courts and bookings reference sports with ON DELETE RESTRICT,
+  // turf_courts and bookings reference sports with ON DELETE RESTRICT,
   // so a sport that is in use cannot be deleted. Postgres throws 23503
   // (foreign key violation) and we convert it to a clear 409 message.
   async delete(id: number): Promise<boolean> {
