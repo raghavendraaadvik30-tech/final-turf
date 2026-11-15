@@ -718,6 +718,7 @@ export default function Admin_Bookings() {
                     width: 44,
                     textAlign: "center",
                     padding: "15px 8px",
+                    userSelect: "none",
                   }}
                 >
                   <input
@@ -776,7 +777,7 @@ export default function Admin_Bookings() {
 
                   return (
                     <tr key={booking.booking_id}>
-                      <td style={{ textAlign: "center", padding: "10px 8px" }}>
+                      <td style={{ textAlign: "center", padding: "10px 8px", userSelect: "none" }}>
                         <input
                           type="checkbox"
                           checked={selectedIds.includes(Number(booking.booking_id))}

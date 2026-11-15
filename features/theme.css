@@ -8,13 +8,15 @@
   --gs-accent-text: #10200a;
 }
 
-/* Brand-aligned text selection style across the application */
-::selection {
+/* Brand-aligned text selection style for dark surfaces */
+.theme-dark ::selection,
+[data-theme="dark"] ::selection {
   background: rgba(198, 255, 77, 0.35);
   color: #f7faf5;
 }
 
-::-moz-selection {
+.theme-dark ::-moz-selection,
+[data-theme="dark"] ::-moz-selection {
   background: rgba(198, 255, 77, 0.35);
   color: #f7faf5;
 }
