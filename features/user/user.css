@@ -404,10 +404,19 @@
 }
 
 .booking-phone-prefix {
+    display: inline-flex;
+    align-items: center;
     padding-right: 12px;
     border-right: 1px solid var(--gs-border);
     color: var(--gs-primary-dark);
-    font-weight: 700;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    font-variant-numeric: normal !important;
+    font-feature-settings: normal !important;
+    letter-spacing: normal !important;
+    line-height: normal;
 }
 
 .booking-phone-input-wrapper input {
@@ -418,13 +427,25 @@
     outline: 0;
     background: transparent;
     color: var(--gs-text);
-    font-family: inherit;
-    font-size: 14px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    font-variant-numeric: normal !important;
+    font-feature-settings: normal !important;
+    letter-spacing: normal !important;
+    line-height: normal;
 }
 
 .booking-phone-input-wrapper input::placeholder {
     color: #7B8794;
     opacity: 1;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    font-variant-numeric: normal !important;
+    letter-spacing: normal !important;
 }
 
 .booking-phone-field small {
@@ -2036,13 +2057,25 @@
     outline: none;
     background: var(--gs-pale);
     color: var(--gs-text);
-    font: inherit;
-    font-size: 15px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    font-variant-numeric: normal !important;
+    font-feature-settings: normal !important;
+    letter-spacing: normal !important;
+    line-height: normal;
     transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .booking-phone-row input::placeholder {
     color: var(--gs-muted);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    font-variant-numeric: normal !important;
+    letter-spacing: normal !important;
 }
 
 .booking-phone-row input:focus {
@@ -3943,6 +3976,18 @@
   font-family: inherit;
   font-size: 14px;
   transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cancel-form input#cancel-phone,
+.cancel-form input[type="tel"] {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  font-variant-numeric: normal !important;
+  font-feature-settings: normal !important;
+  letter-spacing: normal !important;
+  line-height: normal;
 }
 
 .cancel-form input:focus,

@@ -3159,3 +3159,33 @@
     background: #E2E8F0;
     color: #0F172A;
 }
+
+/* ==========================================================================
+   Standard Consistent Typography for Phone Number Inputs (Admin)
+   ========================================================================== */
+input[type="tel"],
+input[name*="phone" i],
+input[id*="phone" i],
+input[placeholder*="contact number" i],
+.admin-phone-input {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    font-variant-numeric: normal !important;
+    font-feature-settings: normal !important;
+    letter-spacing: normal !important;
+    line-height: normal;
+}
+
+input[type="tel"]::placeholder,
+input[name*="phone" i]::placeholder,
+input[id*="phone" i]::placeholder,
+input[placeholder*="contact number" i]::placeholder {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    font-variant-numeric: normal !important;
+    letter-spacing: normal !important;
+}

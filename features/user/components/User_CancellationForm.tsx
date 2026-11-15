@@ -194,6 +194,13 @@ Please review my cancellation request.
             value={phone}
             onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
             placeholder="10-digit mobile number"
+            style={{
+              fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+              fontWeight: 400,
+              fontSize: 16,
+              fontStyle: "normal",
+              fontVariantNumeric: "normal",
+            }}
           />
 
           <label htmlFor="cancel-reason">

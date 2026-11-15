@@ -628,7 +628,15 @@ export default function User_Payment({
                     value={customerPhone}
                     onChange={(event) => setCustomerPhone(event.target.value.replace(/\D/g, ""))}
                     placeholder="10-digit mobile number"
-                    style={{ ...inputStyle, paddingLeft: 40 }}
+                    style={{
+                      ...inputStyle,
+                      paddingLeft: 40,
+                      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                      fontWeight: 400,
+                      fontSize: 16,
+                      fontStyle: "normal",
+                      fontVariantNumeric: "normal",
+                    }}
                   />
                 </div>
               </div>

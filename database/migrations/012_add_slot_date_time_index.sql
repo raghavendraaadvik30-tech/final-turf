@@ -7,3 +7,4 @@ CREATE INDEX IF NOT EXISTS idx_court_time_slots_lookup
 CREATE INDEX IF NOT EXISTS idx_bookings_active_lookup
     ON bookings (booking_date, start_time, court_id)
     WHERE booking_status <> 'Cancelled';
+

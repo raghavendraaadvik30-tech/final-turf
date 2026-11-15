@@ -333,6 +333,13 @@ function BookingDetailsContent() {
                 placeholder="Enter 10-digit mobile number"
                 maxLength={10}
                 inputMode="numeric"
+                style={{
+                  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                  fontWeight: 400,
+                  fontSize: 16,
+                  fontStyle: "normal",
+                  fontVariantNumeric: "normal",
+                }}
               />
             </div>
 

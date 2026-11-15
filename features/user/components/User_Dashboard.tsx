@@ -903,32 +903,38 @@ export default function User_Booking() {
 
                 <Phone size={18} />
 
-                <span className="booking-phone-prefix">+91</span>
+                <span
+                  className="booking-phone-prefix"
+                  style={{
+                    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                    fontWeight: 400,
+                    fontSize: 16,
+                    fontStyle: "normal",
+                    fontVariantNumeric: "normal",
+                  }}
+                >
+                  +91
+                </span>
 
                 <input
-
                   id="booking-phone"
-
                   type="tel"
-
                   inputMode="numeric"
-
                   autoComplete="tel"
-
                   placeholder="Enter your 10-digit mobile number"
-
                   value={phoneNumber}
-
                   onChange={(event) =>
-
                     handlePhoneChange(event.target.value)
-
                   }
-
                   maxLength={14}
-
                   aria-label="Phone number"
-
+                  style={{
+                    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                    fontWeight: 400,
+                    fontSize: 16,
+                    fontStyle: "normal",
+                    fontVariantNumeric: "normal",
+                  }}
                 />
 
               </div>

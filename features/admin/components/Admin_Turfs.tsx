@@ -203,10 +203,18 @@ export default function Admin_Turfs() {
                 Contact Number <span className="text-red-500">*</span>
               </label>
               <input
+                type="tel"
                 className={inputClass}
                 placeholder="Enter contact number"
                 value={form.contact_number}
                 onChange={(e) => setForm({ ...form, contact_number: e.target.value })}
+                style={{
+                  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                  fontWeight: 400,
+                  fontSize: 16,
+                  fontStyle: "normal",
+                  fontVariantNumeric: "normal",
+                }}
               />
               {errors.contact_number && (
                 <p className="mt-1 text-xs text-red-600">{errors.contact_number}</p>
