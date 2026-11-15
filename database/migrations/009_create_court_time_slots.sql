@@ -11,7 +11,7 @@ CREATE TABLE court_time_slots (
 
     end_time TIME NOT NULL,
 
-    amount NUMERIC(10,2) NOT NULL
+    amount NUMERIC(10,2) NOT NULL DEFAULT 0
         CHECK (amount >= 0),
 
     is_available BOOLEAN NOT NULL DEFAULT TRUE,
