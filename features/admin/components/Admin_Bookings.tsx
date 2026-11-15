@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   CalendarDays,
   Download,
@@ -67,6 +67,55 @@ export default function Admin_Bookings() {
 
   // Pay at Turf Collection in View Modal
   const [amountToCollect, setAmountToCollect] = useState<string>("");
+
+  // Synchronized horizontal scrollbars (top & table)
+  const topScrollRef = useRef<HTMLDivElement | null>(null);
+  const tableWrapRef = useRef<HTMLDivElement | null>(null);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const isSyncingRef = useRef(false);
+  const [scrollWidth, setScrollWidth] = useState(0);
+
+  useEffect(() => {
+    function measure() {
+      if (tableRef.current) {
+        setScrollWidth(tableRef.current.scrollWidth);
+      }
+    }
+    measure();
+    window.addEventListener("resize", measure);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && tableRef.current) {
+      observer = new ResizeObserver(() => measure());
+      observer.observe(tableRef.current);
+    }
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, [bookings, loading]);
+
+  const handleTopScroll = () => {
+    if (isSyncingRef.current) return;
+    isSyncingRef.current = true;
+    if (tableWrapRef.current && topScrollRef.current) {
+      tableWrapRef.current.scrollLeft = topScrollRef.current.scrollLeft;
+    }
+    requestAnimationFrame(() => {
+      isSyncingRef.current = false;
+    });
+  };
+
+  const handleTableScroll = () => {
+    if (isSyncingRef.current) return;
+    isSyncingRef.current = true;
+    if (topScrollRef.current && tableWrapRef.current) {
+      topScrollRef.current.scrollLeft = tableWrapRef.current.scrollLeft;
+    }
+    requestAnimationFrame(() => {
+      isSyncingRef.current = false;
+    });
+  };
 
   const loadBookings = useCallback(async () => {
     try {
@@ -583,8 +632,22 @@ export default function Admin_Bookings() {
           </div>
         </div>
 
-        <div className="gs-table-wrap">
-          <table className="gs-bookings-table">
+        {/* TOP SYNCHRONIZED SCROLLBAR */}
+        <div
+          ref={topScrollRef}
+          onScroll={handleTopScroll}
+          className="gs-top-scrollbar-wrap"
+          title="Scroll horizontally"
+        >
+          <div style={{ width: scrollWidth || "100%", height: 1 }} />
+        </div>
+
+        <div
+          ref={tableWrapRef}
+          onScroll={handleTableScroll}
+          className="gs-table-wrap"
+        >
+          <table ref={tableRef} className="gs-bookings-table">
             <thead>
               <tr>
                 <th>Booking ID</th>
@@ -1222,8 +1285,8 @@ export default function Admin_Bookings() {
                     }}
                   >
                     When customer pays remaining balance at the venue desk,
-                    enter the amount received below to update the invoice to
-                    Paid.
+                    enter the amount received below to update the payment status
+                    to Paid.
                   </p>
 
                   <div style={{ display: "flex", gap: 10 }}>
