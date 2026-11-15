@@ -680,4 +680,24 @@ export const bookingRepository = {
   async rejectPayment(bookingId: number, reason: string): Promise<Booking> {
     return this.rejectBooking(bookingId, reason);
   },
+
+  // Batch delete bookings by IDs (Admin only)
+  async deleteMany(
+    bookingIds: number[],
+  ): Promise<{ deleted_count: number; deleted_ids: number[] }> {
+    if (bookingIds.length === 0) {
+      return { deleted_count: 0, deleted_ids: [] };
+    }
+    const { rows } = await pool.query<{ booking_id: string }>(
+      `DELETE FROM bookings
+       WHERE booking_id = ANY($1::BIGINT[])
+       RETURNING booking_id`,
+      [bookingIds],
+    );
+    const deletedIds = rows.map((r) => Number(r.booking_id));
+    return {
+      deleted_count: deletedIds.length,
+      deleted_ids: deletedIds,
+    };
+  },
 };

@@ -119,4 +119,10 @@ export const bookingService = {
   ): Promise<Booking> {
     return bookingRepository.updateBookingStatus(id, status);
   },
+
+  async deleteMany(
+    bookingIds: number[],
+  ): Promise<{ deleted_count: number; deleted_ids: number[] }> {
+    return bookingRepository.deleteMany(bookingIds);
+  },
 };

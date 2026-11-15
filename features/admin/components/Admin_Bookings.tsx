@@ -20,6 +20,7 @@ import {
   CreditCard,
   Hash,
   Banknote,
+  Trash2,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Booking, AdminBookingStats } from "@/server/modules/bookings/booking.types";
@@ -119,6 +120,52 @@ export default function Admin_Bookings() {
     requestAnimationFrame(() => {
       isSyncingRef.current = false;
     });
+  };
+
+  // Multi-select for batch delete from PostgreSQL
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+
+  const isAllSelected =
+    bookings.length > 0 && selectedIds.length === bookings.length;
+
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(bookings.map((b) => Number(b.booking_id)));
+    }
+  };
+
+  const toggleSelectOne = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
+    const confirmMsg = `Are you sure you want to permanently delete ${selectedIds.length} selected booking record(s) from the database? This action cannot be undone.`;
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      setActionBusy(true);
+      const res = await fetch("/api/admin/bookings", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ booking_ids: selectedIds }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || "Failed to delete selected bookings");
+      }
+      alert(`Successfully deleted ${selectedIds.length} booking(s) from the database.`);
+      setSelectedIds([]);
+      await loadBookings();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to delete selected bookings");
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const loadBookings = useCallback(async () => {
@@ -634,6 +681,30 @@ export default function Admin_Bookings() {
             <h2>Booking Management</h2>
             <p>Live bookings directly from PostgreSQL database.</p>
           </div>
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDeleteSelected}
+              disabled={actionBusy}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                background: "#dc2626",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 8,
+                padding: "8px 16px",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: "0 2px 6px rgba(220, 38, 38, 0.3)",
+              }}
+            >
+              <Trash2 size={16} />
+              Delete Selected ({selectedIds.length})
+            </button>
+          )}
         </div>
 
         <div
@@ -644,6 +715,27 @@ export default function Admin_Bookings() {
           <table ref={tableRef} className="gs-bookings-table">
             <thead>
               <tr>
+                <th
+                  style={{
+                    width: 44,
+                    textAlign: "center",
+                    padding: "15px 8px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isAllSelected}
+                    onChange={toggleSelectAll}
+                    title={isAllSelected ? "Deselect all" : "Select all"}
+                    aria-label="Select all bookings"
+                    style={{
+                      width: 16,
+                      height: 16,
+                      cursor: "pointer",
+                      accentColor: "#58A900",
+                    }}
+                  />
+                </th>
                 <th>Booking ID</th>
                 <th>Customer</th>
                 <th>Phone</th>
@@ -665,13 +757,13 @@ export default function Admin_Bookings() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={15} className="gs-empty-state">
+                  <td colSpan={16} className="gs-empty-state">
                     Loading bookings from PostgreSQL database...
                   </td>
                 </tr>
               ) : bookings.length === 0 ? (
                 <tr>
-                  <td colSpan={15} className="gs-empty-state">
+                  <td colSpan={16} className="gs-empty-state">
                     No bookings found matching your filters.
                   </td>
                 </tr>
@@ -686,6 +778,20 @@ export default function Admin_Bookings() {
 
                   return (
                     <tr key={booking.booking_id}>
+                      <td style={{ textAlign: "center", padding: "10px 8px" }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(Number(booking.booking_id))}
+                          onChange={() => toggleSelectOne(Number(booking.booking_id))}
+                          aria-label={`Select booking #${booking.booking_id}`}
+                          style={{
+                            width: 16,
+                            height: 16,
+                            cursor: "pointer",
+                            accentColor: "#58A900",
+                          }}
+                        />
+                      </td>
                       <td style={{ fontWeight: 700, color: "#4f46e5" }}>
                         #{booking.booking_id}
                       </td>
