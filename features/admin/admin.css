@@ -828,44 +828,50 @@
     color: #1F2937;
 }
 
-.gs-top-scrollbar-wrap {
+.gs-bottom-sticky-scrollbar {
+    position: sticky;
+    bottom: 0;
+    left: 0;
     width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     height: 14px;
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-bottom: none;
-    border-radius: 8px 8px 0 0;
-    margin-bottom: 2px;
+    border-radius: 0 0 10px 10px;
+    margin-top: 0;
+    z-index: 10;
+    box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.05);
 }
 
-.gs-top-scrollbar-wrap::-webkit-scrollbar,
-.gs-table-wrap::-webkit-scrollbar {
+.gs-bottom-sticky-scrollbar::-webkit-scrollbar {
     height: 10px;
 }
 
-.gs-top-scrollbar-wrap::-webkit-scrollbar-track,
-.gs-table-wrap::-webkit-scrollbar-track {
+.gs-bottom-sticky-scrollbar::-webkit-scrollbar-track {
     background: #F1F5F9;
     border-radius: 5px;
 }
 
-.gs-top-scrollbar-wrap::-webkit-scrollbar-thumb,
-.gs-table-wrap::-webkit-scrollbar-thumb {
+.gs-bottom-sticky-scrollbar::-webkit-scrollbar-thumb {
     background: #94A3B8;
     border-radius: 5px;
 }
 
-.gs-top-scrollbar-wrap::-webkit-scrollbar-thumb:hover,
-.gs-table-wrap::-webkit-scrollbar-thumb:hover {
+.gs-bottom-sticky-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #64748B;
 }
 
 .gs-table-wrap {
     width: 100%;
     overflow-x: auto;
-    border-radius: 0 0 10px 10px;
+    border-radius: 10px 10px 0 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.gs-table-wrap::-webkit-scrollbar {
+    display: none;
 }
 
 .gs-bookings-table {

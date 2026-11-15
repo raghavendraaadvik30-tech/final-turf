@@ -68,26 +68,30 @@ export default function Admin_Bookings() {
   // Pay at Turf Collection in View Modal
   const [amountToCollect, setAmountToCollect] = useState<string>("");
 
-  // Synchronized horizontal scrollbars (top & table)
-  const topScrollRef = useRef<HTMLDivElement | null>(null);
+  // Sticky bottom horizontal scrollbar synchronized with table
+  const bottomScrollRef = useRef<HTMLDivElement | null>(null);
   const tableWrapRef = useRef<HTMLDivElement | null>(null);
   const tableRef = useRef<HTMLTableElement | null>(null);
   const isSyncingRef = useRef(false);
   const [scrollWidth, setScrollWidth] = useState(0);
+  const [hasOverflow, setHasOverflow] = useState(false);
 
   useEffect(() => {
     function measure() {
-      if (tableRef.current) {
-        setScrollWidth(tableRef.current.scrollWidth);
+      if (tableRef.current && tableWrapRef.current) {
+        const sw = tableRef.current.scrollWidth;
+        const cw = tableWrapRef.current.clientWidth;
+        setScrollWidth(sw);
+        setHasOverflow(sw > cw);
       }
     }
     measure();
     window.addEventListener("resize", measure);
 
     let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined" && tableRef.current) {
+    if (typeof ResizeObserver !== "undefined" && tableWrapRef.current) {
       observer = new ResizeObserver(() => measure());
-      observer.observe(tableRef.current);
+      observer.observe(tableWrapRef.current);
     }
     return () => {
       window.removeEventListener("resize", measure);
@@ -95,11 +99,11 @@ export default function Admin_Bookings() {
     };
   }, [bookings, loading]);
 
-  const handleTopScroll = () => {
+  const handleBottomScroll = () => {
     if (isSyncingRef.current) return;
     isSyncingRef.current = true;
-    if (tableWrapRef.current && topScrollRef.current) {
-      tableWrapRef.current.scrollLeft = topScrollRef.current.scrollLeft;
+    if (tableWrapRef.current && bottomScrollRef.current) {
+      tableWrapRef.current.scrollLeft = bottomScrollRef.current.scrollLeft;
     }
     requestAnimationFrame(() => {
       isSyncingRef.current = false;
@@ -109,8 +113,8 @@ export default function Admin_Bookings() {
   const handleTableScroll = () => {
     if (isSyncingRef.current) return;
     isSyncingRef.current = true;
-    if (topScrollRef.current && tableWrapRef.current) {
-      topScrollRef.current.scrollLeft = tableWrapRef.current.scrollLeft;
+    if (bottomScrollRef.current && tableWrapRef.current) {
+      bottomScrollRef.current.scrollLeft = tableWrapRef.current.scrollLeft;
     }
     requestAnimationFrame(() => {
       isSyncingRef.current = false;
@@ -632,16 +636,6 @@ export default function Admin_Bookings() {
           </div>
         </div>
 
-        {/* TOP SYNCHRONIZED SCROLLBAR */}
-        <div
-          ref={topScrollRef}
-          onScroll={handleTopScroll}
-          className="gs-top-scrollbar-wrap"
-          title="Scroll horizontally"
-        >
-          <div style={{ width: scrollWidth || "100%", height: 1 }} />
-        </div>
-
         <div
           ref={tableWrapRef}
           onScroll={handleTableScroll}
@@ -954,6 +948,18 @@ export default function Admin_Bookings() {
             </tbody>
           </table>
         </div>
+
+        {/* STICKY BOTTOM HORIZONTAL SCROLLBAR */}
+        {hasOverflow && (
+          <div
+            ref={bottomScrollRef}
+            onScroll={handleBottomScroll}
+            className="gs-bottom-sticky-scrollbar"
+            title="Scroll horizontally"
+          >
+            <div style={{ width: scrollWidth, height: 1 }} />
+          </div>
+        )}
 
         <div className="gs-bookings-footer">
           Showing {bookings.length} database records
