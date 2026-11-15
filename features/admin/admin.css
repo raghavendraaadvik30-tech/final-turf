@@ -920,10 +920,14 @@
 
 /* ==========================================================================
    Admin Bookings Table & Details Text Selection Styling
-   - Removes unwanted green text-selection highlight
-   - Keeps all table text clearly visible in black/dark color (#1F2937 / inherit)
+   - Replaces unwanted green highlight with standard visible soft-blue selection
+   - Keeps all table text clearly visible in black/dark color (#000000)
    - Preserves row background colors, checkbox selection, and UI design
    ========================================================================== */
+.admin-dashboard ::selection,
+.admin-dashboard *::selection,
+.gs-bookings-card ::selection,
+.gs-bookings-card *::selection,
 .gs-bookings-section ::selection,
 .gs-table-wrap ::selection,
 .gs-bookings-table ::selection,
@@ -932,11 +936,15 @@
 .gs-bookings-table *::selection,
 .cancel-modal ::selection,
 .cancel-modal *::selection {
-    background: transparent !important;
-    color: inherit !important;
+    background: #b4d5fe !important;
+    color: #000000 !important;
     text-shadow: none !important;
 }
 
+.admin-dashboard ::-moz-selection,
+.admin-dashboard *::-moz-selection,
+.gs-bookings-card ::-moz-selection,
+.gs-bookings-card *::-moz-selection,
 .gs-bookings-section ::-moz-selection,
 .gs-table-wrap ::-moz-selection,
 .gs-bookings-table ::-moz-selection,
@@ -945,9 +953,18 @@
 .gs-bookings-table *::-moz-selection,
 .cancel-modal ::-moz-selection,
 .cancel-modal *::-moz-selection {
-    background: transparent !important;
-    color: inherit !important;
+    background: #b4d5fe !important;
+    color: #000000 !important;
     text-shadow: none !important;
+}
+
+/* Selected row highlight when checkbox is checked */
+.gs-bookings-table tbody tr.row-selected td {
+    background: #E8F5D8 !important;
+}
+
+.gs-bookings-table tbody tr.row-selected:hover td {
+    background: #E1F0CD !important;
 }
 
 .gs-row-number {

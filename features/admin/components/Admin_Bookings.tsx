@@ -718,7 +718,12 @@ export default function Admin_Bookings() {
                     width: 44,
                     textAlign: "center",
                     padding: "15px 8px",
-                    userSelect: "none",
+                    cursor: "pointer",
+                  }}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).tagName !== "INPUT") {
+                      toggleSelectAll();
+                    }
                   }}
                 >
                   <input
@@ -728,8 +733,8 @@ export default function Admin_Bookings() {
                     title={isAllSelected ? "Deselect all" : "Select all"}
                     aria-label="Select all bookings"
                     style={{
-                      width: 16,
-                      height: 16,
+                      width: 17,
+                      height: 17,
                       cursor: "pointer",
                       accentColor: "#58A900",
                     }}
@@ -774,18 +779,37 @@ export default function Admin_Bookings() {
                     booking.booking_status === "Confirmed";
                   const isCancelled =
                     booking.booking_status === "Cancelled";
+                  const isSelected = selectedIds.includes(
+                    Number(booking.booking_id)
+                  );
 
                   return (
-                    <tr key={booking.booking_id}>
-                      <td style={{ textAlign: "center", padding: "10px 8px", userSelect: "none" }}>
+                    <tr
+                      key={booking.booking_id}
+                      className={isSelected ? "row-selected" : ""}
+                    >
+                      <td
+                        style={{
+                          textAlign: "center",
+                          padding: "10px 8px",
+                          cursor: "pointer",
+                        }}
+                        onClick={(e) => {
+                          if ((e.target as HTMLElement).tagName !== "INPUT") {
+                            toggleSelectOne(Number(booking.booking_id));
+                          }
+                        }}
+                      >
                         <input
                           type="checkbox"
-                          checked={selectedIds.includes(Number(booking.booking_id))}
-                          onChange={() => toggleSelectOne(Number(booking.booking_id))}
+                          checked={isSelected}
+                          onChange={() =>
+                            toggleSelectOne(Number(booking.booking_id))
+                          }
                           aria-label={`Select booking #${booking.booking_id}`}
                           style={{
-                            width: 16,
-                            height: 16,
+                            width: 17,
+                            height: 17,
                             cursor: "pointer",
                             accentColor: "#58A900",
                           }}
