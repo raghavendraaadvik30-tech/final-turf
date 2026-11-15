@@ -1,13 +1,57 @@
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { auth, clerkClient, verifyToken } from "@clerk/nextjs/server";
+import { headers } from "next/headers";
 import { pool } from "@/server/db/pool";
 import { ForbiddenError, UnauthorizedError } from "./errors";
 
-// Checks that the request has a valid Clerk session.
+// Checks that the request has a valid Clerk session or Bearer token.
 // Returns the Clerk userId, clerkId, role ('admin' | 'customer'), and isAdmin flag.
 export async function requireAuth() {
-  const { userId, sessionClaims } = await auth();
+  let userId: string | null = null;
+  let sessionRole: string | undefined = undefined;
 
-  // No session -> not logged in (401)
+  // 1. Primary check: Clerk Next.js auth() helper
+  try {
+    const authState = await auth();
+    if (authState?.userId) {
+      userId = authState.userId;
+      sessionRole = authState.sessionClaims?.metadata?.role;
+    }
+  } catch {
+    // continue to fallback
+  }
+
+  // 2. Fallback check: Read Authorization: Bearer <token> directly from headers
+  // Supports Clerk Custom JWT Templates (e.g. template: "postman") and direct API calls
+  if (!userId) {
+    try {
+      const headersList = await headers();
+      const authHeader = headersList.get("authorization");
+      if (authHeader && authHeader.startsWith("Bearer ")) {
+        const token = authHeader.substring(7).trim();
+        const payload = await verifyToken(token, {
+          secretKey: process.env.CLERK_SECRET_KEY,
+        });
+        if (payload) {
+          const sub =
+            (payload.sub as string) ||
+            (payload.userId as string) ||
+            (payload.user_id as string) ||
+            null;
+          if (sub) {
+            userId = sub;
+            const meta = (payload.metadata as Record<string, unknown>) || {};
+            if (typeof meta.role === "string") {
+              sessionRole = meta.role;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Direct Bearer token verification fallback failed:", err);
+    }
+  }
+
+  // No session and no valid token -> not logged in (401)
   if (!userId) {
     throw new UnauthorizedError("Authentication required");
   }
@@ -24,7 +68,7 @@ export async function requireAuth() {
 
   // 1. Fast path: check session claim metadata
   let role: "admin" | "customer" =
-    sessionClaims?.metadata?.role === "admin" ? "admin" : "customer";
+    sessionRole === "admin" ? "admin" : "customer";
 
   // 2. Fallback: If role is not admin in claims, check Clerk user publicMetadata directly
   // This guarantees admin recognition even if "Customize session token" is not configured yet
