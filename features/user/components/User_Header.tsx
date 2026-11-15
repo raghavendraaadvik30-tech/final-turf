@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useUser, UserButton } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { ChevronDown, FileText, CirclePlus } from "lucide-react";
 
@@ -61,12 +61,12 @@ export default function User_Header() {
         >
           {isLoaded && isSignedIn && (
             <>
-              <div className="user-header__profile">
-                <span
-                  className="user-header__avatar"
-                  onClick={() => router.push("/profile")}
-                  style={{ cursor: "pointer" }}
-                >
+              <div
+                className="user-header__profile"
+                onClick={() => router.push("/profile")}
+                style={{ cursor: "pointer" }}
+              >
+                <span className="user-header__avatar">
                   {initials}
                 </span>
 
@@ -78,10 +78,6 @@ export default function User_Header() {
                   <span>{name === "My Profile" ? name : "My Profile"}</span>
                   <ChevronDown size={16} />
                 </button>
-
-                <div className="user-header__clerk-button">
-                  <UserButton />
-                </div>
               </div>
 
               <Link
