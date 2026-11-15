@@ -2592,6 +2592,20 @@
     color: #c52222;
 }
 
+.tsp-slot.booked {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+.tsp-slot.unavailable {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #64748b;
+    font-weight: 600;
+}
+
 .tsp-slot.selected {
     outline: 2px solid var(--green);
     outline-offset: 1px;

@@ -158,8 +158,13 @@ export default function TurfConfigPanel({ sports, turfs }: Props) {
           {loading && <p className="py-4 text-center text-sm text-slate-500">Loading...</p>}
           {error && <p className="py-2 text-sm text-red-600">{error}</p>}
 
-          {sports.map((sport) =>
-            COURT_TYPES.map((ct, idx) => {
+          {sports.map((sport) => {
+            const isFootball = sport.sport_name.toLowerCase() === "football";
+            const sportCourts = isFootball
+              ? COURT_TYPES.filter((ct) => ct.value === "combined")
+              : COURT_TYPES;
+
+            return sportCourts.map((ct, idx) => {
               const key = keyOf(sport.sport_id, ct.value);
               const court = findCourt(sport.sport_id, ct.value);
               const value = drafts[key] ?? (court ? String(Number(court.amount)) : "");
@@ -238,8 +243,8 @@ export default function TurfConfigPanel({ sports, turfs }: Props) {
                   </span>
                 </div>
               );
-            })
-          )}
+            });
+          })}
         </>
       )}
     </div>

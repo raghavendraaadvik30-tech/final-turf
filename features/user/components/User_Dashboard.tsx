@@ -254,10 +254,21 @@ export default function User_Booking() {
     ];
   }, [visibleMonth]);
 
-  // All courts (Court 1, Court 2, Combined) are available for both Football and Cricket
+  // Football: Show only Combined Court. Cricket: Show Court 1, Court 2, Combined Court.
   const availableCourts = useMemo(() => {
+    if (selectedSport.toLowerCase() === "football") {
+      return allCourts.filter((c) => c.id === "combined");
+    }
     return allCourts;
-  }, []);
+  }, [selectedSport]);
+
+  // If user switches to Football and current court is not combined, auto-switch to combined
+  useEffect(() => {
+    if (selectedSport.toLowerCase() === "football" && selectedCourt !== "combined") {
+      setSelectedCourt("combined");
+      setSelectedTimes([]);
+    }
+  }, [selectedSport, selectedCourt]);
 
   if (!isLoaded || !today || !selectedDate || !visibleMonth || !maxDate) {
 
@@ -392,56 +403,85 @@ export default function User_Booking() {
         s.start_time.slice(0, 5) === time24
     );
 
-    const court1Slot = dbSlots.find(
+    // Cross-court and cross-sport booking checks on the single physical turf
+    const isCombinedBooked = dbSlots.some(
       (s) =>
-        s.sport_name?.toLowerCase() === selectedSport.toLowerCase() &&
-        s.court_type === "court1" &&
-        s.start_time.slice(0, 5) === time24
-    );
-    const court2Slot = dbSlots.find(
-      (s) =>
-        s.sport_name?.toLowerCase() === selectedSport.toLowerCase() &&
-        s.court_type === "court2" &&
-        s.start_time.slice(0, 5) === time24
-    );
-    const combinedSlot = dbSlots.find(
-      (s) =>
-        s.sport_name?.toLowerCase() === selectedSport.toLowerCase() &&
         s.court_type === "combined" &&
-        s.start_time.slice(0, 5) === time24
+        s.start_time.slice(0, 5) === time24 &&
+        Boolean(s.is_booked)
+    );
+
+    const isCourt1Booked = dbSlots.some(
+      (s) =>
+        s.court_type === "court1" &&
+        s.start_time.slice(0, 5) === time24 &&
+        Boolean(s.is_booked)
+    );
+
+    const isCourt2Booked = dbSlots.some(
+      (s) =>
+        s.court_type === "court2" &&
+        s.start_time.slice(0, 5) === time24 &&
+        Boolean(s.is_booked)
+    );
+
+    // Admin block checks across courts
+    const isCombinedBlocked = dbSlots.some(
+      (s) =>
+        s.court_type === "combined" &&
+        s.start_time.slice(0, 5) === time24 &&
+        Boolean(s.is_blocked)
+    );
+
+    const isCourt1Blocked = dbSlots.some(
+      (s) =>
+        s.court_type === "court1" &&
+        s.start_time.slice(0, 5) === time24 &&
+        Boolean(s.is_blocked)
+    );
+
+    const isCourt2Blocked = dbSlots.some(
+      (s) =>
+        s.court_type === "court2" &&
+        s.start_time.slice(0, 5) === time24 &&
+        Boolean(s.is_blocked)
     );
 
     if (!courtSlot) {
       return { status: "unavailable", price: null, isBlocked: false, isUnconfigured: true };
     }
 
-    // 1. If booked by another customer in DB
-    if (courtSlot.is_booked) {
+    // 1. Direct booking checks on selected court:
+    if (selectedCourt === "combined" && isCombinedBooked) {
+      return { status: "booked", price: courtSlot.amount, isBlocked: false, isUnconfigured: false };
+    }
+    if (selectedCourt === "court1" && isCourt1Booked) {
+      return { status: "booked", price: courtSlot.amount, isBlocked: false, isUnconfigured: false };
+    }
+    if (selectedCourt === "court2" && isCourt2Booked) {
       return { status: "booked", price: courtSlot.amount, isBlocked: false, isUnconfigured: false };
     }
 
-    // 2. If explicitly blocked by admin
+    // 2. Physical court conflict rules:
+    // When Combined Court is booked -> Court 1 and Court 2 become UNAVAILABLE.
+    if ((selectedCourt === "court1" || selectedCourt === "court2") && isCombinedBooked) {
+      return { status: "unavailable", price: null, isBlocked: false, isUnconfigured: false };
+    }
+
+    // When Court 1 or Court 2 is booked -> Combined Court becomes UNAVAILABLE.
+    if (selectedCourt === "combined" && (isCourt1Booked || isCourt2Booked)) {
+      return { status: "unavailable", price: null, isBlocked: false, isUnconfigured: false };
+    }
+
+    // 3. Admin block checks:
     if (courtSlot.is_blocked) {
       return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
     }
-
-    // 3. Mutual exclusion (ONLY when another court is actually booked or explicitly blocked):
-    if (selectedCourt === "court1" || selectedCourt === "court2") {
-      if (combinedSlot?.is_booked) {
-        return { status: "booked", price: null, isBlocked: false, isUnconfigured: false };
-      }
-      if (combinedSlot?.is_blocked) {
-        return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
-      }
+    if ((selectedCourt === "court1" || selectedCourt === "court2") && isCombinedBlocked) {
+      return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
     }
-
-    if (selectedCourt === "combined") {
-      if (court1Slot?.is_booked || court2Slot?.is_booked) {
-        return { status: "booked", price: null, isBlocked: false, isUnconfigured: false };
-      }
-      if (court1Slot?.is_blocked || court2Slot?.is_blocked) {
-        return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
-      }
+    if (selectedCourt === "combined" && (isCourt1Blocked || isCourt2Blocked)) {
+      return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
     }
 
     // 4. Configured price check:
@@ -998,6 +1038,8 @@ export default function User_Booking() {
                             ? "Pricing not configured yet by admin for this slot."
                             : status === "booked"
                             ? "This slot has already been booked."
+                            : status === "unavailable"
+                            ? "This court is unavailable due to an active booking on a conflicting court."
                             : undefined
                         }
                       >
@@ -1008,6 +1050,9 @@ export default function User_Booking() {
                           </span>
                         )}
                         {status === "booked" && <small>Booked</small>}
+                        {!isBlocked && !isUnconfigured && status === "unavailable" && (
+                          <small style={{ color: "#64748b", fontWeight: 600 }}>Unavailable</small>
+                        )}
                         {isBlocked && (
                           <small style={{ color: "#e11d48", fontWeight: 700 }}>
                             Blocked

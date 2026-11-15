@@ -12,7 +12,66 @@ const SELECT_COLUMNS = `
   ts.slot_id, ts.court_id, tc.court_type, tc.sport_id, s.sport_name,
   TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS slot_date,
   ts.start_time, ts.end_time, ts.amount, ts.is_available, ts.blocked_reason,
-  EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = ts.slot_id) AS is_booked,
+  (
+    CASE
+      WHEN tc.court_type = 'combined' THEN
+        EXISTS (
+          SELECT 1 FROM bookings b
+          JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+          JOIN turf_courts c ON c.court_id = cts.court_id
+          WHERE cts.slot_date = ts.slot_date
+            AND cts.start_time = ts.start_time
+            AND c.court_type = 'combined'
+            AND b.booking_status <> 'Cancelled'
+        )
+      WHEN tc.court_type = 'court1' THEN
+        EXISTS (
+          SELECT 1 FROM bookings b
+          JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+          JOIN turf_courts c ON c.court_id = cts.court_id
+          WHERE cts.slot_date = ts.slot_date
+            AND cts.start_time = ts.start_time
+            AND c.court_type = 'court1'
+            AND b.booking_status <> 'Cancelled'
+        )
+      WHEN tc.court_type = 'court2' THEN
+        EXISTS (
+          SELECT 1 FROM bookings b
+          JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+          JOIN turf_courts c ON c.court_id = cts.court_id
+          WHERE cts.slot_date = ts.slot_date
+            AND cts.start_time = ts.start_time
+            AND c.court_type = 'court2'
+            AND b.booking_status <> 'Cancelled'
+        )
+      ELSE FALSE
+    END
+  ) AS is_booked,
+  (
+    CASE
+      WHEN tc.court_type IN ('court1', 'court2') THEN
+        EXISTS (
+          SELECT 1 FROM bookings b
+          JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+          JOIN turf_courts c ON c.court_id = cts.court_id
+          WHERE cts.slot_date = ts.slot_date
+            AND cts.start_time = ts.start_time
+            AND c.court_type = 'combined'
+            AND b.booking_status <> 'Cancelled'
+        )
+      WHEN tc.court_type = 'combined' THEN
+        EXISTS (
+          SELECT 1 FROM bookings b
+          JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+          JOIN turf_courts c ON c.court_id = cts.court_id
+          WHERE cts.slot_date = ts.slot_date
+            AND cts.start_time = ts.start_time
+            AND c.court_type IN ('court1', 'court2')
+            AND b.booking_status <> 'Cancelled'
+        )
+      ELSE FALSE
+    END
+  ) AS is_conflict_unavailable,
   ts.created_at, ts.updated_at`;
 
 const FROM_JOINS = `
@@ -33,6 +92,7 @@ type TimeSlotRow = {
   is_available: boolean;
   blocked_reason: string | null;
   is_booked: boolean;
+  is_conflict_unavailable: boolean;
   created_at: Date;
   updated_at: Date;
 };
@@ -51,6 +111,7 @@ function mapRow(row: TimeSlotRow): TimeSlot {
     is_available: row.is_available,
     blocked_reason: row.blocked_reason,
     is_booked: Boolean(row.is_booked),
+    is_conflict_unavailable: Boolean(row.is_conflict_unavailable),
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
   };

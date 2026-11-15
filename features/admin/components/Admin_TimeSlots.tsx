@@ -49,6 +49,9 @@ type Slot = {
   time: string;
   price: number | null;
   available: boolean;
+  isBooked?: boolean;
+  isUnavailable?: boolean;
+  isBlocked?: boolean;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -162,26 +165,32 @@ export default function Admin_TimeSlotsPricing() {
     };
   }, []);
 
-  // Dynamic court options: standard types + any court types returned from Neon DB
+  // Dynamic court options based on sport:
+  // Football: Show only Combined Court. Hide Court 1 and Court 2.
+  // Cricket: Show Court 1, Court 2, and Combined Court.
   const courtOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    COURT_TYPES.forEach((ct) => map.set(ct.value, ct.label));
+    const activeSport = sports.find(
+      (s) => String(s.sport_id) === String(selectedSportId)
+    );
+    const sportName = activeSport?.sport_name?.toLowerCase() || "";
 
-    // Also include any court_types found in DB
-    courts.forEach((c) => {
-      if (!map.has(c.court_type)) {
-        const label =
-          c.court_type.charAt(0).toUpperCase() +
-          c.court_type.slice(1).replace(/_/g, " ");
-        map.set(c.court_type, label);
-      }
-    });
+    if (sportName === "football") {
+      return [{ value: "combined", label: "Combined Court" }];
+    }
 
-    return Array.from(map.entries()).map(([value, label]) => ({
-      value,
-      label,
-    }));
-  }, [courts]);
+    return [
+      { value: "court1", label: "Court 1" },
+      { value: "court2", label: "Court 2" },
+      { value: "combined", label: "Combined Court" },
+    ];
+  }, [sports, selectedSportId]);
+
+  // Ensure selectedCourtType is valid for the current courtOptions
+  useEffect(() => {
+    if (courtOptions.length > 0 && !courtOptions.some((co) => co.value === selectedCourtType)) {
+      setSelectedCourtType(courtOptions[0].value);
+    }
+  }, [courtOptions, selectedCourtType]);
 
   // When sport or court selection changes, clear selection and temporary overrides
   useEffect(() => {
@@ -329,17 +338,19 @@ export default function Admin_TimeSlotsPricing() {
             startTime24 < b.end_time.slice(0, 5)
         );
 
-        // Availability priority: in-memory -> block dates -> court_time_slots -> default true
+        const isExplicitlyBlocked =
+          isDateClosed ||
+          isSlotBlockedByTime ||
+          (timeSlotRecord && !timeSlotRecord.is_available && !timeSlotRecord.is_booked);
+
+        const isBooked = Boolean(timeSlotRecord?.is_booked);
+        const isUnavailable = Boolean(timeSlotRecord?.is_conflict_unavailable);
+
+        // Availability priority: in-memory -> block dates / booked / conflict -> court_time_slots -> default true
         const slotAvailable =
           memOverride?.available !== undefined
             ? memOverride.available
-            : isDateClosed
-            ? false
-            : isSlotBlockedByTime
-            ? false
-            : timeSlotRecord?.is_available !== undefined
-            ? timeSlotRecord.is_available
-            : true;
+            : !isExplicitlyBlocked && !isBooked && !isUnavailable;
 
         // Pricing priority:
         // 1. In-memory temporary override
@@ -365,6 +376,9 @@ export default function Admin_TimeSlotsPricing() {
           time,
           price: slotPrice,
           available: slotAvailable,
+          isBooked,
+          isUnavailable,
+          isBlocked: Boolean(isExplicitlyBlocked),
         });
       });
     });
@@ -684,8 +698,15 @@ export default function Admin_TimeSlotsPricing() {
               <select
                 value={selectedSportId}
                 onChange={(e) => {
-                  setSelectedSportId(e.target.value);
+                  const newSportId = e.target.value;
+                  setSelectedSportId(newSportId);
                   setSelected(null);
+                  const activeSport = sports.find(
+                    (s) => String(s.sport_id) === String(newSportId)
+                  );
+                  if (activeSport?.sport_name?.toLowerCase() === "football") {
+                    setSelectedCourtType("combined");
+                  }
                 }}
               >
                 {sports.length === 0 ? (
@@ -790,32 +811,49 @@ export default function Admin_TimeSlotsPricing() {
 
                         return (
                           <td key={dateKey(d)}>
-                            {slot && (
-                              <button
-                                className={`tsp-slot ${
-                                  !slot.available
-                                    ? "blocked"
-                                    : slot.price === null
-                                    ? "empty"
-                                    : ""
-                                } ${selected?.id === slot.id ? "selected" : ""}`}
-                                onClick={() => {
-                                  setSelected(slot);
-                                  setPrice(slot.price !== null ? String(slot.price) : "");
-                                  setNotice("");
-                                }}
-                              >
-                                {slot.available
-                                  ? slot.price !== null
-                                    ? `₹${slot.price.toLocaleString("en-IN")}`
-                                    : "--"
-                                  : "Blocked"}
+                            {slot && (() => {
+                              const isBooked = Boolean(slot.isBooked);
+                              const isUnavailable = Boolean(slot.isUnavailable);
+                              const isBlocked =
+                                Boolean(slot.isBlocked) ||
+                                (!slot.available && !isBooked && !isUnavailable);
 
-                                {selected?.id === slot.id && (
-                                  <Pencil className="tsp-cell-pencil" size={13} />
-                                )}
-                              </button>
-                            )}
+                              let slotClass = "";
+                              let slotText = "";
+
+                              if (isBooked) {
+                                slotClass = "booked";
+                                slotText = "Booked";
+                              } else if (isUnavailable) {
+                                slotClass = "unavailable";
+                                slotText = "Unavailable";
+                              } else if (isBlocked) {
+                                slotClass = "blocked";
+                                slotText = "Blocked";
+                              } else if (slot.price === null) {
+                                slotClass = "empty";
+                                slotText = "--";
+                              } else {
+                                slotClass = "";
+                                slotText = `₹${slot.price.toLocaleString("en-IN")}`;
+                              }
+
+                              return (
+                                <button
+                                  className={`tsp-slot ${slotClass} ${selected?.id === slot.id ? "selected" : ""}`}
+                                  onClick={() => {
+                                    setSelected(slot);
+                                    setPrice(slot.price !== null ? String(slot.price) : "");
+                                    setNotice("");
+                                  }}
+                                >
+                                  {slotText}
+                                  {selected?.id === slot.id && (
+                                    <Pencil className="tsp-cell-pencil" size={13} />
+                                  )}
+                                </button>
+                              );
+                            })()}
                           </td>
                         );
                       })}
@@ -917,10 +955,22 @@ export default function Admin_TimeSlotsPricing() {
                   <strong>Availability</strong>
                   <span
                     className={
-                      selected.available ? "available-label" : "blocked-label"
+                      selected.isBooked
+                        ? "blocked-label"
+                        : selected.isUnavailable
+                        ? "blocked-label"
+                        : selected.available
+                        ? "available-label"
+                        : "blocked-label"
                     }
                   >
-                    {selected.available ? "Available for booking" : "Blocked"}
+                    {selected.isBooked
+                      ? "Booked"
+                      : selected.isUnavailable
+                      ? "Unavailable (Conflicting court booked)"
+                      : selected.available
+                      ? "Available for booking"
+                      : "Blocked"}
                   </span>
                 </div>
 

@@ -248,6 +248,15 @@ export const bookingRepository = {
 
       const slot = slotRows[0];
 
+      // Row-level lock all slots at this slot_date and start_time across all courts
+      // to serialize concurrent booking attempts on the single physical turf
+      await client.query(
+        `SELECT slot_id FROM court_time_slots
+         WHERE slot_date = $1::DATE AND start_time = $2::TIME
+         FOR UPDATE`,
+        [slot.slot_date, slot.start_time],
+      );
+
       if (!slot.is_available) {
         throw new ConflictError(
           "This time slot is blocked or unavailable for booking",
@@ -281,52 +290,70 @@ export const bookingRepository = {
         );
       }
 
-      // 2. Check if an active booking already exists for this slot_id
-      const existingBookingCheck = await client.query<{ booking_id: string }>(
-        `SELECT booking_id FROM bookings WHERE slot_id = $1 AND booking_status <> 'Cancelled'`,
-        [input.slot_id],
+      // 2. Cross-Court & Cross-Sport Mutual Exclusion on Single Physical Turf
+      // Physical Turf Structure: Court 1 + Court 2 = Combined Court.
+      // - Booking Combined Court requires the entire turf -> conflicts with any active booking of Combined, Court 1, or Court 2.
+      // - Booking Court 1 conflicts with Combined Court or another Court 1 booking (Court 2 remains available).
+      // - Booking Court 2 conflicts with Combined Court or another Court 2 booking (Court 1 remains available).
+      const activeBookingsOnDateAndTime = await client.query<{
+        booking_id: string;
+        court_type: string;
+        sport_id: string;
+        sport_name: string;
+      }>(
+        `SELECT b.booking_id, c.court_type, c.sport_id, sp.sport_name
+         FROM bookings b
+         JOIN court_time_slots s ON s.slot_id = b.slot_id
+         JOIN turf_courts c ON c.court_id = s.court_id
+         JOIN sports sp ON sp.sport_id = c.sport_id
+         WHERE s.slot_date = $1::DATE
+           AND s.start_time = $2::TIME
+           AND b.booking_status <> 'Cancelled'`,
+        [slot.slot_date, slot.start_time],
       );
-      if (existingBookingCheck.rows.length > 0) {
-        throw new ConflictError(
-          "This time slot has already been booked by another customer",
-        );
-      }
 
-      // 3. Mutual exclusion check between single courts and combined court
+      const activeList = activeBookingsOnDateAndTime.rows;
+
       if (slot.court_type === "combined") {
-        const subCourtConflict = await client.query<{ booking_id: string }>(
-          `SELECT b.booking_id FROM bookings b
-           JOIN court_time_slots s ON s.slot_id = b.slot_id
-           JOIN turf_courts c ON c.court_id = s.court_id
-           WHERE s.slot_date = $1::DATE
-             AND s.start_time = $2::TIME
-             AND c.sport_id = $3
-             AND c.court_type IN ('court1', 'court2')
-             AND b.booking_status <> 'Cancelled'
-           LIMIT 1`,
-          [slot.slot_date, slot.start_time, slot.sport_id],
-        );
-        if (subCourtConflict.rows.length > 0) {
+        const hasCombined = activeList.some((b) => b.court_type === "combined");
+        if (hasCombined) {
           throw new ConflictError(
-            "This slot cannot be booked because Court 1 or Court 2 is already booked",
+            "This slot has already been booked by another customer",
           );
         }
-      } else if (slot.court_type === "court1" || slot.court_type === "court2") {
-        const combinedConflict = await client.query<{ booking_id: string }>(
-          `SELECT b.booking_id FROM bookings b
-           JOIN court_time_slots s ON s.slot_id = b.slot_id
-           JOIN turf_courts c ON c.court_id = s.court_id
-           WHERE s.slot_date = $1::DATE
-             AND s.start_time = $2::TIME
-             AND c.sport_id = $3
-             AND c.court_type = 'combined'
-             AND b.booking_status <> 'Cancelled'
-           LIMIT 1`,
-          [slot.slot_date, slot.start_time, slot.sport_id],
+        const hasSubCourt = activeList.find(
+          (b) => b.court_type === "court1" || b.court_type === "court2",
         );
-        if (combinedConflict.rows.length > 0) {
+        if (hasSubCourt) {
+          const courtLabel = hasSubCourt.court_type === "court1" ? "Court 1" : "Court 2";
+          throw new ConflictError(
+            `This Combined Court slot cannot be booked because ${courtLabel} is already booked`,
+          );
+        }
+      } else if (slot.court_type === "court1") {
+        const hasCombined = activeList.some((b) => b.court_type === "combined");
+        if (hasCombined) {
           throw new ConflictError(
             "This slot cannot be booked because the Combined Court is already booked",
+          );
+        }
+        const hasCourt1 = activeList.some((b) => b.court_type === "court1");
+        if (hasCourt1) {
+          throw new ConflictError(
+            "This time slot for Court 1 has already been booked by another customer",
+          );
+        }
+      } else if (slot.court_type === "court2") {
+        const hasCombined = activeList.some((b) => b.court_type === "combined");
+        if (hasCombined) {
+          throw new ConflictError(
+            "This slot cannot be booked because the Combined Court is already booked",
+          );
+        }
+        const hasCourt2 = activeList.some((b) => b.court_type === "court2");
+        if (hasCourt2) {
+          throw new ConflictError(
+            "This time slot for Court 2 has already been booked by another customer",
           );
         }
       }
@@ -688,16 +715,41 @@ export const bookingRepository = {
     if (bookingIds.length === 0) {
       return { deleted_count: 0, deleted_ids: [] };
     }
-    const { rows } = await pool.query<{ booking_id: string }>(
-      `DELETE FROM bookings
-       WHERE booking_id = ANY($1::BIGINT[])
-       RETURNING booking_id`,
-      [bookingIds],
-    );
-    const deletedIds = rows.map((r) => Number(r.booking_id));
-    return {
-      deleted_count: deletedIds.length,
-      deleted_ids: deletedIds,
-    };
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows } = await client.query<{ booking_id: string; slot_id: string }>(
+        `DELETE FROM bookings
+         WHERE booking_id = ANY($1::BIGINT[])
+         RETURNING booking_id, slot_id`,
+        [bookingIds],
+      );
+      const deletedIds = rows.map((r) => Number(r.booking_id));
+      const deletedSlotIds = rows
+        .map((r) => Number(r.slot_id))
+        .filter((n) => Number.isFinite(n) && n > 0);
+
+      if (deletedSlotIds.length > 0) {
+        // Restore court_time_slots.is_available for deleted slots if not explicitly blocked
+        await client.query(
+          `UPDATE court_time_slots
+           SET is_available = TRUE, updated_at = CURRENT_TIMESTAMP
+           WHERE slot_id = ANY($1::BIGINT[])
+             AND blocked_reason IS NULL`,
+          [deletedSlotIds],
+        );
+      }
+
+      await client.query("COMMIT");
+      return {
+        deleted_count: deletedIds.length,
+        deleted_ids: deletedIds,
+      };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   },
 };

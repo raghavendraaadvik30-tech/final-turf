@@ -140,7 +140,70 @@ export async function GET(req: NextRequest) {
                    AND ts.start_time < tbs.end_time
                )
              ) AS is_blocked_by_admin,
-             EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = ts.slot_id) AS is_booked,
+             -- Direct booking on this physical court (across any sport)
+             (
+               CASE
+                 WHEN tc.court_type = 'combined' THEN
+                   EXISTS (
+                     SELECT 1 FROM bookings b
+                     JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+                     JOIN turf_courts c ON c.court_id = cts.court_id
+                     WHERE cts.slot_date = ts.slot_date
+                       AND cts.start_time = ts.start_time
+                       AND c.court_type = 'combined'
+                       AND b.booking_status <> 'Cancelled'
+                   )
+                 WHEN tc.court_type = 'court1' THEN
+                   EXISTS (
+                     SELECT 1 FROM bookings b
+                     JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+                     JOIN turf_courts c ON c.court_id = cts.court_id
+                     WHERE cts.slot_date = ts.slot_date
+                       AND cts.start_time = ts.start_time
+                       AND c.court_type = 'court1'
+                       AND b.booking_status <> 'Cancelled'
+                   )
+                 WHEN tc.court_type = 'court2' THEN
+                   EXISTS (
+                     SELECT 1 FROM bookings b
+                     JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+                     JOIN turf_courts c ON c.court_id = cts.court_id
+                     WHERE cts.slot_date = ts.slot_date
+                       AND cts.start_time = ts.start_time
+                       AND c.court_type = 'court2'
+                       AND b.booking_status <> 'Cancelled'
+                   )
+                 ELSE FALSE
+               END
+             ) AS is_booked,
+             -- Conflicting court booking on single physical turf:
+             -- - If Court 1 or Court 2: unavailable if Combined is booked
+             -- - If Combined: unavailable if Court 1 or Court 2 is booked
+             (
+               CASE
+                 WHEN tc.court_type IN ('court1', 'court2') THEN
+                   EXISTS (
+                     SELECT 1 FROM bookings b
+                     JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+                     JOIN turf_courts c ON c.court_id = cts.court_id
+                     WHERE cts.slot_date = ts.slot_date
+                       AND cts.start_time = ts.start_time
+                       AND c.court_type = 'combined'
+                       AND b.booking_status <> 'Cancelled'
+                   )
+                 WHEN tc.court_type = 'combined' THEN
+                   EXISTS (
+                     SELECT 1 FROM bookings b
+                     JOIN court_time_slots cts ON cts.slot_id = b.slot_id
+                     JOIN turf_courts c ON c.court_id = cts.court_id
+                     WHERE cts.slot_date = ts.slot_date
+                       AND cts.start_time = ts.start_time
+                       AND c.court_type IN ('court1', 'court2')
+                       AND b.booking_status <> 'Cancelled'
+                   )
+                 ELSE FALSE
+               END
+             ) AS is_conflict_unavailable,
              ts.blocked_reason
       FROM court_time_slots ts
       JOIN turf_courts tc ON tc.court_id = ts.court_id
@@ -161,12 +224,14 @@ export async function GET(req: NextRequest) {
       calculated_amount: number | string | null;
       is_blocked_by_admin: boolean;
       is_booked: boolean;
+      is_conflict_unavailable: boolean;
       blocked_reason: string | null;
     }
 
     const availableSlots = (rows as SlotRow[]).map((r) => {
       const isBlocked = Boolean(r.is_blocked_by_admin);
       const isBooked = Boolean(r.is_booked);
+      const isConflictUnavailable = Boolean(r.is_conflict_unavailable);
       const hasConfiguredPrice =
         r.calculated_amount !== null &&
         r.calculated_amount !== undefined &&
@@ -182,8 +247,9 @@ export async function GET(req: NextRequest) {
         start_time: r.start_time.slice(0, 5),
         end_time: r.end_time.slice(0, 5),
         amount: hasConfiguredPrice ? Number(r.calculated_amount) : null,
-        is_available: !isBlocked && !isBooked && hasConfiguredPrice,
+        is_available: !isBlocked && !isBooked && !isConflictUnavailable && hasConfiguredPrice,
         is_booked: isBooked,
+        is_conflict_unavailable: isConflictUnavailable,
         is_blocked: isBlocked,
         blocked_reason: r.blocked_reason,
       };

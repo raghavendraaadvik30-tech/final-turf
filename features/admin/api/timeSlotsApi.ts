@@ -48,6 +48,7 @@ export type TimeSlot = {
   is_available: boolean;
   blocked_reason?: string | null;
   is_booked?: boolean;
+  is_conflict_unavailable?: boolean;
   created_at?: string;
   updated_at?: string;
 };
