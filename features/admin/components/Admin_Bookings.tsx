@@ -144,8 +144,6 @@ export default function Admin_Bookings() {
 
   const handleDeleteSelected = async () => {
     if (selectedIds.length === 0) return;
-    const confirmMsg = `Are you sure you want to permanently delete ${selectedIds.length} selected booking record(s) from the database? This action cannot be undone.`;
-    if (!window.confirm(confirmMsg)) return;
 
     try {
       setActionBusy(true);
@@ -156,13 +154,13 @@ export default function Admin_Bookings() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.message || "Failed to delete selected bookings");
+        console.error("Failed to delete selected bookings:", data?.message);
+        return;
       }
-      alert(`Successfully deleted ${selectedIds.length} booking(s) from the database.`);
       setSelectedIds([]);
       await loadBookings();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Failed to delete selected bookings");
+      console.error("Failed to delete selected bookings:", err);
     } finally {
       setActionBusy(false);
     }
