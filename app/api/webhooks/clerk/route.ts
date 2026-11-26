@@ -1,6 +1,7 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/server/db/pool";
+import { evictRoleCache, evictUserCaches } from "@/server/lib/guards";
 
 /**
  * @swagger
@@ -38,15 +39,13 @@ export async function POST(req: NextRequest) {
       }
 
       case "user.updated": {
-        // The current users table only stores clerk_id.
-        // No additional profile fields need updating.
+        if (data?.id) evictRoleCache(data.id);
         break;
       }
 
       case "user.deleted": {
-        // Do not automatically delete the database record.
-        // Users may have related turf bookings and other records.
-        // Preserve the record until a safe deletion strategy is implemented.
+        if (data?.id) evictUserCaches(data.id);
+        // Preserve DB booking history; record remains until explicit cleanup.
         break;
       }
 

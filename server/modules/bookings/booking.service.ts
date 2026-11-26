@@ -28,7 +28,12 @@ export const bookingService = {
     const booking = await bookingRepository.findById(id);
     if (!booking) throw new NotFoundError("Booking not found");
 
-    if (!isAdmin && clerkId && booking.user_id !== null) {
+    if (!isAdmin) {
+      if (!clerkId || booking.user_id === null) {
+        throw new ForbiddenError(
+          "You do not have permission to view this booking",
+        );
+      }
       try {
         const user = await userService.getByClerkId(clerkId);
         if (booking.user_id !== user.user_id) {
@@ -38,6 +43,9 @@ export const bookingService = {
         }
       } catch (err) {
         if (err instanceof ForbiddenError) throw err;
+        throw new ForbiddenError(
+          "You do not have permission to view this booking",
+        );
       }
     }
 

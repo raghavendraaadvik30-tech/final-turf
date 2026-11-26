@@ -3,14 +3,12 @@
 
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
 import { ChevronDown, FileText, CirclePlus } from "lucide-react";
 
 import "../user.css";
 
 export default function User_Header() {
   const { user, isLoaded, isSignedIn } = useUser();
-  const router = useRouter();
 
   const name =
     user?.firstName || user?.username || "My Profile";
@@ -29,30 +27,11 @@ export default function User_Header() {
           className="user-header__brand"
           aria-label="GameSpot home"
         >
-          <span className="user-header__logo" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none">
-              <path
-                d="M24 2.8 43 13.4v21.2L24 45.2 5 34.6V13.4L24 2.8Z"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
-              <path
-                d="m24 12 10.5 6v12L24 36l-10.5-6V18L24 12Z"
-                stroke="currentColor"
-                strokeWidth="2.5"
-              />
-              <circle cx="24" cy="24" r="4" fill="currentColor" />
-            </svg>
-          </span>
-
-          <span className="user-header__brand-copy">
-            <span className="user-header__brand-name">
-              GAME<span>SPOT</span>
-            </span>
-            <span className="user-header__tagline">
-              PLAY MORE. BOOK SMART.
-            </span>
-          </span>
+          <img
+            src="/logo-light.png"
+            alt="GameSpot"
+            className="user-header__logo-img"
+          />
         </Link>
 
         <nav
@@ -61,24 +40,20 @@ export default function User_Header() {
         >
           {isLoaded && isSignedIn && (
             <>
-              <div
+              <Link
+                href="/profile"
                 className="user-header__profile"
-                onClick={() => router.push("/profile")}
-                style={{ cursor: "pointer" }}
+                style={{ cursor: "pointer", textDecoration: "none" }}
               >
                 <span className="user-header__avatar">
                   {initials}
                 </span>
 
-                <button
-                  type="button"
-                  className="user-header__profile-button"
-                  onClick={() => router.push("/profile")}
-                >
+                <span className="user-header__profile-button">
                   <span>{name === "My Profile" ? name : "My Profile"}</span>
                   <ChevronDown size={16} />
-                </button>
-              </div>
+                </span>
+              </Link>
 
               <Link
                 href="/invoices"
@@ -90,14 +65,13 @@ export default function User_Header() {
 
               <span className="user-header__divider" />
 
-              <button
-                type="button"
+              <Link
+                href="/my-bookings"
                 className="user-header__book-button"
-                onClick={() => router.push("/my-bookings")}
               >
                 <CirclePlus size={17} />
                 <span>Bookings</span>
-              </button>
+              </Link>
             </>
           )}
 

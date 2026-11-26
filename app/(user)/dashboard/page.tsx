@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import User_Dashboard from "@/features/user/components/User_Dashboard";
 import { requireAuth } from "@/server/lib/guards";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardPage() {
   try {
     const user = await requireAuth();

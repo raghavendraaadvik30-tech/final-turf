@@ -466,23 +466,18 @@
 /* Branding */
 
 .gamespot-admin-brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    min-width: 0;
+    justify-content: center;
+    width: fit-content;
     text-decoration: none;
 }
 
-.gamespot-admin-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    width: 48px;
-    height: 48px;
-
-    color: #58A900;
+.gamespot-admin-logo-img {
+    display: block;
+    height: 76px;
+    width: 185px;
+    object-fit: fill;
 }
 
 .gamespot-admin-logo svg {
@@ -643,11 +638,12 @@
     }
 
     .gamespot-admin-brand {
-        justify-content: center;
+        justify-self: center;
     }
 
-    .gamespot-admin-brand-text h2 {
-        font-size: 22px;
+    .gamespot-admin-logo-img {
+        height: 56px;
+        width: 136px;
     }
 
     .gamespot-admin-navigation {

@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   getSports,
-  getTurfs,
   type Sport,
-  type Turf,
 } from "@/features/admin/api/sportsCourtsApi";
 import SportsPanel from "./sports-courts/SportsPanel";
 import CourtTypesPanel from "./sports-courts/CourtTypesPanel";
@@ -13,22 +11,22 @@ import CourtTypesPanel from "./sports-courts/CourtTypesPanel";
 
 export default function Admin_SportsCourts() {
   const [sports, setSports] = useState<Sport[]>([]);
-  const [turfs, setTurfs] = useState<Turf[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadSports = useCallback(async () => {
     try {
+      setError("");
       setSports(await getSports());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load sports");
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadSports();
-    getTurfs()
-      .then(setTurfs)
-      .catch(() => setTurfs([]));
   }, [loadSports]);
 
   return (
@@ -41,10 +39,27 @@ export default function Admin_SportsCourts() {
         
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadSports}
+            className="rounded-lg bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <SportsPanel sports={sports} onChanged={loadSports} />
+        {loading ? (
+          <div className="rounded-2xl border border-lime-200 bg-white p-6 text-center text-sm text-slate-500">
+            Loading...
+          </div>
+        ) : (
+          <SportsPanel sports={sports} onChanged={loadSports} />
+        )}
         <CourtTypesPanel />
       </div>
 

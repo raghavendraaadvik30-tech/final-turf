@@ -46,19 +46,24 @@ export default function User_Invoice({ bookingId }: UserInvoiceProps) {
 
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
         setLoading(true);
+        setError(null);
 
         let targetId = bookingId ? bookingId.replace(/\D/g, "") || bookingId : "";
 
         // If no bookingId provided (e.g. accessed via /invoices), find user's most recent booking
         if (!targetId) {
-          const myRes = await fetch("/api/bookings/my-bookings?limit=1");
-          const myJson = await myRes.json();
+          const myRes = await fetch("/api/bookings/my-bookings?limit=1", { cache: "no-store" });
+          const myJson = await myRes.json().catch(() => ({}));
+          if (!myRes.ok || !myJson?.success) {
+            throw new Error(myJson?.message || "Failed to load invoice");
+          }
           if (myJson?.data?.bookings?.[0]?.booking_id) {
             targetId = String(myJson.data.bookings[0].booking_id);
           }
@@ -69,8 +74,11 @@ export default function User_Invoice({ bookingId }: UserInvoiceProps) {
           return;
         }
 
-        const res = await fetch(`/api/bookings/${targetId}`);
-        const json = await res.json();
+        const res = await fetch(`/api/bookings/${targetId}`, { cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.message || "Failed to load invoice");
+        }
         if (active && json?.data) {
           const b = json.data;
           const courtName =
@@ -101,7 +109,9 @@ export default function User_Invoice({ bookingId }: UserInvoiceProps) {
           });
         }
       } catch (err) {
-        console.error("Failed to load invoice booking", err);
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load invoice");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -115,8 +125,26 @@ export default function User_Invoice({ bookingId }: UserInvoiceProps) {
     return (
       <main className="invoice-page">
         <div className="invoice-card" style={{ textAlign: "center", padding: "40px 20px" }}>
-          <h1>Loading invoice...</h1>
-          <p style={{ color: "#64748b" }}>Fetching actual database booking details</p>
+          <h1>Loading...</h1>
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="invoice-page">
+        <div className="invoice-card" style={{ textAlign: "center", padding: "40px 20px" }}>
+          <h1>Unable to load invoice</h1>
+          <p style={{ color: "#dc2626", margin: "12px 0 20px" }}>{error}</p>
+          <button
+            type="button"
+            className="booking-scan-dismiss"
+            style={{ width: "auto", padding: "10px 20px" }}
+            onClick={() => router.push("/my-bookings")}
+          >
+            Back to My Bookings
+          </button>
         </div>
       </main>
     );

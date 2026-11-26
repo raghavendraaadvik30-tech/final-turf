@@ -34,16 +34,13 @@ export type UnifiedBlockedItem = {
 };
 
 export async function fetchClosures(turfId?: string): Promise<Closure[]> {
-  try {
-    const url = turfId ? `/api/closures?turf_id=${turfId}&limit=100` : `/api/closures?limit=100`;
-    const res = await fetch(url, { cache: "no-store" });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) return [];
-    return json?.data?.closures ?? json?.data ?? [];
-  } catch (err) {
-    console.error("Failed to fetch closures:", err);
-    return [];
+  const url = turfId ? `/api/closures?turf_id=${turfId}&limit=100` : `/api/closures?limit=100`;
+  const res = await fetch(url, { cache: "no-store" });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.message || "Failed to fetch closures");
   }
+  return json?.data?.closures ?? json?.data ?? [];
 }
 
 export async function createClosure(payload: {
@@ -72,18 +69,15 @@ export async function deleteClosure(id: number): Promise<void> {
 }
 
 export async function fetchBlockedSlots(turfId?: string): Promise<BlockedSlot[]> {
-  try {
-    const url = turfId
-      ? `/api/blocked-slots?turf_id=${turfId}&limit=100`
-      : `/api/blocked-slots?limit=100`;
-    const res = await fetch(url, { cache: "no-store" });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) return [];
-    return json?.data?.blocked_slots ?? json?.data ?? [];
-  } catch (err) {
-    console.error("Failed to fetch blocked slots:", err);
-    return [];
+  const url = turfId
+    ? `/api/blocked-slots?turf_id=${turfId}&limit=100`
+    : `/api/blocked-slots?limit=100`;
+  const res = await fetch(url, { cache: "no-store" });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.message || "Failed to fetch blocked slots");
   }
+  return json?.data?.blocked_slots ?? json?.data ?? [];
 }
 
 export async function createBlockedSlot(payload: {

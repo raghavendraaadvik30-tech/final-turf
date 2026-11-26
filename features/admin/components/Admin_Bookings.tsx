@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
-  CalendarDays,
   Download,
   UserRound,
   Phone,
@@ -14,13 +13,9 @@ import {
   Eye,
   XCircle,
   AlertCircle,
-  Filter,
-  DollarSign,
-  TrendingUp,
-  CreditCard,
-  Hash,
   Banknote,
   Trash2,
+  Loader2,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Booking, AdminBookingStats } from "@/server/modules/bookings/booking.types";
@@ -55,11 +50,21 @@ export default function Admin_Bookings() {
     pending_utr_count: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [actionBusy, setActionBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [processingId, setProcessingId] = useState<number | null>(null);
+  const [processingAction, setProcessingAction] = useState<
+    "accept" | "reject" | "collect" | null
+  >(null);
+  const [deletingSelected, setDeletingSelected] = useState(false);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState<string>("ALL");
   const [dateFilter, setDateFilter] = useState<string>("");
 
@@ -142,11 +147,94 @@ export default function Admin_Bookings() {
     );
   };
 
+  // Debounce search input to prevent per-keystroke API bursts
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const loadBookings = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = options?.silent ?? false;
+      try {
+        if (!silent) {
+          setRefreshing(true);
+        }
+        setLoadError(null);
+
+        const params = new URLSearchParams();
+        params.set("limit", "100");
+        if (paymentFilter !== "ALL") params.set("payment_status", paymentFilter);
+        if (dateFilter) params.set("booking_date", dateFilter);
+        if (debouncedSearch) params.set("search", debouncedSearch);
+
+        const res = await fetch(`/api/admin/bookings?${params.toString()}`, {
+          cache: "no-store",
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.message || "Failed to load bookings");
+        }
+
+        if (json?.data?.bookings) {
+          setBookings(json.data.bookings);
+        }
+        if (json?.data?.stats) {
+          setStats(json.data.stats);
+        }
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load bookings";
+        if (!silent) {
+          setLoadError(message);
+        }
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [paymentFilter, dateFilter, debouncedSearch]
+  );
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
+
+  // Auto-sync new bookings without requiring manual refresh
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "visible" &&
+        processingId === null &&
+        !deletingSelected
+      ) {
+        loadBookings({ silent: true });
+      }
+    }, 15_000);
+
+    const onFocus = () => {
+      if (processingId === null && !deletingSelected) {
+        loadBookings({ silent: true });
+      }
+    };
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [loadBookings, processingId, deletingSelected]);
+
   const handleDeleteSelected = async () => {
-    if (selectedIds.length === 0) return;
+    if (selectedIds.length === 0 || deletingSelected) return;
 
     try {
-      setActionBusy(true);
+      setDeletingSelected(true);
+      setFeedback(null);
       const res = await fetch("/api/admin/bookings", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
@@ -154,48 +242,30 @@ export default function Admin_Bookings() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        console.error("Failed to delete selected bookings:", data?.message);
-        return;
+        throw new Error(data?.message || "Failed to delete selected bookings");
       }
+      const deletedSet = new Set(selectedIds);
+      setBookings((prev) =>
+        prev.filter((b) => !deletedSet.has(Number(b.booking_id)))
+      );
       setSelectedIds([]);
-      await loadBookings();
+      setFeedback({
+        type: "success",
+        message: data?.message || "Selected bookings deleted.",
+      });
+      await loadBookings({ silent: true });
     } catch (err: unknown) {
-      console.error("Failed to delete selected bookings:", err);
+      setFeedback({
+        type: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Failed to delete selected bookings",
+      });
     } finally {
-      setActionBusy(false);
+      setDeletingSelected(false);
     }
   };
-
-  const loadBookings = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      params.set("limit", "100");
-      if (statusFilter !== "ALL") params.set("booking_status", statusFilter);
-      if (paymentFilter !== "ALL") params.set("payment_status", paymentFilter);
-      if (dateFilter) params.set("booking_date", dateFilter);
-      if (searchTerm.trim()) params.set("search", searchTerm.trim());
-
-      const res = await fetch(`/api/admin/bookings?${params.toString()}`, {
-        cache: "no-store",
-      });
-      const json = await res.json();
-      if (json?.data?.bookings) {
-        setBookings(json.data.bookings);
-      }
-      if (json?.data?.stats) {
-        setStats(json.data.stats);
-      }
-    } catch (err) {
-      console.error("Failed to load admin bookings from backend", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, paymentFilter, dateFilter, searchTerm]);
-
-  useEffect(() => {
-    loadBookings();
-  }, [loadBookings]);
 
   // Set default collection amount when viewBooking changes
   useEffect(() => {
@@ -210,8 +280,12 @@ export default function Admin_Bookings() {
 
   // Accept booking (UPI verification or Pay at Turf confirmation)
   async function handleAccept(bookingId: number) {
+    if (processingId === bookingId) return;
     try {
-      setActionBusy(true);
+      setProcessingId(bookingId);
+      setProcessingAction("accept");
+      setFeedback(null);
+
       const res = await fetch(`/api/admin/bookings/${bookingId}/accept`, {
         method: "PATCH",
       });
@@ -219,24 +293,45 @@ export default function Admin_Bookings() {
       if (!res.ok) {
         throw new Error(json?.message || "Failed to accept booking");
       }
-      if (viewBooking?.booking_id === bookingId) {
-        setViewBooking(json.data);
+
+      const updated: Booking | undefined = json?.data;
+      if (updated) {
+        setBookings((prev) =>
+          prev.map((b) =>
+            Number(b.booking_id) === Number(bookingId) ? updated : b
+          )
+        );
+        if (viewBooking?.booking_id === bookingId) {
+          setViewBooking(updated);
+        }
       }
-      await loadBookings();
-    } catch (err: any) {
-      alert(err?.message || "Accept failed");
+      setFeedback({
+        type: "success",
+        message: `Booking #${bookingId} accepted successfully.`,
+      });
+      void loadBookings({ silent: true });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Accept failed",
+      });
     } finally {
-      setActionBusy(false);
+      setProcessingId(null);
+      setProcessingAction(null);
     }
   }
 
   // Reject booking with reason
   async function handleReject(bookingId: number, defaultReason?: string) {
+    if (processingId === bookingId) return;
     const reason =
       defaultReason?.trim() ||
       "Invalid UTR / Transaction not found / Rejected by administrator";
     try {
-      setActionBusy(true);
+      setProcessingId(bookingId);
+      setProcessingAction("reject");
+      setFeedback(null);
+
       const res = await fetch(`/api/admin/bookings/${bookingId}/reject`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -246,27 +341,51 @@ export default function Admin_Bookings() {
       if (!res.ok) {
         throw new Error(json?.message || "Failed to reject booking");
       }
-      if (viewBooking?.booking_id === bookingId) {
-        setViewBooking(json.data);
+
+      const updated: Booking | undefined = json?.data;
+      if (updated) {
+        setBookings((prev) =>
+          prev.map((b) =>
+            Number(b.booking_id) === Number(bookingId) ? updated : b
+          )
+        );
+        if (viewBooking?.booking_id === bookingId) {
+          setViewBooking(updated);
+        }
       }
-      await loadBookings();
-    } catch (err: any) {
-      alert(err?.message || "Reject failed");
+      setFeedback({
+        type: "success",
+        message: `Booking #${bookingId} rejected and slot released.`,
+      });
+      void loadBookings({ silent: true });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Reject failed",
+      });
     } finally {
-      setActionBusy(false);
+      setProcessingId(null);
+      setProcessingAction(null);
     }
   }
 
   // Mark Payment Received (Venue collection for Pay at Turf or remaining balance)
   async function handleMarkPaymentReceived(bookingId: number) {
+    if (processingId === bookingId) return;
     const num = Number(amountToCollect);
     if (isNaN(num) || num <= 0) {
-      alert("Please enter a valid positive payment amount.");
+      setFeedback({
+        type: "error",
+        message: "Please enter a valid positive payment amount.",
+      });
       return;
     }
 
     try {
-      setActionBusy(true);
+      setProcessingId(bookingId);
+      setProcessingAction("collect");
+      setFeedback(null);
+
       const res = await fetch(`/api/admin/bookings/${bookingId}/collect-payment`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -276,15 +395,31 @@ export default function Admin_Bookings() {
       if (!res.ok) {
         throw new Error(json?.message || "Failed to record payment");
       }
-      if (viewBooking?.booking_id === bookingId) {
-        setViewBooking(json.data);
+
+      const updated: Booking | undefined = json?.data;
+      if (updated) {
+        setBookings((prev) =>
+          prev.map((b) =>
+            Number(b.booking_id) === Number(bookingId) ? updated : b
+          )
+        );
+        if (viewBooking?.booking_id === bookingId) {
+          setViewBooking(updated);
+        }
       }
-      alert("Payment successfully recorded!");
-      await loadBookings();
-    } catch (err: any) {
-      alert(err?.message || "Collection failed");
+      setFeedback({
+        type: "success",
+        message: `Payment collected for booking #${bookingId}.`,
+      });
+      void loadBookings({ silent: true });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Collection failed",
+      });
     } finally {
-      setActionBusy(false);
+      setProcessingId(null);
+      setProcessingAction(null);
     }
   }
 
@@ -361,10 +496,10 @@ export default function Admin_Bookings() {
               color: "#334155",
               border: "1px solid #cbd5e1",
             }}
-            onClick={loadBookings}
-            disabled={loading}
+            onClick={() => loadBookings()}
+            disabled={refreshing}
           >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />{" "}
+            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />{" "}
             Refresh
           </button>
           <button
@@ -628,28 +763,6 @@ export default function Admin_Bookings() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <label style={{ fontSize: 12, fontWeight: 600, color: "#475569" }}>
-            Status:
-          </label>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              fontSize: 13,
-            }}
-          >
-            <option value="ALL">All Status</option>
-            <option value="Pending">Pending</option>
-            <option value="Confirmed">Confirmed</option>
-            <option value="Completed">Completed</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, color: "#475569" }}>
             Payment:
           </label>
           <select
@@ -672,18 +785,105 @@ export default function Admin_Bookings() {
         </div>
       </div>
 
+      {/* FEEDBACK & ERROR BANNERS */}
+      {feedback && (
+        <div
+          role="status"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            padding: "10px 14px",
+            borderRadius: 10,
+            marginBottom: 14,
+            background: feedback.type === "success" ? "#f0fdf4" : "#fef2f2",
+            border:
+              feedback.type === "success"
+                ? "1px solid #bbf7d0"
+                : "1px solid #fecaca",
+            color: feedback.type === "success" ? "#166534" : "#991b1b",
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {feedback.type === "success" ? (
+              <CircleCheck size={16} />
+            ) : (
+              <AlertCircle size={16} />
+            )}
+            {feedback.message}
+          </span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            style={{
+              border: "none",
+              background: "transparent",
+              cursor: "pointer",
+              color: "inherit",
+              fontWeight: 700,
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {loadError && (
+        <div
+          role="alert"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            padding: "10px 14px",
+            borderRadius: 10,
+            marginBottom: 14,
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#991b1b",
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <AlertCircle size={16} />
+            {loadError}
+          </span>
+          <button
+            type="button"
+            onClick={() => loadBookings()}
+            style={{
+              border: "none",
+              background: "#dc2626",
+              color: "#fff",
+              borderRadius: 6,
+              padding: "5px 12px",
+              cursor: "pointer",
+              fontWeight: 700,
+              fontSize: 12,
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* BOOKINGS TABLE */}
       <div className="gs-bookings-card">
         <div className="gs-bookings-card-heading">
           <div>
             <h2>Booking Management</h2>
-            <p>Live bookings directly from PostgreSQL database.</p>
+            <p>View, verify, and manage customer bookings.</p>
           </div>
           {selectedIds.length > 0 && (
             <button
               type="button"
               onClick={handleDeleteSelected}
-              disabled={actionBusy}
+              disabled={deletingSelected}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -695,12 +895,15 @@ export default function Admin_Bookings() {
                 padding: "8px 16px",
                 fontWeight: 700,
                 fontSize: 13,
-                cursor: "pointer",
+                cursor: deletingSelected ? "not-allowed" : "pointer",
+                opacity: deletingSelected ? 0.7 : 1,
                 boxShadow: "0 2px 6px rgba(220, 38, 38, 0.3)",
               }}
             >
               <Trash2 size={16} />
-              Delete Selected ({selectedIds.length})
+              {deletingSelected
+                ? "Deleting..."
+                : `Delete Selected (${selectedIds.length})`}
             </button>
           )}
         </div>
@@ -762,7 +965,7 @@ export default function Admin_Bookings() {
               {loading ? (
                 <tr>
                   <td colSpan={16} className="gs-empty-state">
-                    Loading bookings from PostgreSQL database...
+                    Loading...
                   </td>
                 </tr>
               ) : bookings.length === 0 ? (
@@ -782,6 +985,13 @@ export default function Admin_Bookings() {
                   const isSelected = selectedIds.includes(
                     Number(booking.booking_id)
                   );
+
+                  const isRowProcessing =
+                    processingId === Number(booking.booking_id);
+                  const isAccepting =
+                    isRowProcessing && processingAction === "accept";
+                  const isRejecting =
+                    isRowProcessing && processingAction === "reject";
 
                   return (
                     <tr
@@ -1018,23 +1228,35 @@ export default function Admin_Bookings() {
                                 ? "Cancelled booking cannot be accepted"
                                 : "Accept Booking"
                             }
-                            disabled={!isPendingApproval || actionBusy}
+                            disabled={!isPendingApproval || isRowProcessing}
                             onClick={() => handleAccept(booking.booking_id)}
                             style={{
                               background: isPendingApproval ? "#16a34a" : "#e2e8f0",
                               border: "none",
                               borderRadius: 6,
                               padding: "5px 10px",
-                              cursor: isPendingApproval ? "pointer" : "not-allowed",
+                              cursor:
+                                isPendingApproval && !isRowProcessing
+                                  ? "pointer"
+                                  : "not-allowed",
                               color: isPendingApproval ? "#ffffff" : "#94a3b8",
                               fontSize: 12,
                               fontWeight: 700,
                               display: "flex",
                               alignItems: "center",
                               gap: 4,
+                              opacity: isAccepting ? 0.85 : 1,
                             }}
                           >
-                            <CircleCheck size={14} /> Accept
+                            {isAccepting ? (
+                              <>
+                                <Loader2 size={14} className="animate-spin" /> Accepting...
+                              </>
+                            ) : (
+                              <>
+                                <CircleCheck size={14} /> Accept
+                              </>
+                            )}
                           </button>
 
                           {/* 3. REJECT */}
@@ -1045,7 +1267,7 @@ export default function Admin_Bookings() {
                                 ? "Booking already cancelled"
                                 : "Reject Booking"
                             }
-                            disabled={isCancelled || actionBusy}
+                            disabled={isCancelled || isRowProcessing}
                             onClick={() => {
                               const reason = booking.utr_number
                                 ? "Invalid UTR / Transaction not found in bank statement"
@@ -1057,16 +1279,28 @@ export default function Admin_Bookings() {
                               border: "none",
                               borderRadius: 6,
                               padding: "5px 10px",
-                              cursor: !isCancelled ? "pointer" : "not-allowed",
+                              cursor:
+                                !isCancelled && !isRowProcessing
+                                  ? "pointer"
+                                  : "not-allowed",
                               color: !isCancelled ? "#ffffff" : "#94a3b8",
                               fontSize: 12,
                               fontWeight: 700,
                               display: "flex",
                               alignItems: "center",
                               gap: 4,
+                              opacity: isRejecting ? 0.85 : 1,
                             }}
                           >
-                            <CircleX size={14} /> Reject
+                            {isRejecting ? (
+                              <>
+                                <Loader2 size={14} className="animate-spin" /> Rejecting...
+                              </>
+                            ) : (
+                              <>
+                                <CircleX size={14} /> Reject
+                              </>
+                            )}
                           </button>
                         </div>
                       </td>
@@ -1091,7 +1325,7 @@ export default function Admin_Bookings() {
         )}
 
         <div className="gs-bookings-footer">
-          Showing {bookings.length} database records
+          Showing {bookings.length} booking{bookings.length === 1 ? "" : "s"}
         </div>
       </div>
 
@@ -1447,7 +1681,10 @@ export default function Admin_Bookings() {
                     </div>
                     <button
                       type="button"
-                      disabled={actionBusy}
+                      disabled={
+                        processingId === viewBooking.booking_id &&
+                        processingAction === "collect"
+                      }
                       onClick={() =>
                         handleMarkPaymentReceived(viewBooking.booking_id)
                       }
@@ -1458,12 +1695,19 @@ export default function Admin_Bookings() {
                         borderRadius: 6,
                         border: "none",
                         fontWeight: 700,
-                        cursor: "pointer",
+                        cursor:
+                          processingId === viewBooking.booking_id &&
+                          processingAction === "collect"
+                            ? "not-allowed"
+                            : "pointer",
                         fontSize: 13,
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {actionBusy ? "Saving..." : "Mark Payment Received"}
+                      {processingId === viewBooking.booking_id &&
+                      processingAction === "collect"
+                        ? "Saving..."
+                        : "Mark Payment Received"}
                     </button>
                   </div>
                 </div>

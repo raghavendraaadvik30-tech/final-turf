@@ -13,7 +13,7 @@ export default function Home_Footer() {
                             aria-label="GameSpot Home"
                         >
                             <img
-                                src="/logo.svg"
+                                src="/logo.jpeg"
                                 alt="GameSpot Logo"
                                 className="gamespot-footer__logo-img"
                             />

@@ -18,7 +18,7 @@ import {
   createBlockedSlot,
   deleteBlockedSlot,
 } from "@/features/admin/api/blockDatesApi";
-import { getTurfs, createTurf } from "@/features/admin/api/turfApi";
+import { getTurfs } from "@/features/admin/api/turfApi";
 import "../admin.css";
 
 type BlockedDateItem = {
@@ -106,28 +106,18 @@ export default function Admin_BlockDate() {
 
       let tId = targetTurfId || turfId;
       if (!tId) {
-        let turfsList = await getTurfs();
-        if (turfsList.length === 0) {
-          try {
-            const created = await createTurf({
-              email: "admin@gamespot.com",
-              contact_number: "9876543210",
-              location: "GameSpot Arena - Bengaluru",
-            });
-            if (created?.turf_id) {
-              turfsList = [created];
-            }
-          } catch {
-            // ignore
-          }
-        }
+        const turfsList = await getTurfs();
         if (turfsList.length > 0) {
           tId = turfsList[0].turf_id;
           setTurfId(tId);
         }
       }
 
-      if (!tId) return;
+      if (!tId) {
+        setErrorMsg("No turf configured yet. Please add a turf in the Turfs tab first.");
+        setBlockedDates([]);
+        return;
+      }
 
       const [closuresData, blockedSlotsData] = await Promise.all([
         fetchClosures(tId),
@@ -556,7 +546,7 @@ export default function Admin_BlockDate() {
               onClick={addBlockedDate}
               disabled={busy}
             >
-              {busy ? "Saving to Database..." : "Confirm Block Date"}
+              {busy ? "Saving..." : "Confirm Block Date"}
             </button>
           </section>
         </div>

@@ -17,7 +17,7 @@ import {
   Info,
 } from "lucide-react";
 
-import User_Payment, { type PaymentDetails } from "./User_Payment";
+import User_Payment from "./User_Payment";
 import "../user.css";
 
 function formatTimeTo24h(timeStr: string): string {
@@ -80,16 +80,28 @@ function BookingDetailsContent() {
   // Dynamic booking price fetched from court_time_slots / price rules
   const [pricePerSlot, setPricePerSlot] = useState<number | null>(null);
   const [slotDetails, setSlotDetails] = useState<any[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(true);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [isDateClosed, setIsDateClosed] = useState(false);
   const [closureReason, setClosureReason] = useState("");
 
   useEffect(() => {
-    if (!date) return;
+    if (!date) {
+      setSlotsLoading(false);
+      return;
+    }
     let active = true;
     (async () => {
       try {
-        const res = await fetch(`/api/public/slots?date=${date}`);
-        const json = await res.json();
+        setSlotsLoading(true);
+        setSlotsError(null);
+        const res = await fetch(`/api/public/slots?date=${date}`, {
+          cache: "no-store",
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.message || "Failed to load slot details");
+        }
         if (active) {
           if (json?.data?.is_closed) {
             setIsDateClosed(true);
@@ -131,8 +143,15 @@ function BookingDetailsContent() {
             }
           }
         }
-      } catch {
-        // Fallback
+      } catch (err) {
+        if (active) {
+          setSlotsError(
+            err instanceof Error ? err.message : "Failed to load slot pricing"
+          );
+          setSlotDetails([]);
+        }
+      } finally {
+        if (active) setSlotsLoading(false);
       }
     })();
     return () => {
@@ -219,20 +238,15 @@ function BookingDetailsContent() {
       return;
     }
 
-    const payment: PaymentDetails = {
-      venue,
-      date,
-      time: selectedTimes.join(", "),
-      amount: paymentAmount,
-      paymentType,
-      slots: slotDetails.map((s) => ({
-        slot_id: Number(s.slot_id),
-        start_time: s.start_time,
-        amount: Number(s.amount),
-      })),
-      phone: phone.trim(),
-      userName: user?.fullName || user?.firstName || "Customer",
-    };
+    if (slotsLoading) {
+      return;
+    }
+
+    if (slotsError || slotDetails.length === 0 || totalAmount <= 0) {
+      alert(slotsError || "Selected slots are no longer available. Please re-select your slots.");
+      router.push("/dashboard");
+      return;
+    }
 
     // Open the existing payment component
     setShowPayment(true);
@@ -481,13 +495,32 @@ function BookingDetailsContent() {
               </div>
             )}
 
+            {slotsError && (
+              <div
+                style={{
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  color: "#991b1b",
+                  padding: "12px 16px",
+                  borderRadius: 10,
+                  marginTop: 16,
+                  fontWeight: 600,
+                  fontSize: 13,
+                }}
+              >
+                {slotsError}
+              </div>
+            )}
+
             <button
               type="button"
               className="booking-pay-button"
-              disabled={!termsAccepted || totalHours === 0 || isDateClosed}
+              disabled={!termsAccepted || totalHours === 0 || isDateClosed || slotsLoading || Boolean(slotsError) || totalAmount <= 0}
               onClick={handlePayNow}
             >
-              {paymentType === "pay_at_turf" ? (
+              {slotsLoading ? (
+                "Loading..."
+              ) : paymentType === "pay_at_turf" ? (
                 <>
                   Confirm Booking (Pay at Turf)
                   <ArrowRight size={19} />
@@ -514,6 +547,7 @@ function BookingDetailsContent() {
             amount: paymentAmount,
             paymentType,
             phone: phone.trim(),
+            userName: user?.fullName || user?.firstName || user?.username || "",
             slots: slotDetails.map((s) => ({
               slot_id: Number(s.slot_id),
               start_time: s.start_time,
@@ -533,7 +567,7 @@ export default function User_BookingDetails() {
     <Suspense
       fallback={
         <main className="booking-details-page">
-          <p>Loading booking details...</p>
+          <p>Loading...</p>
         </main>
       }
     >

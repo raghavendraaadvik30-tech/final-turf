@@ -5,19 +5,10 @@ import { useUser, useClerk } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import {
   User,
-  ShieldCheck,
   Trash2,
   LogOut,
-  Mail,
-  Phone,
-  Calendar,
   CheckCircle2,
   AlertTriangle,
-  Pencil,
-  Check,
-  X,
-  Lock,
-  Smartphone,
   ShieldAlert,
   Loader2,
   Camera,
@@ -30,14 +21,6 @@ export default function User_Profile() {
   const { signOut } = useClerk();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"profile" | "security">("profile");
-
-  // Edit profile state
-  const [isEditing, setIsEditing] = useState(false);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [username, setUsername] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -58,55 +41,6 @@ export default function User_Profile() {
     } catch (err) {
       console.error("Logout failed:", err);
       router.push("/");
-    }
-  };
-
-  // Start Editing
-  const startEditing = () => {
-    setFirstName(user?.firstName || "");
-    setLastName(user?.lastName || "");
-    setUsername(user?.username || "");
-    setFeedback(null);
-    setIsEditing(true);
-  };
-
-  // Cancel Editing
-  const cancelEditing = () => {
-    setIsEditing(false);
-    setFeedback(null);
-  };
-
-  // Save Profile Changes
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-
-    setIsSaving(true);
-    setFeedback(null);
-
-    try {
-      await user.update({
-        firstName: firstName.trim() || undefined,
-        lastName: lastName.trim() || undefined,
-        username: username.trim() || undefined,
-      });
-
-      setFeedback({
-        type: "success",
-        message: "Profile updated successfully!",
-      });
-      setIsEditing(false);
-    } catch (err: any) {
-      console.error("Profile update failed:", err);
-      setFeedback({
-        type: "error",
-        message:
-          err?.errors?.[0]?.message ||
-          err?.message ||
-          "Failed to update profile. Please try again.",
-      });
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -170,7 +104,7 @@ export default function User_Profile() {
         <div className="gs-profile-container" style={{ padding: "80px 20px", justifyContent: "center" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "14px" }}>
             <Loader2 className="animate-spin" size={36} color="#58A900" />
-            <p style={{ color: "#64748B", fontSize: "15px", fontWeight: 600 }}>Loading profile details...</p>
+            <p style={{ color: "#64748B", fontSize: "15px", fontWeight: 600 }}>Loading...</p>
           </div>
         </div>
       </main>
@@ -201,20 +135,15 @@ export default function User_Profile() {
     );
   }
 
-  const displayName =
-    user.fullName ||
-    [user.firstName, user.lastName].filter(Boolean).join(" ") ||
-    user.username ||
-    "Customer";
+  const email = user.primaryEmailAddress?.emailAddress || "Not provided";
+  const displayName = user.username || "Customer";
 
   const initials = (
-    user.firstName?.[0] ||
     user.username?.[0] ||
+    user.primaryEmailAddress?.emailAddress?.[0] ||
     "U"
   ).toUpperCase();
 
-  const email = user.primaryEmailAddress?.emailAddress || "Not provided";
-  const phone = user.primaryPhoneNumber?.phoneNumber || "Not provided";
   const userRole = (user.publicMetadata?.role as string) || "Customer";
   const memberSince = user.createdAt
     ? new Date(user.createdAt).toLocaleDateString("en-US", {
@@ -223,13 +152,6 @@ export default function User_Profile() {
         day: "numeric",
       })
     : "N/A";
-
-  const lastSignIn = user.lastSignInAt
-    ? new Date(user.lastSignInAt).toLocaleString("en-US", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
-    : "Active session";
 
   return (
     <main className="gs-profile-page">
@@ -244,20 +166,10 @@ export default function User_Profile() {
           <nav className="gs-profile-nav" aria-label="Profile tabs">
             <button
               type="button"
-              onClick={() => setActiveTab("profile")}
-              className={`gs-profile-nav-item ${activeTab === "profile" ? "active" : ""}`}
+              className="gs-profile-nav-item active"
             >
               <User size={18} />
               <span>Profile</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("security")}
-              className={`gs-profile-nav-item ${activeTab === "security" ? "active" : ""}`}
-            >
-              <ShieldCheck size={18} />
-              <span>Security</span>
             </button>
           </nav>
 
@@ -314,330 +226,130 @@ export default function User_Profile() {
             </div>
           )}
 
-          {activeTab === "profile" && (
-            <>
-              {/* Header */}
-              <div className="gs-profile-header">
-                <h1 className="gs-profile-title">Profile details</h1>
-                <p className="gs-profile-subtitle">
-                  Manage your personal details and account settings.
-                </p>
-              </div>
+          {/* Header */}
+          <div className="gs-profile-header">
+            <h1 className="gs-profile-title">Profile details</h1>
+            <p className="gs-profile-subtitle">
+              Manage your personal details and account settings.
+            </p>
+          </div>
 
-              {/* Hero / Avatar Card */}
-              <div className="gs-profile-hero-card">
-                <div className="gs-profile-hero-left">
-                  <div className="gs-avatar-container">
-                    {user.imageUrl ? (
-                      <img
-                        src={user.imageUrl}
-                        alt={displayName}
-                        className="gs-avatar-img"
-                      />
-                    ) : (
-                      <span className="gs-avatar-initials">{initials}</span>
-                    )}
+          {/* Hero / Avatar Card */}
+          <div className="gs-profile-hero-card">
+            <div className="gs-profile-hero-left">
+              <div className="gs-avatar-container">
+                {user.imageUrl ? (
+                  <img
+                    src={user.imageUrl}
+                    alt={displayName}
+                    className="gs-avatar-img"
+                  />
+                ) : (
+                  <span className="gs-avatar-initials">{initials}</span>
+                )}
 
-                    <label
-                      htmlFor="profile-photo-input"
-                      className="gs-avatar-overlay-btn"
-                      title="Update photo"
-                    >
-                      <Camera size={14} />
-                    </label>
-                    <input
-                      id="profile-photo-input"
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoUpload}
-                      style={{ display: "none" }}
-                      disabled={isUploadingPhoto}
-                    />
-                  </div>
-
-                  <div className="gs-profile-hero-info">
-                    <h3 className="gs-profile-hero-name">{displayName}</h3>
-                    <p className="gs-profile-hero-email">{email}</p>
-                    <div className="gs-profile-badges">
-                      <span className="gs-badge gs-badge--role">
-                        {userRole}
-                      </span>
-                      <span className="gs-badge gs-badge--status">
-                        <span className="gs-badge-dot" />
-                        Active
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  {!isEditing ? (
-                    <button
-                      type="button"
-                      className="gs-btn gs-btn-secondary"
-                      onClick={startEditing}
-                    >
-                      <Pencil size={15} />
-                      <span>Edit Profile</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="gs-btn gs-btn-secondary"
-                      onClick={cancelEditing}
-                      disabled={isSaving}
-                    >
-                      <X size={15} />
-                      <span>Cancel</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Edit Mode Form vs Display Mode */}
-              {isEditing ? (
-                <form
-                  onSubmit={handleSaveProfile}
-                  className="gs-profile-section"
+                <label
+                  htmlFor="profile-photo-input"
+                  className="gs-avatar-overlay-btn"
+                  title="Update photo"
                 >
-                  <div className="gs-profile-section-header">
-                    <h3 className="gs-profile-section-title">
-                      Edit Information
-                    </h3>
-                  </div>
-
-                  <div className="gs-profile-details-grid">
-                    <div className="gs-detail-card">
-                      <label className="gs-detail-label">First Name</label>
-                      <input
-                        type="text"
-                        className="gs-detail-input"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="Enter first name"
-                        disabled={isSaving}
-                      />
-                    </div>
-
-                    <div className="gs-detail-card">
-                      <label className="gs-detail-label">Last Name</label>
-                      <input
-                        type="text"
-                        className="gs-detail-input"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        placeholder="Enter last name"
-                        disabled={isSaving}
-                      />
-                    </div>
-
-                    <div className="gs-detail-card">
-                      <label className="gs-detail-label">Username</label>
-                      <input
-                        type="text"
-                        className="gs-detail-input"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        placeholder="Enter username"
-                        disabled={isSaving}
-                      />
-                    </div>
-
-                    <div className="gs-detail-card">
-                      <span className="gs-detail-label">Email Address</span>
-                      <div className="gs-detail-value">
-                        {email}
-                        <span className="gs-verified-badge">
-                          <CheckCircle2 size={12} />
-                          Verified
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ marginTop: "20px", display: "flex", gap: "12px" }}>
-                    <button
-                      type="submit"
-                      className="gs-btn gs-btn-primary"
-                      disabled={isSaving}
-                    >
-                      {isSaving ? (
-                        <>
-                          <Loader2 size={16} className="animate-spin" />
-                          <span>Saving...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check size={16} />
-                          <span>Save Changes</span>
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="gs-btn gs-btn-secondary"
-                      onClick={cancelEditing}
-                      disabled={isSaving}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div className="gs-profile-section">
-                  <div className="gs-profile-section-header">
-                    <h3 className="gs-profile-section-title">
-                      Personal Information
-                    </h3>
-                  </div>
-
-                  <div className="gs-profile-details-grid">
-                    <div className="gs-detail-card">
-                      <span className="gs-detail-label">Full Name</span>
-                      <span className="gs-detail-value">{displayName}</span>
-                    </div>
-
-                    <div className="gs-detail-card">
-                      <span className="gs-detail-label">Username</span>
-                      <span className="gs-detail-value">
-                        {user.username || "Not set"}
-                      </span>
-                    </div>
-
-                    <div className="gs-detail-card">
-                      <span className="gs-detail-label">Email Address</span>
-                      <span className="gs-detail-value">
-                        {email}
-                        {user.primaryEmailAddress?.verification?.status ===
-                          "verified" && (
-                          <span className="gs-verified-badge">
-                            <CheckCircle2 size={12} />
-                            Verified
-                          </span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="gs-detail-card">
-                      <span className="gs-detail-label">Phone Number</span>
-                      <span className="gs-detail-value">{phone}</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Account Details Section */}
-              <div className="gs-profile-section">
-                <div className="gs-profile-section-header">
-                  <h3 className="gs-profile-section-title">
-                    Account Details
-                  </h3>
-                </div>
-
-                <div className="gs-profile-details-grid">
-                  <div className="gs-detail-card">
-                    <span className="gs-detail-label">Account Role</span>
-                    <span className="gs-detail-value">{userRole}</span>
-                  </div>
-
-                  <div className="gs-detail-card">
-                    <span className="gs-detail-label">Account Status</span>
-                    <span className="gs-detail-value" style={{ color: "#16A34A" }}>
-                      Active & Verified
-                    </span>
-                  </div>
-
-                  <div className="gs-detail-card">
-                    <span className="gs-detail-label">Member Since</span>
-                    <span className="gs-detail-value">{memberSince}</span>
-                  </div>
-
-                  <div className="gs-detail-card">
-                    <span className="gs-detail-label">User ID</span>
-                    <span
-                      className="gs-detail-value"
-                      style={{ fontSize: "13px", fontFamily: "monospace", color: "#64748B" }}
-                    >
-                      {user.id}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {activeTab === "security" && (
-            <>
-              {/* Header */}
-              <div className="gs-profile-header">
-                <h1 className="gs-profile-title">Security Settings</h1>
-                <p className="gs-profile-subtitle">
-                  Review authentication methods, credentials, and account protection.
-                </p>
+                  <Camera size={14} />
+                </label>
+                <input
+                  id="profile-photo-input"
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  style={{ display: "none" }}
+                  disabled={isUploadingPhoto}
+                />
               </div>
 
-              <div className="gs-security-list">
-                <div className="gs-security-item">
-                  <div className="gs-security-item-left">
-                    <div className="gs-security-icon-circle">
-                      <Lock size={20} />
-                    </div>
-                    <div>
-                      <h4 className="gs-security-title">
-                        Authentication Provider
-                      </h4>
-                      <p className="gs-security-desc">
-                        Secured through Clerk multi-factor authentication
-                      </p>
-                    </div>
-                  </div>
-                  <span className="gs-badge gs-badge--role">Protected</span>
-                </div>
-
-                <div className="gs-security-item">
-                  <div className="gs-security-item-left">
-                    <div className="gs-security-icon-circle">
-                      <Smartphone size={20} />
-                    </div>
-                    <div>
-                      <h4 className="gs-security-title">
-                        Two-Factor Authentication
-                      </h4>
-                      <p className="gs-security-desc">
-                        {user.twoFactorEnabled
-                          ? "2FA is active on your account"
-                          : "Extra layer of security for logins"}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className="gs-badge"
-                    style={{
-                      background: user.twoFactorEnabled ? "#DCFCE7" : "#F3F4F6",
-                      color: user.twoFactorEnabled ? "#15803D" : "#64748B",
-                    }}
-                  >
-                    {user.twoFactorEnabled ? "Enabled" : "Not configured"}
+              <div className="gs-profile-hero-info">
+                <h3 className="gs-profile-hero-name">{displayName}</h3>
+                <p className="gs-profile-hero-email">{email}</p>
+                <div className="gs-profile-badges">
+                  <span className="gs-badge gs-badge--role">
+                    {userRole}
+                  </span>
+                  <span className="gs-badge gs-badge--status">
+                    <span className="gs-badge-dot" />
+                    Active
                   </span>
                 </div>
-
-                <div className="gs-security-item">
-                  <div className="gs-security-item-left">
-                    <div className="gs-security-icon-circle">
-                      <Calendar size={20} />
-                    </div>
-                    <div>
-                      <h4 className="gs-security-title">Last Activity</h4>
-                      <p className="gs-security-desc">
-                        Last signed in at {lastSignIn}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="gs-badge gs-badge--status">Active Session</span>
-                </div>
               </div>
-            </>
-          )}
+            </div>
+          </div>
+
+          {/* Personal Information Section */}
+          <div className="gs-profile-section">
+            <div className="gs-profile-section-header">
+              <h3 className="gs-profile-section-title">
+                Personal Information
+              </h3>
+            </div>
+
+            <div className="gs-profile-details-grid">
+              <div className="gs-detail-card">
+                <span className="gs-detail-label">Username</span>
+                <span className="gs-detail-value">
+                  {user.username || "Not set"}
+                </span>
+              </div>
+
+              <div className="gs-detail-card">
+                <span className="gs-detail-label">Email Address</span>
+                <span className="gs-detail-value">
+                  {email}
+                  {user.primaryEmailAddress?.verification?.status ===
+                    "verified" && (
+                    <span className="gs-verified-badge">
+                      <CheckCircle2 size={12} />
+                      Verified
+                    </span>
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Account Details Section */}
+          <div className="gs-profile-section">
+            <div className="gs-profile-section-header">
+              <h3 className="gs-profile-section-title">
+                Account Details
+              </h3>
+            </div>
+
+            <div className="gs-profile-details-grid">
+              <div className="gs-detail-card">
+                <span className="gs-detail-label">Account Role</span>
+                <span className="gs-detail-value">{userRole}</span>
+              </div>
+
+              <div className="gs-detail-card">
+                <span className="gs-detail-label">Account Status</span>
+                <span className="gs-detail-value" style={{ color: "#16A34A" }}>
+                  Active & Verified
+                </span>
+              </div>
+
+              <div className="gs-detail-card">
+                <span className="gs-detail-label">Member Since</span>
+                <span className="gs-detail-value">{memberSince}</span>
+              </div>
+
+              <div className="gs-detail-card">
+                <span className="gs-detail-label">User ID</span>
+                <span
+                  className="gs-detail-value"
+                  style={{ fontSize: "13px", fontFamily: "monospace", color: "#64748B" }}
+                >
+                  {user.id}
+                </span>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
 

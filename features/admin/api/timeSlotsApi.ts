@@ -56,18 +56,33 @@ export type TimeSlot = {
 /* ---------------- Price Rules (Recurring Weekly) ---------------- */
 
 export async function getPriceRules(courtId?: number): Promise<PriceRule[]> {
-  try {
-    const url = courtId
-      ? `/api/price-rules?court_id=${courtId}&limit=100`
-      : `/api/price-rules?limit=100`;
-    const res = await fetch(url, { cache: "no-store" });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) return [];
-    return json?.data?.price_rules ?? json?.data ?? [];
-  } catch (err) {
-    console.error("Failed to fetch price rules:", err);
-    return [];
+  const url = courtId
+    ? `/api/price-rules?court_id=${courtId}&limit=100`
+    : `/api/price-rules?limit=100`;
+  const res = await fetch(url, { cache: "no-store" });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.message || "Failed to fetch price rules");
   }
+  return json?.data?.price_rules ?? json?.data ?? [];
+}
+
+export async function savePriceRulesBulk(payload: {
+  court_id: number;
+  day_of_week: number | null;
+  start_times: string[];
+  price: number;
+}): Promise<{ updated: number }> {
+  const res = await fetch("/api/price-rules/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.message || "Failed to update price rules");
+  }
+  return json?.data ?? json;
 }
 
 export async function savePriceRule(payload: {
@@ -124,23 +139,20 @@ export async function getPriceOverrides(
   fromDate?: string,
   toDate?: string,
 ): Promise<PriceOverride[]> {
-  try {
-    const params = new URLSearchParams();
-    if (courtId) params.set("court_id", String(courtId));
-    if (fromDate) params.set("from_date", fromDate);
-    if (toDate) params.set("to_date", toDate);
-    params.set("limit", "100");
+  const params = new URLSearchParams();
+  if (courtId) params.set("court_id", String(courtId));
+  if (fromDate) params.set("from_date", fromDate);
+  if (toDate) params.set("to_date", toDate);
+  params.set("limit", "100");
 
-    const res = await fetch(`/api/price-overrides?${params.toString()}`, {
-      cache: "no-store",
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) return [];
-    return json?.data?.price_overrides ?? json?.data ?? [];
-  } catch (err) {
-    console.error("Failed to fetch price overrides:", err);
-    return [];
+  const res = await fetch(`/api/price-overrides?${params.toString()}`, {
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.message || "Failed to fetch price overrides");
   }
+  return json?.data?.price_overrides ?? json?.data ?? [];
 }
 
 export async function savePriceOverride(payload: {
@@ -203,23 +215,20 @@ export async function getTimeSlots(
   fromDate?: string,
   toDate?: string,
 ): Promise<TimeSlot[]> {
-  try {
-    const params = new URLSearchParams();
-    if (courtId) params.set("court_id", String(courtId));
-    if (fromDate) params.set("from_date", fromDate);
-    if (toDate) params.set("to_date", toDate);
-    params.set("limit", "200");
+  const params = new URLSearchParams();
+  if (courtId) params.set("court_id", String(courtId));
+  if (fromDate) params.set("from_date", fromDate);
+  if (toDate) params.set("to_date", toDate);
+  params.set("limit", "200");
 
-    const res = await fetch(`/api/time-slots?${params.toString()}`, {
-      cache: "no-store",
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) return [];
-    return json?.data?.time_slots ?? json?.data ?? [];
-  } catch (err) {
-    console.error("Failed to fetch time slots:", err);
-    return [];
+  const res = await fetch(`/api/time-slots?${params.toString()}`, {
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.message || "Failed to fetch time slots");
   }
+  return json?.data?.time_slots ?? json?.data ?? [];
 }
 
 export async function updateTimeSlot(

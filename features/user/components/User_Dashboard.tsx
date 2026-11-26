@@ -155,18 +155,21 @@ export default function User_Booking() {
 
   const [phoneNumber, setPhoneNumber] = useState("");
   const [dbSlots, setDbSlots] = useState<any[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [closedDates, setClosedDates] = useState<{ date: string; title: string }[]>([]);
   const [isDateClosed, setIsDateClosed] = useState(false);
   const [closureReason, setClosureReason] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
 
   // Load public closures on mount
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const res = await fetch("/api/public/closures");
-        const json = await res.json();
-        if (active && json?.data?.closures) {
+        const res = await fetch("/api/public/closures", { cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (active && res.ok && json?.data?.closures) {
           setClosedDates(
             json.data.closures.map((c: any) => ({
               date: c.closure_date,
@@ -174,7 +177,9 @@ export default function User_Booking() {
             }))
           );
         }
-      } catch {}
+      } catch {
+        // Non-blocking: slot check below still enforces closures per selected date
+      }
     })();
     return () => {
       active = false;
@@ -186,9 +191,16 @@ export default function User_Booking() {
     let active = true;
     (async () => {
       try {
+        setSlotsLoading(true);
+        setSlotsError(null);
         const dateStr = dateKey(selectedDate);
-        const res = await fetch(`/api/public/slots?date=${dateStr}`);
-        const json = await res.json();
+        const res = await fetch(`/api/public/slots?date=${dateStr}`, {
+          cache: "no-store",
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.message || "Failed to load available slots");
+        }
         if (active) {
           if (json?.data?.is_closed) {
             setIsDateClosed(true);
@@ -201,14 +213,26 @@ export default function User_Booking() {
             setDbSlots(json?.data?.slots || []);
           }
         }
-      } catch {
-        // network or server fallback
+      } catch (err) {
+        if (active) {
+          setSlotsError(
+            err instanceof Error ? err.message : "Failed to load available slots"
+          );
+          setDbSlots([]);
+        }
+      } finally {
+        if (active) setSlotsLoading(false);
       }
     })();
+
+    const onFocus = () => setReloadTick((t) => t + 1);
+    window.addEventListener("focus", onFocus);
+
     return () => {
       active = false;
+      window.removeEventListener("focus", onFocus);
     };
-  }, [selectedDate]);
+  }, [selectedDate, reloadTick]);
 
   // Initialize the calendar using the current date.
 
@@ -278,7 +302,7 @@ export default function User_Booking() {
 
         <div className="booking-selection-container">
 
-          <p>Loading your booking details...</p>
+          <p>Loading...</p>
 
         </div>
 
@@ -1012,7 +1036,45 @@ export default function User_Booking() {
               </div>
             )}
 
-            {timeGroups.map((group) => (
+            {slotsLoading && dbSlots.length === 0 ? (
+              <div style={{ padding: "24px 0", textAlign: "center", color: "#64748b", fontWeight: 600 }}>
+                Loading...
+              </div>
+            ) : slotsError ? (
+              <div
+                style={{
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  color: "#991b1b",
+                  padding: "14px 16px",
+                  borderRadius: 12,
+                  marginBottom: 16,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{slotsError}</span>
+                <button
+                  type="button"
+                  onClick={() => setReloadTick((t) => t + 1)}
+                  style={{
+                    border: "none",
+                    background: "#dc2626",
+                    color: "#fff",
+                    borderRadius: 8,
+                    padding: "6px 12px",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (
+            timeGroups.map((group) => (
 
               <div className="booking-time-group" key={group.label}>
 
@@ -1075,7 +1137,8 @@ export default function User_Booking() {
 
               </div>
 
-            ))}
+            ))
+            )}
 
             {/* Continue */}
 

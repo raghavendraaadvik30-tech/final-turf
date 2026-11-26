@@ -185,12 +185,10 @@ export const clerkAppearance = {
       },
     },
     footerPages: {
-      marginTop: "2px",
-      padding: "0",
+      display: "none !important",
     },
     footerPagesLink: {
-      color: "#83958c !important",
-      fontSize: "0.68rem",
+      display: "none !important",
     },
     identityPreviewText: {
       color: "#f7faf5 !important",

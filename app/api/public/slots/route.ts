@@ -1,8 +1,30 @@
-import { NextRequest } from "next/server";
-import { handleApiError, ok } from "@/server/lib/api-response";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { handleApiError } from "@/server/lib/api-response";
 import { timeSlotRepository } from "@/server/modules/time-slots/time-slot.repository";
-import { courtRepository } from "@/server/modules/courts/court.repository";
 import { pool } from "@/server/db/pool";
+
+const publicSlotsQuerySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "date must be in YYYY-MM-DD format")
+    .optional(),
+  slot_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "slot_date must be in YYYY-MM-DD format")
+    .optional(),
+  sport_id: z.coerce.number().int().positive().optional(),
+  court_id: z.coerce.number().int().positive().optional(),
+});
+
+function getTodayIstYmd(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
 
 /**
  * @swagger
@@ -34,81 +56,67 @@ import { pool } from "@/server/db/pool";
  */
 export async function GET(req: NextRequest) {
   try {
-    const searchParams = req.nextUrl.searchParams;
-    const courtIdParam = searchParams.get("court_id");
-    const sportIdParam = searchParams.get("sport_id");
-    const dateParam = searchParams.get("date") || searchParams.get("slot_date");
+    const parsed = publicSlotsQuerySchema.parse(
+      Object.fromEntries(req.nextUrl.searchParams),
+    );
+    const targetDate = parsed.date || parsed.slot_date || getTodayIstYmd();
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const targetDate = dateParam || todayStr;
-
-    // Check if the entire date is closed in turf_closures
-    const closureCheck = await pool.query<{ title: string; closure_type: string }>(
+    // Run closure check and court ID lookup in parallel
+    const closurePromise = pool.query<{ title: string; closure_type: string }>(
       `SELECT title, closure_type FROM turf_closures WHERE closure_date = $1::DATE LIMIT 1`,
       [targetDate],
     );
+
+    const courtsPromise = parsed.court_id
+      ? Promise.resolve({ rows: [{ court_id: String(parsed.court_id) }] })
+      : parsed.sport_id
+      ? pool.query<{ court_id: string }>(
+          `SELECT court_id FROM turf_courts WHERE sport_id = $1 ORDER BY court_id ASC LIMIT 50`,
+          [parsed.sport_id],
+        )
+      : pool.query<{ court_id: string }>(
+          `SELECT court_id FROM turf_courts ORDER BY court_id ASC LIMIT 50`,
+        );
+
+    const [closureCheck, courtsResult] = await Promise.all([
+      closurePromise,
+      courtsPromise,
+    ]);
+
     if (closureCheck.rows.length > 0) {
       const closure = closureCheck.rows[0];
-      return ok("Turf is closed on this date", {
-        date: targetDate,
-        is_closed: true,
-        closure_reason: closure.title || closure.closure_type || "Closed by Admin",
-        slots: [],
-      });
-    }
-
-    // 1. Resolve matching courts
-    let courtIds: number[] = [];
-    if (courtIdParam) {
-      courtIds = [parseInt(courtIdParam, 10)];
-    } else if (sportIdParam) {
-      const courtsResult = await courtRepository.findAll({
-        page: 1,
-        limit: 50,
-        sport_id: parseInt(sportIdParam, 10),
-        sort_by: "court_id",
-        order: "asc",
-      });
-      courtIds = courtsResult.courts.map((c) => c.court_id);
-    } else {
-      const courtsResult = await courtRepository.findAll({
-        page: 1,
-        limit: 50,
-        sort_by: "court_id",
-        order: "asc",
-      });
-      courtIds = courtsResult.courts.map((c) => c.court_id);
-    }
-
-    // 2. Ensure slots exist for this date for each court (auto-generate if missing)
-    for (const courtId of courtIds) {
-      const { rows } = await pool.query<{ count: string }>(
-        `SELECT COUNT(*) FROM court_time_slots WHERE court_id = $1 AND slot_date = $2`,
-        [courtId, targetDate],
+      return NextResponse.json(
+        {
+          success: true,
+          message: "Turf is closed on this date",
+          data: {
+            date: targetDate,
+            is_closed: true,
+            closure_reason: closure.title || closure.closure_type || "Closed by Admin",
+            slots: [],
+          },
+        },
+        { headers: { "Cache-Control": "no-store" } },
       );
-      if (Number(rows[0]?.count ?? 0) === 0) {
-        // Auto-generate 1-hour slots from 6 AM to 10 PM
-        for (let h = 6; h < 22; h++) {
-          const startTime = `${String(h).padStart(2, "0")}:00`;
-          const endTime = `${String(h + 1).padStart(2, "0")}:00`;
-          const amount = await timeSlotRepository.calculatePrice(
-            courtId,
-            targetDate,
-            startTime,
-          );
-          await timeSlotRepository.upsertGeneratedSlot(
-            courtId,
-            targetDate,
-            startTime,
-            endTime,
-            amount,
-          );
-        }
-      }
     }
+
+    const courtIds = courtsResult.rows.map((c) => Number(c.court_id));
+    if (courtIds.length === 0) {
+      return NextResponse.json(
+        {
+          success: true,
+          message: "Available slots fetched successfully",
+          data: { date: targetDate, slots: [] },
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    // Batch-insert missing 1-hour slots (6 AM - 10 PM) for any court with 0 slots on targetDate
+    await timeSlotRepository.ensureMissingSlotsForDate(courtIds, targetDate);
 
     // 3. Fetch all slots for this date with live calculated price, booking status, and block status
-    const queryConditions: string[] = [`ts.slot_date = $1`];
+    const queryConditions: string[] = [`ts.slot_date = $1::DATE`];
     const queryValues: unknown[] = [targetDate];
 
     if (courtIds.length > 0) {
@@ -255,10 +263,17 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return ok("Available slots fetched successfully", {
-      date: targetDate,
-      slots: availableSlots,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Available slots fetched successfully",
+        data: {
+          date: targetDate,
+          slots: availableSlots,
+        },
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return handleApiError(error);
   }

@@ -82,7 +82,11 @@ export const blockedSlotService = {
              updated_at = CURRENT_TIMESTAMP
          WHERE slot_date = $2::DATE
            AND start_time >= $3::TIME AND start_time < $4::TIME
-           AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+           AND NOT EXISTS (
+             SELECT 1 FROM bookings b
+             WHERE b.slot_id = court_time_slots.slot_id
+               AND b.booking_status <> 'Cancelled'
+           )`,
         [input.reason || "Blocked Slot", input.blocked_date, input.start_time, input.end_time],
       ).catch(() => {});
     }
@@ -175,7 +179,7 @@ export const blockedSlotService = {
     const deleted = await blockedSlotRepository.delete(id);
     if (!deleted) throw new NotFoundError("Blocked slot not found");
 
-    // Sync: Restore unbooked slots in this time window back to available
+    // Sync: Restore unbooked slots in this time window unless covered by a closure or another active block
     await pool.query(
       `UPDATE court_time_slots
        SET is_available = TRUE,
@@ -183,7 +187,22 @@ export const blockedSlotService = {
            updated_at = CURRENT_TIMESTAMP
        WHERE slot_date = $1::DATE
          AND start_time >= $2::TIME AND start_time < $3::TIME
-         AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+         AND NOT EXISTS (
+           SELECT 1 FROM bookings b
+           WHERE b.slot_id = court_time_slots.slot_id
+             AND b.booking_status <> 'Cancelled'
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM turf_closures tc
+           WHERE tc.closure_date = court_time_slots.slot_date
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM turf_blocked_slots tbs
+           WHERE tbs.blocked_date = court_time_slots.slot_date
+             AND tbs.is_blocked = TRUE
+             AND court_time_slots.start_time >= tbs.start_time
+             AND court_time_slots.start_time < tbs.end_time
+         )`,
       [slot.blocked_date, slot.start_time, slot.end_time],
     ).catch(() => {});
   },

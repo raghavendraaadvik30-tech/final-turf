@@ -1,4 +1,5 @@
 import { ForbiddenError, NotFoundError } from "@/server/lib/errors";
+import { evictUserCaches } from "@/server/lib/guards";
 import { clerkClient } from "@clerk/nextjs/server";
 import { userRepository } from "./user.repository";
 import type { PaginatedUsers, User } from "./user.types";
@@ -23,14 +24,7 @@ export const userService = {
   },
 
   async getByClerkId(clerkId: string): Promise<User> {
-    let user = await userRepository.findByClerkId(clerkId);
-    if (
-      !user &&
-      process.env.NODE_ENV === "development" &&
-      (clerkId === "user_dev_admin" || clerkId === "user_test_001")
-    ) {
-      user = await userRepository.create(clerkId);
-    }
+    const user = await userRepository.findByClerkId(clerkId);
     if (!user) throw new NotFoundError("User not found");
     return user;
   },
@@ -87,6 +81,7 @@ export const userService = {
       throw new NotFoundError("User record could not be deleted");
     }
 
+    evictUserCaches(clerkId);
     return deleted;
   },
 };

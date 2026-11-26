@@ -15,17 +15,14 @@ import {
 import {
   getSports,
   getCourts,
-  createCourt,
-  updateCourt,
   getPriceRules,
-  savePriceRule,
+  savePriceRulesBulk,
   deletePriceRule,
   getPriceOverrides,
   savePriceOverride,
   deletePriceOverride,
   getTimeSlots,
   updateTimeSlot,
-  generateTimeSlots,
   ensureCourtExists,
   type Sport,
   type Court,
@@ -130,6 +127,7 @@ export default function Admin_TimeSlotsPricing() {
 
   const [notice, setNotice] = useState("");
   const [bulkNotice, setBulkNotice] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
 
   // In-memory slot overrides (key -> { price, available })
@@ -142,6 +140,7 @@ export default function Admin_TimeSlotsPricing() {
     let active = true;
     (async () => {
       try {
+        setLoadError("");
         const [sportList, courtList, turfsList] = await Promise.all([
           getSports(),
           getCourts(),
@@ -157,7 +156,11 @@ export default function Admin_TimeSlotsPricing() {
           setTurfId(turfsList[0].turf_id);
         }
       } catch (err) {
-        console.error("Failed to load sports/courts from backend", err);
+        if (active) {
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load sports and courts",
+          );
+        }
       }
     })();
     return () => {
@@ -221,41 +224,61 @@ export default function Admin_TimeSlotsPricing() {
     [start]
   );
 
-  // Load price rules, date overrides, actual time slots and closures for active court from Neon DB
+  // Load closures and blocked slots once per turfId (independent of week shift)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [closuresData, blockedSlotsData] = await Promise.all([
+          fetchClosures(turfId || undefined),
+          fetchBlockedSlots(turfId || undefined),
+        ]);
+        if (active) {
+          setClosures(closuresData);
+          setBlockedSlots(blockedSlotsData);
+        }
+      } catch (err) {
+        if (active) {
+          setLoadError(err instanceof Error ? err.message : "Failed to load blocked dates");
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [turfId]);
+
+  // Load price rules, date overrides, and time slots for active court & displayed week
   useEffect(() => {
     if (!activeCourt?.court_id) {
       setPriceRules([]);
       setPriceOverrides([]);
       setTimeSlots([]);
-      setClosures([]);
-      setBlockedSlots([]);
       return;
     }
     let active = true;
     (async () => {
       try {
         setRulesLoading(true);
+        setLoadError("");
         const fromDate = dateKey(days[0]);
         const toDate = dateKey(days[7]);
 
-        const [rules, overrides, slotsData, closuresData, blockedSlotsData] =
-          await Promise.all([
-            getPriceRules(Number(activeCourt.court_id)),
-            getPriceOverrides(Number(activeCourt.court_id), fromDate, toDate),
-            getTimeSlots(Number(activeCourt.court_id), fromDate, toDate),
-            fetchClosures(turfId || undefined),
-            fetchBlockedSlots(turfId || undefined),
-          ]);
+        const [rules, overrides, slotsData] = await Promise.all([
+          getPriceRules(Number(activeCourt.court_id)),
+          getPriceOverrides(Number(activeCourt.court_id), fromDate, toDate),
+          getTimeSlots(Number(activeCourt.court_id), fromDate, toDate),
+        ]);
 
         if (active) {
           setPriceRules(rules);
           setPriceOverrides(overrides);
           setTimeSlots(slotsData);
-          setClosures(closuresData);
-          setBlockedSlots(blockedSlotsData);
         }
       } catch (err) {
-        console.error("Failed to load pricing data from database", err);
+        if (active) {
+          setLoadError(err instanceof Error ? err.message : "Failed to load pricing data");
+        }
       } finally {
         if (active) setRulesLoading(false);
       }
@@ -263,7 +286,7 @@ export default function Admin_TimeSlotsPricing() {
     return () => {
       active = false;
     };
-  }, [activeCourt?.court_id, days, turfId]);
+  }, [activeCourt?.court_id, days]);
 
   // Base price from backend court configuration (turf_courts table default price ONLY)
   const basePrice = useMemo<number | null>(() => {
@@ -429,7 +452,7 @@ export default function Admin_TimeSlotsPricing() {
 
     try {
       setBusy(true);
-      setNotice("Saving date override to database...");
+      setNotice("Saving...");
 
       const court = await resolveCourt();
       const startTime24 = timeLabelTo24h(selected.time);
@@ -490,7 +513,7 @@ export default function Admin_TimeSlotsPricing() {
       }
 
       // Delete weekly rule if present
-      const dayOfWeek = new Date(selected.date).getDay();
+      const dayOfWeek = new Date(`${selected.date}T12:00:00`).getDay();
       const matchRule = priceRules.find(
         (r) =>
           Number(r.court_id) === Number(court.court_id) &&
@@ -613,21 +636,19 @@ export default function Admin_TimeSlotsPricing() {
 
     try {
       setBusy(true);
-      setBulkNotice("Saving weekly price rules to database...");
+      setBulkNotice("Saving...");
 
       const court = await resolveCourt();
 
-      // Save weekly recurring rules (day_of_week: null = every day) to slot_price_rules!
-      for (const t of targetTimes) {
-        await savePriceRule({
-          court_id: Number(court.court_id),
-          day_of_week: null,
-          start_time: timeLabelTo24h(t),
-          price: amount,
-        });
-      }
+      // Batch upsert weekly recurring rules in a single API call
+      await savePriceRulesBulk({
+        court_id: Number(court.court_id),
+        day_of_week: null,
+        start_times: targetTimes.map(timeLabelTo24h),
+        price: amount,
+      });
 
-      // Refresh weekly rules and slots from Neon DB
+      // Refresh weekly rules and slots
       const fromDate = dateKey(days[0]);
       const toDate = dateKey(days[7]);
       const [freshRules, freshSlots] = await Promise.all([
@@ -679,7 +700,7 @@ export default function Admin_TimeSlotsPricing() {
             Manage operating hours, availability and pricing for your turf
             {rulesLoading ? (
               <span className="ml-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                Loading rules from Neon...
+                Loading...
               </span>
             ) : priceRules.length > 0 ? (
               <span className="ml-2 inline-block rounded bg-lime-100 px-2 py-0.5 text-xs font-semibold text-lime-800">
@@ -687,6 +708,11 @@ export default function Admin_TimeSlotsPricing() {
               </span>
             ) : null}
           </p>
+          {loadError && (
+            <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 border border-red-200">
+              {loadError}
+            </p>
+          )}
         </div>
       </div>
 
@@ -710,10 +736,7 @@ export default function Admin_TimeSlotsPricing() {
                 }}
               >
                 {sports.length === 0 ? (
-                  <>
-                    <option value="1">Football</option>
-                    <option value="2">Cricket</option>
-                  </>
+                  <option value="">No sports available</option>
                 ) : (
                   sports.map((s) => (
                     <option key={String(s.sport_id)} value={String(s.sport_id)}>
@@ -1042,7 +1065,7 @@ export default function Admin_TimeSlotsPricing() {
             </label>
 
             <button className="primary full" onClick={applyBulk} disabled={busy}>
-              {busy ? "Saving to DB..." : "Apply to 8 Dates"}
+              {busy ? "Saving..." : "Apply to 8 Dates"}
             </button>
 
             {bulkNotice && (

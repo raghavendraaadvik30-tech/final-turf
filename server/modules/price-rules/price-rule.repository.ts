@@ -88,37 +88,9 @@ function getPgErrorCode(error: unknown): string | undefined {
 const DUPLICATE_MESSAGE =
   "A price rule already exists for this court, day and start time";
 
-let ensuredTable = false;
-async function ensureTable(): Promise<void> {
-  if (ensuredTable) return;
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS slot_price_rules (
-          rule_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-          court_id BIGINT NOT NULL REFERENCES turf_courts(court_id) ON DELETE CASCADE,
-          day_of_week SMALLINT CHECK (day_of_week BETWEEN 0 AND 6),
-          start_time TIME NOT NULL,
-          price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
-          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-      );
-      CREATE UNIQUE INDEX IF NOT EXISTS uq_price_rule
-      ON slot_price_rules (
-          court_id,
-          COALESCE(day_of_week, -1),
-          start_time
-      );
-    `);
-    ensuredTable = true;
-  } catch (e) {
-    console.error("Failed to ensure slot_price_rules table:", e);
-  }
-}
-
 export const priceRuleRepository = {
   // SELECT one rule by primary key. Returns null when not found.
   async findById(id: number): Promise<PriceRule | null> {
-    await ensureTable();
     const { rows } = await pool.query<PriceRuleRow>(
       `SELECT ${SELECT_COLUMNS} ${FROM_JOINS} WHERE r.rule_id = $1`,
       [id],
@@ -128,7 +100,6 @@ export const priceRuleRepository = {
 
   // INSERT a new rule, then read it back (so we also get court_type, sport_name, etc.).
   async create(input: CreatePriceRuleInput): Promise<PriceRule> {
-    await ensureTable();
     try {
       const { rows } = await pool.query<{ rule_id: string }>(
         `INSERT INTO slot_price_rules (court_id, day_of_week, start_time, price)
@@ -154,7 +125,6 @@ export const priceRuleRepository = {
   async findAll(
     query: ListPriceRulesQuery,
   ): Promise<{ priceRules: PriceRule[]; total: number }> {
-    await ensureTable();
     const { page, limit, court_id, sport_id, day_of_week } = query;
     const offset = (page - 1) * limit;
 
@@ -212,7 +182,6 @@ export const priceRuleRepository = {
     id: number,
     input: UpdatePriceRuleInput,
   ): Promise<PriceRule | null> {
-    await ensureTable();
     try {
       const { rows } = await pool.query<{ rule_id: string }>(
         `UPDATE slot_price_rules
@@ -240,7 +209,6 @@ export const priceRuleRepository = {
     id: number,
     input: PatchPriceRuleInput,
   ): Promise<PriceRule | null> {
-    await ensureTable();
     const setClauses: string[] = [];
     const values: unknown[] = [];
 
@@ -281,12 +249,30 @@ export const priceRuleRepository = {
   // DELETE by id. Returns true if deleted, false if the id was not found.
   // No other table references this one, so delete is always safe.
   async delete(id: number): Promise<boolean> {
-    await ensureTable();
     const { rowCount } = await pool.query(
       `DELETE FROM slot_price_rules WHERE rule_id = $1`,
       [id],
     );
     return (rowCount ?? 0) > 0;
+  },
+
+  // Bulk upsert price rules for a court in one SQL round-trip
+  async bulkUpsert(
+    courtId: number,
+    dayOfWeek: number | null,
+    startTimes: string[],
+    price: number,
+  ): Promise<number> {
+    if (startTimes.length === 0) return 0;
+    const { rowCount } = await pool.query(
+      `INSERT INTO slot_price_rules (court_id, day_of_week, start_time, price)
+       SELECT $1::BIGINT, $2::SMALLINT, t::TIME, $4::NUMERIC
+       FROM UNNEST($3::TEXT[]) AS t
+       ON CONFLICT (court_id, COALESCE(day_of_week, -1), start_time)
+       DO UPDATE SET price = EXCLUDED.price, updated_at = CURRENT_TIMESTAMP`,
+      [courtId, dayOfWeek, startTimes, price],
+    );
+    return rowCount ?? 0;
   },
 };
 

@@ -125,102 +125,24 @@ const SORT_COLUMNS: Record<ListTimeSlotsQuery["sort_by"], string> = {
   created_at: "ts.created_at",
 };
 
-let ensuredTable = false;
-async function ensureTable(): Promise<void> {
-  if (ensuredTable) return;
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS court_time_slots (
-          slot_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-          court_id BIGINT NOT NULL REFERENCES turf_courts(court_id) ON DELETE CASCADE,
-          slot_date DATE NOT NULL,
-          start_time TIME NOT NULL,
-          end_time TIME NOT NULL,
-          amount NUMERIC(10,2) NOT NULL CHECK (amount >= 0),
-          is_available BOOLEAN NOT NULL DEFAULT TRUE,
-          blocked_reason TEXT,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          CONSTRAINT valid_slot_time CHECK (end_time > start_time),
-          CONSTRAINT unique_court_date_time UNIQUE (court_id, slot_date, start_time)
-      );
-
-      CREATE TABLE IF NOT EXISTS bookings (
-          booking_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-          slot_id BIGINT NOT NULL REFERENCES court_time_slots(slot_id) ON DELETE RESTRICT,
-          court_id BIGINT NOT NULL REFERENCES turf_courts(court_id) ON DELETE RESTRICT,
-          user_id BIGINT REFERENCES users(user_id) ON DELETE SET NULL,
-          user_name VARCHAR(100),
-          phone_number VARCHAR(20),
-          booking_date DATE NOT NULL,
-          start_time TIME NOT NULL,
-          end_time TIME NOT NULL,
-          total_amount NUMERIC(10,2) NOT NULL CHECK (total_amount >= 0),
-          amount_paid NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (amount_paid >= 0),
-          payment_type VARCHAR(20) NOT NULL DEFAULT 'full' CHECK (payment_type IN ('advance', 'full')),
-          payment_status VARCHAR(20) NOT NULL DEFAULT 'Pending' CHECK (payment_status IN ('Pending', 'Advance Paid', 'Paid', 'Refunded')),
-          booking_status VARCHAR(20) NOT NULL DEFAULT 'Confirmed' CHECK (booking_status IN ('Confirmed', 'Pending', 'Cancelled', 'Completed')),
-          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          CONSTRAINT uq_booking_slot UNIQUE (slot_id)
-      );
-
-      -- Reset any unbooked slots in court_time_slots that had fallback court defaults (e.g. 560, 800)
-      -- If there is no specific date override and no weekly rule, reset amount to 0 (unconfigured)
-      UPDATE court_time_slots ts
-      SET amount = COALESCE(
-        (SELECT po.price FROM slot_price_overrides po
-         WHERE po.court_id = ts.court_id AND po.slot_date = ts.slot_date AND po.start_time = ts.start_time
-         LIMIT 1),
-        (SELECT pr.price FROM slot_price_rules pr
-         WHERE pr.court_id = ts.court_id AND pr.day_of_week = EXTRACT(DOW FROM ts.slot_date)::SMALLINT AND pr.start_time = ts.start_time
-         LIMIT 1),
-        (SELECT pr.price FROM slot_price_rules pr
-         WHERE pr.court_id = ts.court_id AND pr.day_of_week IS NULL AND pr.start_time = ts.start_time
-         LIMIT 1),
-        0
-      )
-      WHERE NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = ts.slot_id)
-        AND NOT EXISTS (
-          SELECT 1 FROM slot_price_overrides po
-          WHERE po.court_id = ts.court_id AND po.slot_date = ts.slot_date AND po.start_time = ts.start_time
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM slot_price_rules pr
-          WHERE pr.court_id = ts.court_id
-            AND (pr.day_of_week = EXTRACT(DOW FROM ts.slot_date)::SMALLINT OR pr.day_of_week IS NULL)
-            AND pr.start_time = ts.start_time
-        );
-    `);
-    ensuredTable = true;
-  } catch (e) {
-    console.error("Failed to ensure court_time_slots / bookings tables:", e);
-  }
-}
-
 export const timeSlotRepository = {
   // Calculates price using the strict priority hierarchy:
   // 1. slot_price_overrides.price (specific date override)
   // 2. slot_price_rules.price (day of week rule)
   // 3. slot_price_rules.price (everyday rule, day_of_week IS NULL)
-  // 4. turf_courts.amount (court default price)
   async calculatePrice(
     courtId: number,
     slotDate: string,
     startTime: string,
   ): Promise<number> {
-    await ensureTable();
     const query = `
       SELECT COALESCE(
-        -- 1. Date override
         (SELECT po.price FROM slot_price_overrides po
          WHERE po.court_id = $1 AND po.slot_date = $2::DATE AND po.start_time = $3::TIME
          LIMIT 1),
-        -- 2. Weekly day-specific rule
         (SELECT pr.price FROM slot_price_rules pr
          WHERE pr.court_id = $1 AND pr.day_of_week = EXTRACT(DOW FROM $2::DATE)::SMALLINT AND pr.start_time = $3::TIME
          LIMIT 1),
-        -- 3. Weekly every-day rule (day_of_week IS NULL)
         (SELECT pr.price FROM slot_price_rules pr
          WHERE pr.court_id = $1 AND pr.day_of_week IS NULL AND pr.start_time = $3::TIME
          LIMIT 1),
@@ -236,7 +158,6 @@ export const timeSlotRepository = {
   },
 
   async findById(id: number): Promise<TimeSlot | null> {
-    await ensureTable();
     const { rows } = await pool.query<TimeSlotRow>(
       `SELECT ${SELECT_COLUMNS} ${FROM_JOINS} WHERE ts.slot_id = $1`,
       [id],
@@ -249,7 +170,6 @@ export const timeSlotRepository = {
     slotDate: string,
     startTime: string,
   ): Promise<TimeSlot | null> {
-    await ensureTable();
     const { rows } = await pool.query<TimeSlotRow>(
       `SELECT ${SELECT_COLUMNS} ${FROM_JOINS}
        WHERE ts.court_id = $1 AND ts.slot_date = $2 AND ts.start_time = $3`,
@@ -259,7 +179,6 @@ export const timeSlotRepository = {
   },
 
   async create(input: CreateTimeSlotInput): Promise<TimeSlot> {
-    await ensureTable();
     try {
       const { rows } = await pool.query<{ slot_id: string }>(
         `INSERT INTO court_time_slots (court_id, slot_date, start_time, end_time, amount, is_available, blocked_reason)
@@ -290,7 +209,6 @@ export const timeSlotRepository = {
   async findAll(
     query: ListTimeSlotsQuery,
   ): Promise<{ timeSlots: TimeSlot[]; total: number }> {
-    await ensureTable();
     const { page, limit, court_id, sport_id, slot_date, from_date, to_date, is_available } = query;
     const offset = (page - 1) * limit;
 
@@ -351,11 +269,9 @@ export const timeSlotRepository = {
 
   // Partial update on a slot (price or availability / blocked reason)
   async patch(id: number, input: PatchTimeSlotInput): Promise<TimeSlot | null> {
-    await ensureTable();
-
-    // Check if slot has bookings
+    // Check if slot has active bookings
     const { rows: bookingRows } = await pool.query<{ count: string }>(
-      `SELECT COUNT(*) FROM bookings WHERE slot_id = $1`,
+      `SELECT COUNT(*) FROM bookings WHERE slot_id = $1 AND booking_status <> 'Cancelled'`,
       [id],
     );
     const hasBookings = Number(bookingRows[0]?.count ?? 0) > 0;
@@ -408,11 +324,10 @@ export const timeSlotRepository = {
     courtId: number,
     filter?: { slotDate?: string; startTime?: string; dayOfWeek?: number },
   ): Promise<number> {
-    await ensureTable();
     const conditions: string[] = [
       `ts.court_id = $1`,
       `ts.slot_date >= CURRENT_DATE`,
-      `NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = ts.slot_id)`,
+      `NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = ts.slot_id AND b.booking_status <> 'Cancelled')`,
     ];
     const values: unknown[] = [courtId];
 
@@ -462,7 +377,6 @@ export const timeSlotRepository = {
     endTime: string,
     amount: number,
   ): Promise<TimeSlot> {
-    await ensureTable();
     const query = `
       INSERT INTO court_time_slots (court_id, slot_date, start_time, end_time, amount, is_available)
       VALUES ($1, $2, $3, $4, $5, TRUE)
@@ -470,7 +384,7 @@ export const timeSlotRepository = {
       DO UPDATE SET
         end_time = EXCLUDED.end_time,
         amount = CASE
-          WHEN EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)
+          WHEN EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id AND b.booking_status <> 'Cancelled')
             THEN court_time_slots.amount
           ELSE EXCLUDED.amount
         END,
@@ -487,6 +401,113 @@ export const timeSlotRepository = {
     const slot = await timeSlotRepository.findById(Number(rows[0].slot_id));
     if (!slot) throw new Error("Slot not found after upsert");
     return slot;
+  },
+
+  // Batch ensure 1-hour slots (6 AM - 10 PM) exist for any courts that currently have 0 slots on slotDate
+  async ensureMissingSlotsForDate(
+    courtIds: number[],
+    slotDate: string,
+  ): Promise<void> {
+    if (courtIds.length === 0) return;
+
+    await pool.query(
+      `
+      WITH missing_courts AS (
+        SELECT c.court_id
+        FROM UNNEST($1::BIGINT[]) AS c(court_id)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM court_time_slots cts
+          WHERE cts.court_id = c.court_id AND cts.slot_date = $2::DATE
+        )
+      ),
+      hours AS (
+        SELECT gs AS h,
+               MAKE_TIME(gs, 0, 0) AS start_time,
+               MAKE_TIME(gs + 1, 0, 0) AS end_time
+        FROM generate_series(6, 21) AS gs
+      )
+      INSERT INTO court_time_slots (court_id, slot_date, start_time, end_time, amount, is_available)
+      SELECT
+        mc.court_id,
+        $2::DATE,
+        hrs.start_time,
+        hrs.end_time,
+        COALESCE(
+          (SELECT po.price FROM slot_price_overrides po
+           WHERE po.court_id = mc.court_id AND po.slot_date = $2::DATE AND po.start_time = hrs.start_time
+           LIMIT 1),
+          (SELECT pr.price FROM slot_price_rules pr
+           WHERE pr.court_id = mc.court_id AND pr.day_of_week = EXTRACT(DOW FROM $2::DATE)::SMALLINT AND pr.start_time = hrs.start_time
+           LIMIT 1),
+          (SELECT pr.price FROM slot_price_rules pr
+           WHERE pr.court_id = mc.court_id AND pr.day_of_week IS NULL AND pr.start_time = hrs.start_time
+           LIMIT 1),
+          0
+        ),
+        TRUE
+      FROM missing_courts mc
+      CROSS JOIN hours hrs
+      ON CONFLICT (court_id, slot_date, start_time) DO NOTHING
+      `,
+      [courtIds, slotDate],
+    );
+  },
+
+  // Single-statement batch slot generation for a court and date/hour range
+  async generateRangeBatch(
+    courtId: number,
+    fromDate: string,
+    toDate: string,
+    startHour: number,
+    endHour: number,
+  ): Promise<number> {
+    const { rowCount } = await pool.query(
+      `
+      WITH dates AS (
+        SELECT d::DATE AS slot_date
+        FROM generate_series($2::DATE, $3::DATE, INTERVAL '1 day') AS d
+      ),
+      hours AS (
+        SELECT MAKE_TIME(h, 0, 0) AS start_time,
+               MAKE_TIME(h + 1, 0, 0) AS end_time
+        FROM generate_series($4::INT, ($5::INT - 1)) AS h
+      )
+      INSERT INTO court_time_slots (court_id, slot_date, start_time, end_time, amount, is_available)
+      SELECT
+        $1::BIGINT,
+        dt.slot_date,
+        hrs.start_time,
+        hrs.end_time,
+        COALESCE(
+          (SELECT po.price FROM slot_price_overrides po
+           WHERE po.court_id = $1::BIGINT AND po.slot_date = dt.slot_date AND po.start_time = hrs.start_time
+           LIMIT 1),
+          (SELECT pr.price FROM slot_price_rules pr
+           WHERE pr.court_id = $1::BIGINT AND pr.day_of_week = EXTRACT(DOW FROM dt.slot_date)::SMALLINT AND pr.start_time = hrs.start_time
+           LIMIT 1),
+          (SELECT pr.price FROM slot_price_rules pr
+           WHERE pr.court_id = $1::BIGINT AND pr.day_of_week IS NULL AND pr.start_time = hrs.start_time
+           LIMIT 1),
+          0
+        ),
+        TRUE
+      FROM dates dt
+      CROSS JOIN hours hrs
+      ON CONFLICT (court_id, slot_date, start_time)
+      DO UPDATE SET
+        end_time = EXCLUDED.end_time,
+        amount = CASE
+          WHEN EXISTS (
+            SELECT 1 FROM bookings b
+            WHERE b.slot_id = court_time_slots.slot_id AND b.booking_status <> 'Cancelled'
+          ) THEN court_time_slots.amount
+          ELSE EXCLUDED.amount
+        END,
+        updated_at = CURRENT_TIMESTAMP
+      `,
+      [courtId, fromDate, toDate, startHour, endHour],
+    );
+    return rowCount ?? 0;
   },
 };
 

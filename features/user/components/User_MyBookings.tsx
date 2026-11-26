@@ -40,6 +40,7 @@ export default function User_MyBookings() {
 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
   const [showCancelForm, setShowCancelForm] = useState(false);
@@ -48,8 +49,12 @@ export default function User_MyBookings() {
   const loadBookings = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/bookings/my-bookings");
-      const json = await res.json();
+      setError(null);
+      const res = await fetch("/api/bookings/my-bookings", { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || "Failed to load bookings");
+      }
       if (json?.data?.bookings) {
         const list: Booking[] = json.data.bookings.map((b: any) => {
           const courtName =
@@ -99,7 +104,7 @@ export default function User_MyBookings() {
         setBookings(list);
       }
     } catch (err) {
-      console.error("Failed to load user bookings from database", err);
+      setError(err instanceof Error ? err.message : "Failed to load bookings");
     } finally {
       setLoading(false);
     }
@@ -172,7 +177,21 @@ export default function User_MyBookings() {
         <div className="my-bookings-list">
           {loading ? (
             <div style={{ textAlign: "center", padding: "40px 10px", color: "#64748b" }}>
-              Loading your bookings from database...
+              Loading...
+            </div>
+          ) : error ? (
+            <div className="my-bookings-empty">
+              <AlertCircle size={35} color="#dc2626" />
+              <h2>Unable to load bookings</h2>
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={loadBookings}
+                className="my-booking-invoice-btn"
+                style={{ marginTop: 12 }}
+              >
+                Retry
+              </button>
             </div>
           ) : filteredBookings.length === 0 ? (
             <div className="my-bookings-empty">

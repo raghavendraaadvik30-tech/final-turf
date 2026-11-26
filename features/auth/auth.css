@@ -54,6 +54,16 @@
   opacity: 0.9;
 }
 
+.auth-brand__logo {
+  display: block;
+  height: 120px;
+  width: 265px;
+  margin: -8px 0;
+  object-fit: fill;
+  mix-blend-mode: screen;
+  flex-shrink: 0;
+}
+
 .auth-brand span {
   color: var(--gs-accent);
   font-size: 22px;
@@ -301,15 +311,12 @@ input.cl-formFieldInput::placeholder {
   outline-offset: 2px !important;
 }
 
-/* Badge / Secured by Clerk */
-.cl-footerPages {
-  margin-top: 2px !important;
-  padding: 0 !important;
-}
-
-.cl-footerPagesLink {
-  color: #83958c !important;
-  font-size: 0.68rem !important;
+/* Hide "Secured by Clerk" and "Development mode" footer branding */
+.cl-footerPages,
+.cl-footerPagesLink,
+.cl-footer > :not(.cl-footerAction):not(:has(.cl-footerAction)),
+.cl-footer a[href*="clerk.com"] {
+  display: none !important;
 }
 
 /* Identity preview and edit buttons */
@@ -353,6 +360,12 @@ input.cl-formFieldInput::placeholder {
 
   .auth-brand {
     gap: 6px;
+  }
+
+  .auth-brand__logo {
+    height: 92px;
+    width: 205px;
+    margin: -6px 0;
   }
 
   .auth-brand span {

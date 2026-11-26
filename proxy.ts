@@ -1,8 +1,16 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { resolveUserRole } from "@/server/lib/guards";
 
 const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
-const isUserRoute = createRouteMatcher(["/dashboard(.*)"]);
+const isUserRoute = createRouteMatcher([
+  "/dashboard(.*)",
+  "/bookings(.*)",
+  "/my-bookings(.*)",
+  "/payment(.*)",
+  "/invoices(.*)",
+  "/profile(.*)",
+]);
 
 export default clerkMiddleware(async (auth, req) => {
   // Never intercept API routes in middleware; guards.ts handles API security
@@ -12,20 +20,25 @@ export default clerkMiddleware(async (auth, req) => {
 
   const { userId, sessionClaims, redirectToSignIn } = await auth();
 
-  // If trying to access admin pages without being signed in, redirect to sign-in
-  if (isAdminRoute(req) && !userId) {
+  // Require authentication for both admin and customer routes
+  if ((isAdminRoute(req) || isUserRoute(req)) && !userId) {
     return redirectToSignIn({ returnBackUrl: req.url });
   }
 
-  const role = sessionClaims?.metadata?.role;
+  if (!userId) return;
 
-  // If session token has admin role and user hits /dashboard, redirect to /admin/dashboard
+  const claimRole = sessionClaims?.metadata?.role;
+
+  // Resolve role (uses session claim fast path; falls back to cached Clerk lookup only when claim is unset)
+  const role = await resolveUserRole(userId, claimRole);
+
+  // Admins hitting customer routes go to /admin/dashboard
   if (isUserRoute(req) && role === "admin") {
     return NextResponse.redirect(new URL("/admin/dashboard", req.url));
   }
 
-  // If customer attempts to access admin pages, redirect them to customer dashboard
-  if (isAdminRoute(req) && role && role !== "admin") {
+  // Non-admins hitting admin routes go to /dashboard
+  if (isAdminRoute(req) && role !== "admin") {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 });

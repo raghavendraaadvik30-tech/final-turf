@@ -983,9 +983,8 @@
 .user-header__brand {
     display: inline-flex;
     align-items: center;
-    gap: 15px;
+    justify-content: center;
     flex: 0 0 auto;
-    color: var(--gs-text);
     text-decoration: none;
 }
 
@@ -993,12 +992,11 @@
     text-decoration: none;
 }
 
-.user-header__logo {
-    display: grid;
-    place-items: center;
-    width: 58px;
-    height: 58px;
-    color: var(--gs-primary);
+.user-header__logo-img {
+    display: block;
+    height: 82px;
+    width: 195px;
+    object-fit: fill;
 }
 
 .user-header__logo svg {
@@ -1196,9 +1194,9 @@
         padding-inline: 20px;
     }
 
-    .user-header__logo {
-        width: 48px;
-        height: 48px;
+    .user-header__logo-img {
+        height: 68px;
+        width: 160px;
     }
 
     .user-header__actions {
@@ -1232,21 +1230,12 @@
     }
 
     .user-header__brand {
-        gap: 9px;
+        padding: 0;
     }
 
-    .user-header__logo {
-        width: 40px;
-        height: 40px;
-    }
-
-    .user-header__brand-name {
-        font-size: 23px;
-    }
-
-    .user-header__tagline {
-        font-size: 8px;
-        letter-spacing: 2px;
+    .user-header__logo-img {
+        height: 54px;
+        width: 130px;
     }
 
     .user-header__actions {

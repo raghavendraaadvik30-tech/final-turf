@@ -68,11 +68,15 @@ function generateDateList(fromYmd: string, toYmd: string): string[] {
 
 export const dashboardService = {
   async getDashboardData(query: DashboardQuery): Promise<AdminDashboardData> {
-    const today = new Date();
-    const defaultTo = formatYmdUtc(today);
+    const defaultTo = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
 
     // Default to last 7 days (today - 6 days through today)
-    const defaultFromDate = new Date(today);
+    const defaultFromDate = parseYmdUtc(defaultTo);
     defaultFromDate.setUTCDate(defaultFromDate.getUTCDate() - 6);
     const defaultFrom = formatYmdUtc(defaultFromDate);
 

@@ -4,6 +4,7 @@ import { timeSlotRepository } from "@/server/modules/time-slots/time-slot.reposi
 import { priceRuleRepository } from "./price-rule.repository";
 import type { PaginatedPriceRules, PriceRule } from "./price-rule.types";
 import type {
+  BulkPriceRuleInput,
   CreatePriceRuleInput,
   ListPriceRulesQuery,
   PatchPriceRuleInput,
@@ -104,6 +105,25 @@ export const priceRuleService = {
       startTime: existing.start_time,
       dayOfWeek: existing.day_of_week ?? undefined,
     });
+  },
+
+  async bulkUpsert(
+    input: BulkPriceRuleInput,
+    clerkId: string,
+  ): Promise<{ updated: number }> {
+    await assertCourtOwner(input.court_id, clerkId);
+    const updated = await priceRuleRepository.bulkUpsert(
+      input.court_id,
+      input.day_of_week,
+      input.start_times,
+      input.price,
+    );
+
+    await timeSlotRepository.recalculateFutureUnbookedSlots(input.court_id, {
+      dayOfWeek: input.day_of_week ?? undefined,
+    });
+
+    return { updated };
   },
 };
 

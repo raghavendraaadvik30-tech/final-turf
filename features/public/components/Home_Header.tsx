@@ -10,15 +10,12 @@ export default function Home_Header() {
     return (
         <header className="home-header">
             <div className="home-header__inner">
-                <Link href="/" className="home-header__brand">
-                    <span className="home-header__logo" aria-hidden="true">
-                        ◇
-                    </span>
-
-                    <span className="home-header__brand-text">
-                        <strong>GAMESPOT</strong>
-                        <small>PLAY MORE. SCORE MORE.</small>
-                    </span>
+                <Link href="/" className="home-header__brand" aria-label="GameSpot Home">
+                    <img
+                        src="/logo.jpeg"
+                        alt="GameSpot"
+                        className="home-header__logo"
+                    />
                 </Link>
 
                 <nav className="home-header__nav" aria-label="Main navigation">

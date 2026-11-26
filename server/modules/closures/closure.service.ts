@@ -33,7 +33,11 @@ export const closureService = {
            blocked_reason = $1,
            updated_at = CURRENT_TIMESTAMP
        WHERE slot_date = $2::DATE
-         AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+         AND NOT EXISTS (
+           SELECT 1 FROM bookings b
+           WHERE b.slot_id = court_time_slots.slot_id
+             AND b.booking_status <> 'Cancelled'
+         )`,
       [input.title || "Date Blocked by Admin", input.closure_date],
     ).catch(() => {});
 
@@ -93,14 +97,25 @@ export const closureService = {
     const deleted = await closureRepository.delete(id);
     if (!deleted) throw new NotFoundError("Closure not found");
 
-    // Sync: Restore unbooked slots on this date back to available
+    // Sync: Restore unbooked slots on this date back to available unless covered by an active blocked slot
     await pool.query(
       `UPDATE court_time_slots
        SET is_available = TRUE,
            blocked_reason = NULL,
            updated_at = CURRENT_TIMESTAMP
        WHERE slot_date = $1::DATE
-         AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = court_time_slots.slot_id)`,
+         AND NOT EXISTS (
+           SELECT 1 FROM bookings b
+           WHERE b.slot_id = court_time_slots.slot_id
+             AND b.booking_status <> 'Cancelled'
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM turf_blocked_slots tbs
+           WHERE tbs.blocked_date = court_time_slots.slot_date
+             AND tbs.is_blocked = TRUE
+             AND court_time_slots.start_time >= tbs.start_time
+             AND court_time_slots.start_time < tbs.end_time
+         )`,
       [closure.closure_date],
     ).catch(() => {});
   },

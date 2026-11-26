@@ -88,9 +88,17 @@ export const listPriceRulesQuerySchema = z.object({
   order: z.enum(["asc", "desc"]).default("asc"),
 });
 
+export const bulkPriceRuleSchema = z.object({
+  court_id: courtIdField,
+  day_of_week: dayOfWeekField.optional().transform((value) => value ?? null),
+  start_times: z.array(startTimeField).min(1, "At least one start_time is required").max(24),
+  price: priceField,
+});
+
 // TypeScript types generated from the schemas above
 export type CreatePriceRuleInput = z.infer<typeof createPriceRuleSchema>;
 export type UpdatePriceRuleInput = z.infer<typeof updatePriceRuleSchema>;
 export type PatchPriceRuleInput = z.infer<typeof patchPriceRuleSchema>;
 export type ListPriceRulesQuery = z.infer<typeof listPriceRulesQuerySchema>;
+export type BulkPriceRuleInput = z.infer<typeof bulkPriceRuleSchema>;
 

@@ -55,12 +55,14 @@ export default function User_Payment({
   const [success, setSuccess] = useState(false);
   const [createdBookingId, setCreatedBookingId] = useState<number | null>(null);
   const [utrNumber, setUtrNumber] = useState("");
+  const [slotUtrs, setSlotUtrs] = useState<Record<number, string>>({});
   const [customerName, setCustomerName] = useState(payment.userName || "");
   const [customerPhone, setCustomerPhone] = useState(payment.phone || "");
   const [qrImageError, setQrImageError] = useState(false);
 
   const isPayAtTurf = payment.paymentType === "pay_at_turf";
   const isAdvance = payment.paymentType === "advance";
+  const isMultiSlotUpi = !isPayAtTurf && (payment.slots?.length ?? 0) > 1;
 
   const formattedDate = payment.date
     ? new Date(`${payment.date}T12:00:00`).toLocaleDateString("en-IN", {
@@ -93,7 +95,7 @@ export default function User_Payment({
       return;
     }
 
-    let cleanUtr: string | null = null;
+    const utrsToSubmit: (string | null)[] = [];
 
     if (!isPayAtTurf) {
       if (qrImageError) {
@@ -101,10 +103,28 @@ export default function User_Payment({
         return;
       }
 
-      cleanUtr = utrNumber.trim();
-      if (!/^[0-9]{12}$/.test(cleanUtr)) {
-        setError("Please enter the exact 12-digit UPI UTR / Transaction Reference number from your payment receipt.");
-        return;
+      if (isMultiSlotUpi) {
+        const seen = new Set<string>();
+        for (const slot of payment.slots) {
+          const val = (slotUtrs[slot.slot_id] || "").trim();
+          if (!/^[0-9]{12}$/.test(val)) {
+            setError(`Please enter a valid 12-digit UTR number for the ${slot.start_time.slice(0, 5)} slot.`);
+            return;
+          }
+          if (seen.has(val)) {
+            setError("Each slot requires a unique 12-digit UTR number from a separate UPI payment.");
+            return;
+          }
+          seen.add(val);
+          utrsToSubmit.push(val);
+        }
+      } else {
+        const cleanUtr = utrNumber.trim();
+        if (!/^[0-9]{12}$/.test(cleanUtr)) {
+          setError("Please enter the exact 12-digit UPI UTR / Transaction Reference number from your payment receipt.");
+          return;
+        }
+        utrsToSubmit.push(cleanUtr);
       }
     }
 
@@ -114,7 +134,8 @@ export default function User_Payment({
 
       let firstId: number | null = null;
 
-      for (const slot of payment.slots) {
+      for (let i = 0; i < payment.slots.length; i++) {
+        const slot = payment.slots[i];
         const res = await fetch("/api/bookings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -123,7 +144,7 @@ export default function User_Payment({
             user_name: customerName.trim(),
             phone_number: customerPhone.trim(),
             payment_type: payment.paymentType,
-            utr_number: cleanUtr,
+            utr_number: isPayAtTurf ? null : utrsToSubmit[i],
           }),
         });
 
@@ -641,7 +662,7 @@ export default function User_Payment({
                 </div>
               </div>
 
-              {!isPayAtTurf && (
+              {!isPayAtTurf && !isMultiSlotUpi && (
                 <div>
                   <label htmlFor="gamespot-utr" style={labelStyle}>UPI UTR / transaction reference *</label>
                   <input
@@ -665,6 +686,45 @@ export default function User_Payment({
                       {utrNumber.length}/12
                     </span>
                   </div>
+                </div>
+              )}
+
+              {isMultiSlotUpi && payment.slots && (
+                <div style={{ display: "grid", gap: 10 }}>
+                  <div style={{ fontSize: 11, color: "#52655c", fontWeight: 600 }}>
+                    Each booked hour requires its own 12-digit UPI UTR reference:
+                  </div>
+                  {payment.slots.map((slot) => {
+                    const val = slotUtrs[slot.slot_id] || "";
+                    const slotAmt = isAdvance ? Math.round(slot.amount * 0.25) : slot.amount;
+                    return (
+                      <div key={slot.slot_id}>
+                        <label htmlFor={`gamespot-utr-${slot.slot_id}`} style={labelStyle}>
+                          UTR for {slot.start_time.slice(0, 5)} ({formatRupees(slotAmt)}) *
+                        </label>
+                        <input
+                          id={`gamespot-utr-${slot.slot_id}`}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={12}
+                          value={val}
+                          onChange={(event) =>
+                            setSlotUtrs((prev) => ({
+                              ...prev,
+                              [slot.slot_id]: event.target.value.replace(/\D/g, ""),
+                            }))
+                          }
+                          placeholder="Enter 12-digit UTR number"
+                          style={{
+                            ...inputStyle,
+                            borderColor: val.length === 12 ? "#69b64a" : "#d8e0e8",
+                            fontWeight: 700,
+                            letterSpacing: 1.2,
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -696,7 +756,13 @@ export default function User_Payment({
                 loading ||
                 !customerName.trim() ||
                 !/^[6-9]\d{9}$/.test(customerPhone.trim()) ||
-                (!isPayAtTurf && (utrNumber.length !== 12 || qrImageError))
+                (!isPayAtTurf &&
+                  (qrImageError ||
+                    (isMultiSlotUpi
+                      ? !payment.slots?.every(
+                          (s) => (slotUtrs[s.slot_id] || "").trim().length === 12,
+                        )
+                      : utrNumber.length !== 12)))
               }
               onClick={handleConfirmBooking}
               style={{
@@ -704,9 +770,15 @@ export default function User_Payment({
                 marginTop: 16,
                 opacity:
                   loading ||
-                    !customerName.trim() ||
-                    !/^[6-9]\d{9}$/.test(customerPhone.trim()) ||
-                    (!isPayAtTurf && (utrNumber.length !== 12 || qrImageError))
+                  !customerName.trim() ||
+                  !/^[6-9]\d{9}$/.test(customerPhone.trim()) ||
+                  (!isPayAtTurf &&
+                    (qrImageError ||
+                      (isMultiSlotUpi
+                        ? !payment.slots?.every(
+                            (s) => (slotUtrs[s.slot_id] || "").trim().length === 12,
+                          )
+                        : utrNumber.length !== 12)))
                     ? 0.55
                     : 1,
                 cursor: loading ? "wait" : "pointer",

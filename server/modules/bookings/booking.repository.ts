@@ -220,15 +220,47 @@ export const bookingRepository = {
     try {
       await client.query("BEGIN");
 
-      // 1. Lock the time slot row using FOR UPDATE to prevent race conditions
+      // 1. Lookup slot date/time first, then serialize concurrent bookings on this (slot_date, start_time)
+      // using a transaction advisory lock so concurrent Court 1 + Court 2/Combined requests cannot deadlock.
+      const { rows: metaRows } = await client.query<{
+        slot_date: string;
+        start_time: string;
+      }>(
+        `SELECT TO_CHAR(slot_date, 'YYYY-MM-DD') AS slot_date, start_time
+         FROM court_time_slots
+         WHERE slot_id = $1`,
+        [input.slot_id],
+      );
+
+      if (!metaRows[0]) {
+        throw new NotFoundError("Time slot not found");
+      }
+
+      await client.query(
+        `SELECT pg_advisory_xact_lock(hashtext($1 || '|' || $2))`,
+        [metaRows[0].slot_date, metaRows[0].start_time],
+      );
+
+      // Lock the target time slot row and compute live price from overrides/rules
       const slotQuery = `
         SELECT ts.slot_id, ts.court_id, TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS slot_date,
-               ts.start_time, ts.end_time, ts.amount, ts.is_available,
+               ts.start_time, ts.end_time,
+               COALESCE(
+                 (SELECT po.price FROM slot_price_overrides po
+                  WHERE po.court_id = ts.court_id AND po.slot_date = ts.slot_date AND po.start_time = ts.start_time LIMIT 1),
+                 (SELECT pr.price FROM slot_price_rules pr
+                  WHERE pr.court_id = ts.court_id AND pr.day_of_week = EXTRACT(DOW FROM ts.slot_date)::SMALLINT AND pr.start_time = ts.start_time LIMIT 1),
+                 (SELECT pr.price FROM slot_price_rules pr
+                  WHERE pr.court_id = ts.court_id AND pr.day_of_week IS NULL AND pr.start_time = ts.start_time LIMIT 1),
+                 NULLIF(ts.amount, 0),
+                 0
+               ) AS amount,
+               ts.is_available,
                tc.court_type, tc.sport_id
         FROM court_time_slots ts
         JOIN turf_courts tc ON tc.court_id = ts.court_id
         WHERE ts.slot_id = $1
-        FOR UPDATE
+        FOR UPDATE OF ts
       `;
       const { rows: slotRows } = await client.query<{
         slot_id: string;
@@ -247,15 +279,6 @@ export const bookingRepository = {
       }
 
       const slot = slotRows[0];
-
-      // Row-level lock all slots at this slot_date and start_time across all courts
-      // to serialize concurrent booking attempts on the single physical turf
-      await client.query(
-        `SELECT slot_id FROM court_time_slots
-         WHERE slot_date = $1::DATE AND start_time = $2::TIME
-         FOR UPDATE`,
-        [slot.slot_date, slot.start_time],
-      );
 
       if (!slot.is_available) {
         throw new ConflictError(
@@ -439,8 +462,23 @@ export const bookingRepository = {
       );
       if (!created) throw new Error("Booking not found after creation");
       return created;
-    } catch (error) {
-      await client.query("ROLLBACK");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        (error as { code?: string }).code === "23505"
+      ) {
+        const constraint = (error as { constraint?: string }).constraint || "";
+        if (constraint.includes("utr")) {
+          throw new ConflictError(
+            "This UTR number has already been used for another booking",
+          );
+        }
+        throw new ConflictError(
+          "This time slot has already been booked by another customer",
+        );
+      }
       throw error;
     } finally {
       client.release();
@@ -502,8 +540,23 @@ export const bookingRepository = {
       if (!updated)
         throw new Error("Booking not found after approval");
       return updated;
-    } catch (error) {
-      await client.query("ROLLBACK");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        (error as { code?: string }).code === "23505"
+      ) {
+        const constraint = (error as { constraint?: string }).constraint || "";
+        if (constraint.includes("utr")) {
+          throw new ConflictError(
+            "This UTR number has already been used for another booking",
+          );
+        }
+        throw new ConflictError(
+          "This time slot has already been booked by another customer",
+        );
+      }
       throw error;
     } finally {
       client.release();
@@ -535,6 +588,12 @@ export const bookingRepository = {
       if (!rows[0]) throw new NotFoundError("Booking not found");
 
       const row = rows[0];
+      if (row.booking_status === "Cancelled") {
+        throw new ConflictError("Booking is already cancelled");
+      }
+      if (row.booking_status === "Completed") {
+        throw new ConflictError("Completed bookings cannot be rejected");
+      }
       const preserveReason = row.cancel_reason || "Rejected by administrator";
 
       await client.query(
@@ -549,11 +608,11 @@ export const bookingRepository = {
         [rejectionReason, preserveReason, bookingId],
       );
 
-      // Restore slot availability so others can book
+      // Restore slot availability so others can book (unless blocked by admin)
       await client.query(
         `UPDATE court_time_slots
          SET is_available = TRUE, updated_at = CURRENT_TIMESTAMP
-         WHERE slot_id = $1`,
+         WHERE slot_id = $1 AND blocked_reason IS NULL`,
         [Number(row.slot_id)],
       );
 
@@ -562,8 +621,23 @@ export const bookingRepository = {
       const updated = await bookingRepository.findById(bookingId);
       if (!updated) throw new Error("Booking not found after rejection");
       return updated;
-    } catch (error) {
-      await client.query("ROLLBACK");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        (error as { code?: string }).code === "23505"
+      ) {
+        const constraint = (error as { constraint?: string }).constraint || "";
+        if (constraint.includes("utr")) {
+          throw new ConflictError(
+            "This UTR number has already been used for another booking",
+          );
+        }
+        throw new ConflictError(
+          "This time slot has already been booked by another customer",
+        );
+      }
       throw error;
     } finally {
       client.release();
@@ -588,9 +662,15 @@ export const bookingRepository = {
       if (!rows[0]) throw new NotFoundError("Booking not found");
 
       const b = rows[0];
+      if (b.booking_status === "Cancelled") {
+        throw new ConflictError("Cannot collect payment for a cancelled booking");
+      }
       const totalAmount = Number(b.total_amount);
       const currentPaid = Number(b.amount_paid);
       const remainingBalance = Math.max(0, totalAmount - currentPaid);
+      if (remainingBalance <= 0) {
+        throw new ConflictError("Booking is already fully paid");
+      }
 
       const actualReceived =
         amountReceived !== undefined && amountReceived > 0
@@ -615,8 +695,23 @@ export const bookingRepository = {
       const updated = await bookingRepository.findById(bookingId);
       if (!updated) throw new Error("Booking not found after collecting payment");
       return updated;
-    } catch (error) {
-      await client.query("ROLLBACK");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        (error as { code?: string }).code === "23505"
+      ) {
+        const constraint = (error as { constraint?: string }).constraint || "";
+        if (constraint.includes("utr")) {
+          throw new ConflictError(
+            "This UTR number has already been used for another booking",
+          );
+        }
+        throw new ConflictError(
+          "This time slot has already been booked by another customer",
+        );
+      }
       throw error;
     } finally {
       client.release();
@@ -644,6 +739,9 @@ export const bookingRepository = {
       if (rows[0].booking_status === "Completed") {
         throw new ConflictError("Completed bookings cannot be cancelled");
       }
+      if (rows[0].booking_status === "Cancelled") {
+        throw new ConflictError("Booking is already cancelled");
+      }
 
       await client.query(
         `UPDATE bookings
@@ -655,11 +753,11 @@ export const bookingRepository = {
         [cancelReason, bookingId],
       );
 
-      // Restore slot availability
+      // Restore slot availability unless blocked by admin
       await client.query(
         `UPDATE court_time_slots
          SET is_available = TRUE, updated_at = CURRENT_TIMESTAMP
-         WHERE slot_id = $1`,
+         WHERE slot_id = $1 AND blocked_reason IS NULL`,
         [Number(rows[0].slot_id)],
       );
 
@@ -668,8 +766,23 @@ export const bookingRepository = {
       const updated = await bookingRepository.findById(bookingId);
       if (!updated) throw new Error("Booking not found after cancellation");
       return updated;
-    } catch (error) {
-      await client.query("ROLLBACK");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        (error as { code?: string }).code === "23505"
+      ) {
+        const constraint = (error as { constraint?: string }).constraint || "";
+        if (constraint.includes("utr")) {
+          throw new ConflictError(
+            "This UTR number has already been used for another booking",
+          );
+        }
+        throw new ConflictError(
+          "This time slot has already been booked by another customer",
+        );
+      }
       throw error;
     } finally {
       client.release();
@@ -745,8 +858,23 @@ export const bookingRepository = {
         deleted_count: deletedIds.length,
         deleted_ids: deletedIds,
       };
-    } catch (error) {
-      await client.query("ROLLBACK");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        (error as { code?: string }).code === "23505"
+      ) {
+        const constraint = (error as { constraint?: string }).constraint || "";
+        if (constraint.includes("utr")) {
+          throw new ConflictError(
+            "This UTR number has already been used for another booking",
+          );
+        }
+        throw new ConflictError(
+          "This time slot has already been booked by another customer",
+        );
+      }
       throw error;
     } finally {
       client.release();

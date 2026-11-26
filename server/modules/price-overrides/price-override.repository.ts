@@ -65,31 +65,8 @@ function getPgErrorCode(error: unknown): string | undefined {
 const DUPLICATE_MESSAGE =
   "A price override already exists for this court, date and start time";
 
-let ensuredTable = false;
-async function ensureTable(): Promise<void> {
-  if (ensuredTable) return;
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS slot_price_overrides (
-          override_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-          court_id BIGINT NOT NULL REFERENCES turf_courts(court_id) ON DELETE CASCADE,
-          slot_date DATE NOT NULL,
-          start_time TIME NOT NULL,
-          price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          created_by BIGINT REFERENCES users(user_id) ON DELETE SET NULL,
-          CONSTRAINT uq_override UNIQUE (court_id, slot_date, start_time)
-      );
-    `);
-    ensuredTable = true;
-  } catch (e) {
-    console.error("Failed to ensure slot_price_overrides table:", e);
-  }
-}
-
 export const priceOverrideRepository = {
   async findById(id: number): Promise<PriceOverride | null> {
-    await ensureTable();
     const { rows } = await pool.query<PriceOverrideRow>(
       `SELECT ${SELECT_COLUMNS} ${FROM_JOINS} WHERE po.override_id = $1`,
       [id],
@@ -102,7 +79,6 @@ export const priceOverrideRepository = {
     slotDate: string,
     startTime: string,
   ): Promise<PriceOverride | null> {
-    await ensureTable();
     const { rows } = await pool.query<PriceOverrideRow>(
       `SELECT ${SELECT_COLUMNS} ${FROM_JOINS}
        WHERE po.court_id = $1 AND po.slot_date = $2 AND po.start_time = $3`,
@@ -115,7 +91,6 @@ export const priceOverrideRepository = {
     input: CreatePriceOverrideInput,
     userId?: number | null,
   ): Promise<PriceOverride> {
-    await ensureTable();
     try {
       const { rows } = await pool.query<{ override_id: string }>(
         `INSERT INTO slot_price_overrides (court_id, slot_date, start_time, price, created_by)
@@ -138,7 +113,6 @@ export const priceOverrideRepository = {
   async findAll(
     query: ListPriceOverridesQuery,
   ): Promise<{ priceOverrides: PriceOverride[]; total: number }> {
-    await ensureTable();
     const { page, limit, court_id, sport_id, slot_date, from_date, to_date } = query;
     const offset = (page - 1) * limit;
 
@@ -197,7 +171,6 @@ export const priceOverrideRepository = {
     id: number,
     input: UpdatePriceOverrideInput,
   ): Promise<PriceOverride | null> {
-    await ensureTable();
     try {
       const { rows } = await pool.query<{ override_id: string }>(
         `UPDATE slot_price_overrides
@@ -223,7 +196,6 @@ export const priceOverrideRepository = {
     id: number,
     input: PatchPriceOverrideInput,
   ): Promise<PriceOverride | null> {
-    await ensureTable();
     const setClauses: string[] = [];
     const values: unknown[] = [];
 
@@ -260,7 +232,6 @@ export const priceOverrideRepository = {
   },
 
   async delete(id: number): Promise<boolean> {
-    await ensureTable();
     const { rowCount } = await pool.query(
       `DELETE FROM slot_price_overrides WHERE override_id = $1`,
       [id],

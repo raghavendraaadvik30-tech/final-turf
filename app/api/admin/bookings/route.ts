@@ -1,9 +1,15 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import { handleApiError, ok } from "@/server/lib/api-response";
 import { requireAdmin } from "@/server/lib/guards";
-import { AppError } from "@/server/lib/errors";
 import { listBookingsQuerySchema } from "@/server/modules/bookings/booking.schema";
 import { bookingService } from "@/server/modules/bookings/booking.service";
+
+const deleteManyBookingsSchema = z.object({
+  booking_ids: z
+    .array(z.coerce.number().int().positive())
+    .min(1, "Please provide at least one valid booking_id to delete"),
+});
 
 /**
  * @swagger
@@ -71,17 +77,8 @@ export async function DELETE(req: NextRequest) {
   try {
     await requireAdmin();
 
-    const body = await req.json().catch(() => ({}));
-    const rawIds = body?.booking_ids;
-    const bookingIds = Array.isArray(rawIds)
-      ? rawIds.map((id: unknown) => Number(id)).filter((n) => Number.isFinite(n) && n > 0)
-      : [];
-
-    if (bookingIds.length === 0) {
-      throw new AppError("Please provide an array of booking_ids to delete", 400);
-    }
-
-    const result = await bookingService.deleteMany(bookingIds);
+    const body = deleteManyBookingsSchema.parse(await req.json());
+    const result = await bookingService.deleteMany(body.booking_ids);
     return ok(`Successfully deleted ${result.deleted_count} booking(s)`, result);
   } catch (error) {
     return handleApiError(error);
