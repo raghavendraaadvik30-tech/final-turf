@@ -70,6 +70,49 @@ test.describe("public home page", () => {
   });
 });
 
+test.describe("contact page", () => {
+  test("renders with header, contact content and footer", async ({ page }) => {
+    await page.goto("/contact");
+    await expect(page).toHaveTitle(/Contact Us/i);
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Contact Us" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reach Us" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Good To Know" })).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+  });
+
+  test("login / sign-up links are present on the contact page", async ({ page }) => {
+    await page.goto("/contact");
+    // Header auth links (always shown for signed-out visitors)
+    await expect(page.getByRole("link", { name: "Login", exact: true })).toHaveAttribute("href", "/sign-in");
+    await expect(page.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/sign-up");
+    // In-page CTA
+    await expect(page.getByRole("link", { name: /Login to Book/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Login to Book/i })).toHaveAttribute("href", /sign-in/);
+    await expect(page.getByRole("link", { name: /Create an account/i })).toHaveAttribute("href", "/sign-up");
+  });
+
+  test("the Help & FAQs link points to /faq", async ({ page }) => {
+    await page.goto("/contact");
+    await expect(page.getByRole("link", { name: /Help & FAQs/i })).toHaveAttribute("href", "/faq");
+  });
+});
+
+test.describe("auth entry points", () => {
+  test("home header shows Login and Get Started for signed-out visitors", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Login", exact: true })).toHaveAttribute("href", "/sign-in");
+    await expect(page.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/sign-up");
+  });
+
+  test("sign-in and sign-up routes load", async ({ page }) => {
+    expect((await page.goto("/sign-in"))?.status()).toBeLessThan(400);
+    await expect(page).toHaveURL(/sign-in/);
+    expect((await page.goto("/sign-up"))?.status()).toBeLessThan(400);
+    await expect(page).toHaveURL(/sign-up/);
+  });
+});
+
 test.describe("design polish layer", () => {
   test("header is sticky and stays visible after scrolling", async ({ page }) => {
     await page.goto("/");

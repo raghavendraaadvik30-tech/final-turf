@@ -23,7 +23,7 @@ small shim for Vitest's `vi.mock`. Not yet run under real Vitest — run `npm in
 
 | Spec | Accounts needed | Cases |
 |---|---|---|
-| public.spec.ts | No | 12 (run on desktop + mobile) |
+| public.spec.ts | No | 19 (run on desktop + mobile) |
 | access-control.spec.ts | No | 7 redirects, 10 API 401s, webhook, docs, slots |
 | customer.spec.ts | Customer | 9 |
 | admin.spec.ts | Admin | 14 |
@@ -55,6 +55,27 @@ Restored it this pass:
   hero image actually loads.
 
 No core/booking/auth/API logic was touched.
+
+## 3b. Restored missing feature — Contact page + always-visible Login/Sign-up
+
+Two gaps found this pass:
+- `app/contact/page.tsx` was an empty stub (`<h1>Contact Us</h1>` only, no header, no
+  footer, no login links) — it had always been a stub in git history.
+- `Home_Header` hid the auth buttons while Clerk was loading (`!isLoaded ? null`), so a
+  guest could briefly (or, if Clerk failed to load, permanently) see a header with no
+  Login / Get Started.
+
+Fixed:
+- Rebuilt the Contact page using the existing header, footer and live
+  `Home_ContactInfo` (email/phone/location from `/api/public/contact`), plus a
+  "Good To Know" card, a "Login to Book" CTA, a "Create an account" link and an FAQ link.
+  New layout styles appended to `features/public/public.css` (`.contact-*`), reusing the
+  existing public theme and hero CTA.
+- Header now shows Login / Get Started by default and while Clerk loads, swapping to
+  Dashboard + user menu only once signed in. Clerk still governs real auth — these are
+  just nav links, so no core logic changed.
+- Added e2e tests: contact page renders with header/content/footer; Login, Get Started,
+  "Login to Book", "Create an account" and the FAQ link resolve; sign-in/sign-up routes load.
 
 ## 4. UI polish (`features/polish.css`) — enhanced previously
 

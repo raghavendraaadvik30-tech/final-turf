@@ -2564,3 +2564,100 @@
     font-weight: 600;
     white-space: nowrap;
 }
+
+
+/* ==========================================================================
+   Contact Us page (app/contact) — dark public theme
+   Reuses .home-page, .public-container, .public-section__heading and the hero
+   CTA. Only the layout for the two contact cards lives here.
+   ========================================================================== */
+
+.contact-page {
+    padding-block: clamp(48px, 7vw, 84px);
+    border-bottom: 1px solid var(--public-border);
+    background: #081b14;
+}
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 36px;
+}
+
+.contact-card {
+    padding: 28px;
+    border: 1px solid var(--public-border);
+    border-radius: 18px;
+    background: var(--public-surface);
+}
+
+.contact-card h3 {
+    margin: 0 0 16px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--public-text);
+}
+
+.contact-card__note {
+    margin: 16px 0 0;
+    color: var(--public-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.contact-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+}
+
+.contact-points li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: var(--public-muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.contact-points li svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--public-accent);
+}
+
+.contact-inline-link {
+    color: var(--public-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.contact-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.contact-secondary-link {
+    color: var(--public-text);
+    font-size: 13px;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.contact-secondary-link:hover {
+    color: var(--public-accent);
+    border-color: var(--public-accent);
+}
+
+@media (max-width: 720px) {
+    .contact-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
