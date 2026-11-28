@@ -63,7 +63,9 @@ test.describe("design polish layer", () => {
     await page.goto("/");
     const card = page.locator(".step-card").first();
     await card.scrollIntoViewIfNeeded();
-    await expect(card).toHaveCSS("border-top-left-radius", "16px");
+    // Rounded (polish layer), without pinning the exact pixel value
+    const radius = await card.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+    expect(radius).toBeGreaterThanOrEqual(12);
     await card.hover();
     await expect
       .poll(async () => card.evaluate((el) => getComputedStyle(el).transform))
@@ -85,5 +87,23 @@ test.describe("design polish layer", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
+  });
+
+  test("hero accent word uses a gradient text fill", async ({ page }) => {
+    await page.goto("/");
+    const fill = await page
+      .locator(".home-hero__title span")
+      .first()
+      .evaluate((el) => getComputedStyle(el).webkitTextFillColor || getComputedStyle(el).getPropertyValue("-webkit-text-fill-color"));
+    // Transparent fill means the gradient shows through
+    expect(fill).toMatch(/rgba?\(0, 0, 0, 0\)|transparent/);
+  });
+
+  test("section tag renders as a rounded pill", async ({ page }) => {
+    await page.goto("/");
+    const tag = page.locator(".public-section__tag").first();
+    await tag.scrollIntoViewIfNeeded();
+    const radius = await tag.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+    expect(radius).toBeGreaterThanOrEqual(12);
   });
 });

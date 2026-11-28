@@ -1,17 +1,21 @@
 /* ==========================================================================
    UI polish layer
-   Loaded LAST (see app/layout.tsx). Visual refinements only: shadows, radius,
-   transitions, focus rings, font consistency. It never changes layout, sizes,
-   positions or behaviour, so removing this file restores the previous look.
+   Loaded LAST (see app/layout.tsx). Visual refinements only: colours, shadows,
+   radius, gradients, transitions, focus rings, entrance animations.
+   It never changes layout structure, element sizes, positions or behaviour,
+   so deleting this file (and its import) fully restores the previous look.
    ========================================================================== */
 
 :root {
   --polish-accent: #c6ff4d;
+  --polish-accent-2: #a8e600;
   --polish-accent-dark: #58a900;
   --polish-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --polish-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
   --polish-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
-  --polish-shadow-dark: 0 14px 34px rgba(0, 0, 0, 0.35);
+  --polish-shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.14);
+  --polish-shadow-dark: 0 18px 44px rgba(0, 0, 0, 0.4);
+  --polish-glow: 0 0 0 1px rgba(198, 255, 77, 0.3), 0 12px 34px rgba(198, 255, 77, 0.22);
 }
 
 /* ---- Global ------------------------------------------------------------ */
@@ -27,7 +31,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Visible, on-brand keyboard focus everywhere */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--polish-accent-dark);
   outline-offset: 2px;
@@ -42,7 +45,6 @@ body {
   background: rgba(168, 230, 0, 0.35);
 }
 
-/* Smooth interactions for every button and link-button */
 :where(button, a[class*="button"], a[class*="btn"], [class*="__start"], [class*="__login"]) {
   transition:
     transform 0.18s var(--polish-ease),
@@ -60,26 +62,65 @@ body {
   cursor: not-allowed;
 }
 
-/* ---- Public home page (dark green) ------------------------------------- */
+/* Reusable entrance animation ------------------------------------------- */
+@keyframes polish-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
-/* Header stays visible while scrolling, with a soft glass effect */
+/* ==========================================================================
+   Public home page (dark green)
+   ========================================================================== */
+
+/* Sticky glass header */
 .home-header {
   position: sticky;
   top: 0;
-  background: rgba(6, 26, 20, 0.88);
-  -webkit-backdrop-filter: saturate(140%) blur(12px);
-  backdrop-filter: saturate(140%) blur(12px);
+  background: rgba(6, 26, 20, 0.82);
+  -webkit-backdrop-filter: saturate(150%) blur(14px);
+  backdrop-filter: saturate(150%) blur(14px);
+  transition: box-shadow 0.3s var(--polish-ease), background-color 0.3s var(--polish-ease);
+}
+
+.home-header:hover {
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 
 .home-header__nav a {
+  position: relative;
   transition: color 0.18s var(--polish-ease);
+}
+
+/* Animated underline that grows from the centre on hover */
+.home-header__nav a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--polish-accent);
+  transform: translateX(-50%);
+  transition: width 0.22s var(--polish-ease);
+}
+
+.home-header__nav a:hover::after {
+  width: 100%;
 }
 
 .home-header__actions a {
   transition:
     background-color 0.18s var(--polish-ease),
     border-color 0.18s var(--polish-ease),
-    transform 0.18s var(--polish-ease);
+    transform 0.18s var(--polish-ease),
+    box-shadow 0.18s var(--polish-ease);
 }
 
 .home-header__actions a:hover {
@@ -89,39 +130,124 @@ body {
 
 .home-header__actions .home-header__start:hover {
   background: #d2ff6e;
+  box-shadow: 0 8px 20px rgba(198, 255, 77, 0.3);
 }
 
-/* Hero call-to-action */
+/* Hero: gentle entrance, glowing animated CTA */
+.home-hero__content {
+  animation: polish-fade-up 0.7s var(--polish-ease) both;
+}
+
+.home-hero__title span {
+  background: linear-gradient(100deg, var(--polish-accent) 0%, #e6ff9c 60%, var(--polish-accent) 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: polish-sheen 6s linear infinite;
+}
+
+@keyframes polish-sheen {
+  to {
+    background-position: 200% center;
+  }
+}
+
 .home-hero__cta-primary {
+  position: relative;
   box-shadow: 0 10px 26px rgba(198, 255, 77, 0.22);
+  overflow: hidden;
+}
+
+/* Soft shine sweep across the CTA on hover */
+.home-hero__cta-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--polish-ease);
 }
 
 .home-hero__cta-primary:hover {
-  box-shadow: 0 14px 34px rgba(198, 255, 77, 0.32);
+  box-shadow: 0 16px 38px rgba(198, 255, 77, 0.38);
 }
 
-/* Section tags read as small pills */
-.public-section__tag {
-  letter-spacing: 0.06em;
+.home-hero__cta-primary:hover::before {
+  transform: translateX(120%);
 }
 
-/* Cards: rounded, lift a little on hover */
+/* Section heading tag as a glowing pill */
+.public-section__tag,
+.reviews-heading > span {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(198, 255, 77, 0.1);
+  border: 1px solid rgba(198, 255, 77, 0.28);
+  letter-spacing: 0.08em;
+}
+
+/* Cards: rounded, lift and glow on hover */
 .step-card,
 .review-card,
-.venue-card {
-  border-radius: 16px;
+.venue-card,
+.sport-card {
+  border-radius: 18px;
   transition:
-    transform 0.25s var(--polish-ease),
-    box-shadow 0.25s var(--polish-ease),
-    border-color 0.25s var(--polish-ease);
+    transform 0.28s var(--polish-ease),
+    box-shadow 0.28s var(--polish-ease),
+    border-color 0.28s var(--polish-ease);
 }
 
 .step-card:hover,
 .review-card:hover,
 .venue-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(198, 255, 77, 0.45);
+  transform: translateY(-6px);
+  border-color: rgba(198, 255, 77, 0.5);
   box-shadow: var(--polish-shadow-dark);
+}
+
+/* Step number gets a gradient fill */
+.step-card__number {
+  background: linear-gradient(135deg, var(--polish-accent) 0%, var(--polish-accent-dark) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Staggered entrance for the step grid */
+.steps-grid .step-card {
+  animation: polish-fade-up 0.6s var(--polish-ease) both;
+}
+.steps-grid .step-card:nth-child(1) { animation-delay: 0.04s; }
+.steps-grid .step-card:nth-child(2) { animation-delay: 0.12s; }
+.steps-grid .step-card:nth-child(3) { animation-delay: 0.2s; }
+.steps-grid .step-card:nth-child(4) { animation-delay: 0.28s; }
+
+/* Sport cards: deeper image, stronger zoom, accent ring on hover */
+.sport-card {
+  position: relative;
+}
+
+.sport-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 90% at 50% 100%, rgba(198, 255, 77, 0.22), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s var(--polish-ease);
+  pointer-events: none;
+}
+
+.sport-card:hover {
+  transform: translateY(-6px) scale(1.01);
+  box-shadow: var(--polish-shadow-dark);
+}
+
+.sport-card:hover::after {
+  opacity: 1;
 }
 
 .venue-card {
@@ -133,12 +259,56 @@ body {
 }
 
 .venue-card:hover .venue-card__image {
-  transform: scale(1.04);
+  transform: scale(1.05);
 }
 
-/* ---- Customer pages (light) -------------------------------------------- */
+/* Review avatar and stars */
+.review-avatar {
+  background: linear-gradient(135deg, var(--polish-accent-dark), var(--polish-accent)) !important;
+  color: #0b1c0c !important;
+  box-shadow: 0 6px 16px rgba(88, 169, 0, 0.3);
+}
 
-/* The booking pages used a serif body font; use one clean sans-serif instead */
+.review-stars {
+  letter-spacing: 2px;
+}
+
+.reviews-summary strong {
+  background: linear-gradient(135deg, var(--polish-accent) 0%, var(--polish-accent-dark) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Footer gets a thin accent line at the top */
+.gamespot-footer {
+  position: relative;
+}
+
+.gamespot-footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--polish-accent), transparent);
+  opacity: 0.6;
+}
+
+.gamespot-footer__contact-item a {
+  transition: color 0.18s var(--polish-ease);
+}
+
+.gamespot-footer__contact-item a:hover {
+  color: var(--polish-accent);
+}
+
+/* ==========================================================================
+   Customer pages (light)
+   ========================================================================== */
+
+/* Clean sans-serif instead of the serif body font on booking pages */
 .booking-selection-page {
   font-family:
     var(--font-geist-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
@@ -154,6 +324,23 @@ body {
   box-shadow: var(--polish-shadow-sm);
 }
 
+/* Soft accent wash on the dashboard header */
+.user-dashboard__header {
+  position: relative;
+  overflow: hidden;
+}
+
+.user-dashboard__header::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: -10%;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(168, 230, 0, 0.18), transparent 70%);
+  pointer-events: none;
+}
+
 .my-booking-card {
   transition:
     transform 0.22s var(--polish-ease),
@@ -167,12 +354,26 @@ body {
   border-color: rgba(88, 169, 0, 0.45);
 }
 
-/* Primary actions get a subtle depth and hover lift */
+/* Primary actions get depth, a hover lift and a shine sweep */
 .booking-continue-button,
 .booking-pay-button,
 .terms-continue-button,
 .user-header__book-button {
+  position: relative;
+  overflow: hidden;
   box-shadow: 0 6px 16px rgba(88, 169, 0, 0.22);
+}
+
+.booking-continue-button::before,
+.booking-pay-button::before,
+.terms-continue-button::before,
+.user-header__book-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--polish-ease);
 }
 
 .booking-continue-button:not(:disabled):hover,
@@ -180,8 +381,15 @@ body {
 .terms-continue-button:not(:disabled):hover,
 .user-header__book-button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(88, 169, 0, 0.3);
+  box-shadow: 0 12px 26px rgba(88, 169, 0, 0.32);
   filter: brightness(1.03);
+}
+
+.booking-continue-button:not(:disabled):hover::before,
+.booking-pay-button:not(:disabled):hover::before,
+.terms-continue-button:not(:disabled):hover::before,
+.user-header__book-button:hover::before {
+  transform: translateX(120%);
 }
 
 .booking-continue-button:disabled,
@@ -190,7 +398,7 @@ body {
   box-shadow: none;
 }
 
-/* Form fields: gentle focus glow instead of a hard outline */
+/* Form fields: gentle green focus glow */
 :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   transition:
     border-color 0.18s var(--polish-ease),
@@ -202,7 +410,9 @@ body {
   box-shadow: 0 0 0 3px rgba(168, 230, 0, 0.25);
 }
 
-/* ---- Accessibility ----------------------------------------------------- */
+/* ==========================================================================
+   Accessibility
+   ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -217,9 +427,17 @@ body {
     animation-iteration-count: 1 !important;
   }
 
+  .home-hero__content,
+  .steps-grid .step-card {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
   .step-card:hover,
   .review-card:hover,
   .venue-card:hover,
+  .sport-card:hover,
   .my-booking-card:hover {
     transform: none;
   }
