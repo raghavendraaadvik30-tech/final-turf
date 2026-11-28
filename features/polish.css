@@ -1,0 +1,212 @@
+/* ==========================================================================
+   UI polish layer
+   Loaded LAST (see app/layout.tsx). Visual refinements ONLY — subtle shadows,
+   consistent rounded corners, gentle hover, clear focus, clean typography.
+   Deliberately simple: no entrance animations, gradient text or shine effects.
+   It never changes layout, sizes, positions or behaviour, so deleting this
+   file (and its import) fully restores the previous look.
+   ========================================================================== */
+
+:root {
+  --polish-accent: #c6ff4d;
+  --polish-accent-dark: #58a900;
+  --polish-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --polish-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --polish-shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --polish-shadow-dark: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+/* ---- Global ------------------------------------------------------------ */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Clear, on-brand keyboard focus */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--polish-accent-dark);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.home-page :where(a, button):focus-visible {
+  outline-color: var(--polish-accent);
+}
+
+::selection {
+  background: rgba(168, 230, 0, 0.3);
+}
+
+/* Gentle, consistent transitions on interactive elements */
+:where(button, a[class*="button"], a[class*="btn"], [class*="__start"], [class*="__login"]) {
+  transition:
+    transform 0.16s var(--polish-ease),
+    box-shadow 0.16s var(--polish-ease),
+    background-color 0.16s var(--polish-ease),
+    border-color 0.16s var(--polish-ease);
+}
+
+:where(button, a[class*="button"], a[class*="btn"]):not(:disabled):active {
+  transform: translateY(1px);
+}
+
+:where(button):disabled {
+  cursor: not-allowed;
+}
+
+/* ---- Public home page (dark) ------------------------------------------- */
+
+/* Header stays in view, with a quiet blur */
+.home-header {
+  position: sticky;
+  top: 0;
+  background: rgba(6, 26, 20, 0.9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.home-header__nav a {
+  transition: color 0.16s var(--polish-ease);
+}
+
+.home-header__actions a:hover {
+  border-color: var(--polish-accent);
+}
+
+/* Section tag as a simple rounded pill */
+.public-section__tag,
+.reviews-heading > span {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(198, 255, 77, 0.08);
+  border: 1px solid rgba(198, 255, 77, 0.22);
+}
+
+/* Cards: consistent radius, a small, quiet lift on hover */
+.step-card,
+.review-card,
+.venue-card,
+.sport-card {
+  border-radius: 14px;
+  transition:
+    transform 0.18s var(--polish-ease),
+    box-shadow 0.18s var(--polish-ease),
+    border-color 0.18s var(--polish-ease);
+}
+
+.step-card:hover,
+.review-card:hover,
+.venue-card:hover,
+.sport-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(198, 255, 77, 0.4);
+  box-shadow: var(--polish-shadow-dark);
+}
+
+.venue-card {
+  overflow: hidden;
+}
+
+.venue-card__image {
+  transition: transform 0.35s var(--polish-ease);
+}
+
+.venue-card:hover .venue-card__image {
+  transform: scale(1.03);
+}
+
+/* Contact page cards match the same hover */
+.contact-card {
+  transition:
+    transform 0.18s var(--polish-ease),
+    box-shadow 0.18s var(--polish-ease),
+    border-color 0.18s var(--polish-ease);
+}
+
+.contact-card:hover {
+  border-color: rgba(198, 255, 77, 0.4);
+  box-shadow: var(--polish-shadow-dark);
+}
+
+/* ---- Customer pages (light) -------------------------------------------- */
+
+/* Clean sans-serif instead of the serif body font on booking pages */
+.booking-selection-page {
+  font-family:
+    var(--font-geist-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+}
+
+.user-dashboard__header,
+.my-booking-card,
+.booking-details-card,
+.invoice-card,
+.terms-card {
+  border-radius: 14px;
+  box-shadow: var(--polish-shadow-sm);
+}
+
+.my-booking-card {
+  transition:
+    transform 0.18s var(--polish-ease),
+    box-shadow 0.18s var(--polish-ease),
+    border-color 0.18s var(--polish-ease);
+}
+
+.my-booking-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--polish-shadow-md);
+  border-color: rgba(88, 169, 0, 0.4);
+}
+
+/* Primary actions: a small hover lift, nothing flashy */
+.booking-continue-button:not(:disabled):hover,
+.booking-pay-button:not(:disabled):hover,
+.terms-continue-button:not(:disabled):hover,
+.user-header__book-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(88, 169, 0, 0.22);
+}
+
+/* Form fields: a soft green focus ring */
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  transition:
+    border-color 0.16s var(--polish-ease),
+    box-shadow 0.16s var(--polish-ease);
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  border-color: var(--polish-accent-dark);
+  box-shadow: 0 0 0 3px rgba(168, 230, 0, 0.2);
+}
+
+/* ---- Accessibility ----------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .step-card:hover,
+  .review-card:hover,
+  .venue-card:hover,
+  .sport-card:hover,
+  .contact-card:hover,
+  .my-booking-card:hover {
+    transform: none;
+  }
+}

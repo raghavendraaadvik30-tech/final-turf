@@ -37,7 +37,7 @@ export default function Home_Header() {
                 </nav>
 
                 <div className="home-header__actions">
-                    {!isLoaded ? null : isSignedIn ? (
+                    {isLoaded && isSignedIn ? (
                         <>
                             <span className="home-header__welcome">
                                 Welcome, {name} 👋
@@ -50,6 +50,8 @@ export default function Home_Header() {
                             <UserButton />
                         </>
                     ) : (
+                        // Default (and while Clerk is still loading): show the auth
+                        // links so Login / Get Started are never missing for guests.
                         <>
                             <Link className="home-header__start" href="/sign-up">
                                 Get Started

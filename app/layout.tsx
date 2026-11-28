@@ -6,6 +6,7 @@ import "./globals.css";
 import "../features/theme.css";
 import "../features/public/public.css"
 import "../features/auth/auth.css";
+import "../features/polish.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
