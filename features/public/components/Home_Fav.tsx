@@ -1,10 +1,19 @@
 
+// Image sources that are known to exist: the local hero photo and the two
+// Unsplash photos already used by the sport cards (features/public/public.css).
+// To add more, drop files in /public/images and extend this list.
 const featuredImages = [
-    { id: 1, src: "/images/featured-1.jpg", alt: "Football turf" },
-    { id: 2, src: "/images/featured-2.jpg", alt: "Cricket ground" },
-    { id: 3, src: "/images/featured-3.jpg", alt: "Indoor sports court" },
-    { id: 4, src: "/images/featured-4.jpg", alt: "Outdoor playing field" },
-    { id: 5, src: "/images/featured-5.jpg", alt: "Sports turf" },
+    { id: 1, src: "/hero-turf.jpg", alt: "GameSpot turf under floodlights" },
+    {
+        id: 2,
+        src: "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1000&q=80",
+        alt: "Cricket pitch ready for play",
+    },
+    {
+        id: 3,
+        src: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=80",
+        alt: "Football ground with green turf",
+    },
 ];
 
 export default function Home_Fav() {

@@ -42,6 +42,25 @@ test.describe("public home page", () => {
     }
   });
 
+  test("featured images gallery renders with cards and images", async ({ page }) => {
+    await page.goto("/");
+    const gallery = page.locator(".featured-section");
+    await gallery.scrollIntoViewIfNeeded();
+    await expect(page.getByRole("heading", { name: "Featured Images" })).toBeVisible();
+
+    const cards = gallery.locator(".venue-card");
+    await expect(cards).toHaveCount(3);
+    await expect(cards.first().locator("img")).toBeVisible();
+
+    // The first card uses the local hero image, so it must actually load
+    // (external images may be blocked in CI, so only this one is asserted).
+    const localImg = gallery.locator('img[src="/hero-turf.jpg"]');
+    await expect(localImg).toBeVisible();
+    await expect
+      .poll(async () => localImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+      .toBe(true);
+  });
+
   test("has no horizontal scrolling at this screen size", async ({ page }) => {
     await page.goto("/");
     const overflow = await page.evaluate(
