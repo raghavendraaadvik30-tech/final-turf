@@ -68,7 +68,7 @@ export default function Admin_Turfs() {
     const next: Partial<TurfFormValues> = {};
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
       next.email = "Enter a valid email address";
-    if (!/^[0-9+\-\s]{10,15}$/.test(form.contact_number.trim()))
+    if (!/^\+?[0-9]{10,15}$/.test(form.contact_number.replace(/[\s-]/g, "")))
       next.contact_number = "Enter a valid contact number";
     if (!form.location.trim())
       next.location = "Enter location";

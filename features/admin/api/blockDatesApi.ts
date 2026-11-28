@@ -33,14 +33,32 @@ export type UnifiedBlockedItem = {
   closureType?: "Maintenance" | "Holiday";
 };
 
+// The list APIs cap limit at 100, so read every page to avoid silently
+// dropping future closures / blocked slots once history grows past 100 rows.
+async function fetchAllPages<T>(baseUrl: string, key: string, errorMsg: string): Promise<T[]> {
+  const out: T[] = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${baseUrl}${sep}limit=100&page=${page}`, { cache: "no-store" });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(json?.message || errorMsg);
+    }
+    const items = json?.data?.[key];
+    if (Array.isArray(items)) out.push(...items);
+    totalPages = Number(json?.data?.pagination?.total_pages ?? 1) || 1;
+    page += 1;
+  } while (page <= totalPages && page <= 50);
+  return out;
+}
+
 export async function fetchClosures(turfId?: string): Promise<Closure[]> {
-  const url = turfId ? `/api/closures?turf_id=${turfId}&limit=100` : `/api/closures?limit=100`;
-  const res = await fetch(url, { cache: "no-store" });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(json?.message || "Failed to fetch closures");
-  }
-  return json?.data?.closures ?? json?.data ?? [];
+  const url = turfId
+    ? `/api/closures?turf_id=${encodeURIComponent(turfId)}`
+    : `/api/closures`;
+  return fetchAllPages<Closure>(url, "closures", "Failed to fetch closures");
 }
 
 export async function createClosure(payload: {
@@ -70,14 +88,9 @@ export async function deleteClosure(id: number): Promise<void> {
 
 export async function fetchBlockedSlots(turfId?: string): Promise<BlockedSlot[]> {
   const url = turfId
-    ? `/api/blocked-slots?turf_id=${turfId}&limit=100`
-    : `/api/blocked-slots?limit=100`;
-  const res = await fetch(url, { cache: "no-store" });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(json?.message || "Failed to fetch blocked slots");
-  }
-  return json?.data?.blocked_slots ?? json?.data ?? [];
+    ? `/api/blocked-slots?turf_id=${encodeURIComponent(turfId)}`
+    : `/api/blocked-slots`;
+  return fetchAllPages<BlockedSlot>(url, "blocked_slots", "Failed to fetch blocked slots");
 }
 
 export async function createBlockedSlot(payload: {

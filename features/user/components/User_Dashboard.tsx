@@ -497,6 +497,11 @@ export default function User_Booking() {
       return { status: "unavailable", price: null, isBlocked: false, isUnconfigured: false };
     }
 
+    // Slots whose start time has already passed (IST, computed by the server)
+    if (courtSlot.is_past) {
+      return { status: "unavailable", price: null, isBlocked: false, isUnconfigured: false };
+    }
+
     // 3. Admin block checks:
     if (courtSlot.is_blocked) {
       return { status: "unavailable", price: null, isBlocked: true, isUnconfigured: false };
@@ -623,7 +628,13 @@ export default function User_Booking() {
       time: selectedTimes.join(","),
       times: selectedTimes.join(","),
 
-      phone: phoneNumber.trim(),
+      // Normalize "+91 98765 43210" / "919876543210" to the 10 digits the API expects
+      phone: (() => {
+        const digits = phoneNumber.replace(/\D/g, "");
+        return digits.length === 12 && digits.startsWith("91")
+          ? digits.slice(2)
+          : digits;
+      })(),
 
       venue: "GameSpot - Davanagere",
 

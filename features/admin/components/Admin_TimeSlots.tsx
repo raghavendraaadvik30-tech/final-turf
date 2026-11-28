@@ -509,19 +509,30 @@ export default function Admin_TimeSlotsPricing() {
           o.start_time.slice(0, 5) === startTime24
       );
       if (matchOverride) {
+        // Removing the date-specific override resets this date to the weekly price.
         await deletePriceOverride(matchOverride.override_id);
-      }
-
-      // Delete weekly rule if present
-      const dayOfWeek = new Date(`${selected.date}T12:00:00`).getDay();
-      const matchRule = priceRules.find(
-        (r) =>
+      } else {
+        // No override: the price comes from a recurring rule shared by other dates.
+        // Prefer the weekday-specific rule (it wins over the every-day rule).
+        const dayOfWeek = new Date(`${selected.date}T12:00:00`).getDay();
+        const sameCourtHour = (r: (typeof priceRules)[number]) =>
           Number(r.court_id) === Number(court.court_id) &&
-          (r.day_of_week === dayOfWeek || r.day_of_week === null) &&
-          r.start_time.slice(0, 5) === startTime24
-      );
-      if (matchRule) {
-        await deletePriceRule(matchRule.rule_id);
+          r.start_time.slice(0, 5) === startTime24;
+        const matchRule =
+          priceRules.find((r) => sameCourtHour(r) && r.day_of_week === dayOfWeek) ??
+          priceRules.find((r) => sameCourtHour(r) && r.day_of_week === null);
+        if (matchRule) {
+          const scope =
+            matchRule.day_of_week === null ? "EVERY day" : "every week on this weekday";
+          const confirmed = window.confirm(
+            `This price comes from a recurring rule. Clearing it removes the ${startTime24} price for ${scope}, not just this date. Continue?`
+          );
+          if (!confirmed) {
+            setNotice("");
+            return;
+          }
+          await deletePriceRule(matchRule.rule_id);
+        }
       }
 
       // Refresh data
@@ -626,7 +637,8 @@ export default function Admin_TimeSlotsPricing() {
   // (DOES NOT touch turf_courts.amount!)
   async function applyBulk() {
     const amount = Number(bulkPrice);
-    if (!Number.isFinite(amount) || amount < 0) {
+    // Number("") is 0, so an empty box would silently save a ₹0 price for every hour
+    if (bulkPrice.trim() === "" || !Number.isFinite(amount) || amount < 0) {
       setBulkNotice("Enter a valid bulk price.");
       return;
     }

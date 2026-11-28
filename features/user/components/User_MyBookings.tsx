@@ -27,6 +27,7 @@ type Booking = {
   court: string;
   paymentStatus: "Advance Paid" | "Pending" | "Paid" | "Rejected" | "Refunded";
   bookingStatus: "Pending" | "Confirmed" | "Completed" | "Cancelled";
+  isPast?: boolean;
   totalAmount: number;
   amountPaid: number;
   balanceAmount: number;
@@ -50,13 +51,31 @@ export default function User_MyBookings() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("/api/bookings/my-bookings", { cache: "no-store" });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json?.success) {
-        throw new Error(json?.message || "Failed to load bookings");
-      }
-      if (json?.data?.bookings) {
-        const list: Booking[] = json.data.bookings.map((b: any) => {
+      // The API caps limit at 100, so read every page
+      const allBookings: any[] = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const res = await fetch(`/api/bookings/my-bookings?limit=100&page=${page}`, { cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.message || "Failed to load bookings");
+        }
+        if (Array.isArray(json?.data?.bookings)) allBookings.push(...json.data.bookings);
+        totalPages = Number(json?.data?.pagination?.total_pages ?? 1) || 1;
+        page += 1;
+      } while (page <= totalPages && page <= 50);
+
+      // "Today" in IST, the turf's timezone, regardless of the device clock zone
+      const todayIst = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+
+      {
+        const list: Booking[] = allBookings.map((b: any) => {
           const courtName =
             b.court_name ||
             (b.court_type === "court1"
@@ -66,13 +85,16 @@ export default function User_MyBookings() {
               : "Combined Court");
 
           const rawDate = b.booking_date?.slice(0, 10) || "";
-          const isPast = new Date(`${rawDate}T23:59:59`) < new Date();
+          const isPast = Boolean(rawDate) && rawDate < todayIst;
           let bStatus: "Pending" | "Confirmed" | "Completed" | "Cancelled" =
             b.booking_status || "Pending";
 
           if (b.booking_status === "Cancelled") {
             bStatus = "Cancelled";
-          } else if (isPast || b.booking_status === "Completed") {
+          } else if (
+            b.booking_status === "Completed" ||
+            (isPast && b.booking_status === "Confirmed")
+          ) {
             bStatus = "Completed";
           } else if (b.booking_status === "Confirmed") {
             bStatus = "Confirmed";
@@ -95,6 +117,7 @@ export default function User_MyBookings() {
             court: courtName,
             paymentStatus: b.payment_status || "Pending",
             bookingStatus: bStatus,
+            isPast,
             totalAmount: total,
             amountPaid: paid,
             balanceAmount: balance,
@@ -284,6 +307,10 @@ export default function User_MyBookings() {
                   ) : booking.bookingStatus === "Completed" ? (
                     <span className="booking-status completed">
                       ✓ Completed
+                    </span>
+                  ) : booking.isPast ? (
+                    <span className="booking-status pending">
+                      ⏳ Not Verified
                     </span>
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

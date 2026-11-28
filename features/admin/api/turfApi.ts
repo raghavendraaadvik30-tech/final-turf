@@ -22,13 +22,16 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const json = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new Error(json?.message || json?.error || "Something went wrong");
+    const fieldErrors = Array.isArray(json?.errors)
+      ? json.errors.map((e: { field?: string; message?: string }) => `${e.field}: ${e.message}`).join("; ")
+      : "";
+    throw new Error(fieldErrors || json?.message || json?.error || "Something went wrong");
   }
   return (json?.data ?? json) as T;
 }
 
 export async function getTurfs(): Promise<Turf[]> {
-  const data = await request<any>("/api/turfs");
+  const data = await request<any>("/api/turfs?limit=100");
   if (Array.isArray(data)) return data;
   return data?.items ?? data?.turfs ?? [];
 }
@@ -38,7 +41,7 @@ export function createTurf(values: TurfFormValues) {
     method: "POST",
     body: JSON.stringify({
       email: values.email.trim(),
-      contact_number: values.contact_number.trim(),
+      contact_number: values.contact_number.replace(/[\s-]/g, ""),
       location: values.location.trim(),
     }),
   });
@@ -49,7 +52,7 @@ export function updateTurf(id: string, values: TurfFormValues) {
     method: "PATCH",
     body: JSON.stringify({
       email: values.email.trim(),
-      contact_number: values.contact_number.trim(),
+      contact_number: values.contact_number.replace(/[\s-]/g, ""),
       location: values.location.trim(),
     }),
   });

@@ -13,4 +13,12 @@ export const pool =
     connectionTimeoutMillis: 10_000,
   });
 
+if (!globalForPg.pgPool) {
+  // Without an 'error' listener, an idle client error (DB restart, network drop)
+  // is an unhandled 'error' event and crashes the Node process.
+  pool.on("error", (err) => {
+    console.error("[pg pool] idle client error:", err);
+  });
+}
+
 globalForPg.pgPool = pool;

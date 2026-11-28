@@ -92,8 +92,11 @@ function TermsContent() {
     const [accepted, setAccepted] = useState(false);
 
     // Preserve the original booking details URL
-    const returnTo =
-        searchParams.get("returnTo") || "/bookings/details";
+    // Only allow same-site relative paths to prevent open redirects
+    const rawReturnTo = searchParams.get("returnTo") || "";
+    const returnTo = /^\/(?![\/\\])/.test(rawReturnTo)
+        ? rawReturnTo
+        : "/bookings/details";
 
     function handleBack() {
         router.push(returnTo);

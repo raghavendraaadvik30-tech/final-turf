@@ -1,6 +1,6 @@
 import { NotFoundError } from "@/server/lib/errors";
 import { assertTurfOwner } from "@/server/modules/turfs/turf.access";
-import { pool } from "@/server/db/pool";
+import { blockSlots, unblockSlots } from "@/server/modules/time-slots/slot-sync";
 import { closureRepository } from "./closure.repository";
 import type { Closure, PaginatedClosures } from "./closure.types";
 import type {
@@ -19,6 +19,14 @@ async function getOwnedClosure(id: number, clerkId: string): Promise<Closure> {
   return closure;
 }
 
+// After an edit: release the old date, then block the (possibly new) date.
+async function resyncClosureChange(before: Closure, after: Closure): Promise<void> {
+  if (before.closure_date !== after.closure_date) {
+    await unblockSlots(before.closure_date);
+  }
+  await blockSlots(after.title || "Date Blocked by Admin", after.closure_date);
+}
+
 export const closureService = {
   // Admin must own the turf. The owner's user_id is saved in created_by.
   // A second closure on the same date gives 409 from the DB.
@@ -27,19 +35,7 @@ export const closureService = {
     const closure = await closureRepository.create(input, owner.user_id);
 
     // Sync: Mark all unbooked slots on this date as unavailable / blocked
-    await pool.query(
-      `UPDATE court_time_slots
-       SET is_available = FALSE,
-           blocked_reason = $1,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE slot_date = $2::DATE
-         AND NOT EXISTS (
-           SELECT 1 FROM bookings b
-           WHERE b.slot_id = court_time_slots.slot_id
-             AND b.booking_status <> 'Cancelled'
-         )`,
-      [input.title || "Date Blocked by Admin", input.closure_date],
-    ).catch(() => {});
+    await blockSlots(closure.title || "Date Blocked by Admin", closure.closure_date);
 
     return closure;
   },
@@ -71,10 +67,11 @@ export const closureService = {
     input: UpdateClosureInput,
     clerkId: string,
   ): Promise<Closure> {
-    await getOwnedClosure(id, clerkId); // 404 / 403 checks
+    const existing = await getOwnedClosure(id, clerkId); // 404 / 403 checks
 
     const closure = await closureRepository.update(id, input);
     if (!closure) throw new NotFoundError("Closure not found");
+    await resyncClosureChange(existing, closure);
     return closure;
   },
 
@@ -84,10 +81,11 @@ export const closureService = {
     input: PatchClosureInput,
     clerkId: string,
   ): Promise<Closure> {
-    await getOwnedClosure(id, clerkId); // 404 / 403 checks
+    const existing = await getOwnedClosure(id, clerkId); // 404 / 403 checks
 
     const closure = await closureRepository.patch(id, input);
     if (!closure) throw new NotFoundError("Closure not found");
+    await resyncClosureChange(existing, closure);
     return closure;
   },
 
@@ -97,27 +95,8 @@ export const closureService = {
     const deleted = await closureRepository.delete(id);
     if (!deleted) throw new NotFoundError("Closure not found");
 
-    // Sync: Restore unbooked slots on this date back to available unless covered by an active blocked slot
-    await pool.query(
-      `UPDATE court_time_slots
-       SET is_available = TRUE,
-           blocked_reason = NULL,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE slot_date = $1::DATE
-         AND NOT EXISTS (
-           SELECT 1 FROM bookings b
-           WHERE b.slot_id = court_time_slots.slot_id
-             AND b.booking_status <> 'Cancelled'
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM turf_blocked_slots tbs
-           WHERE tbs.blocked_date = court_time_slots.slot_date
-             AND tbs.is_blocked = TRUE
-             AND court_time_slots.start_time >= tbs.start_time
-             AND court_time_slots.start_time < tbs.end_time
-         )`,
-      [closure.closure_date],
-    ).catch(() => {});
+    // Sync: Restore unbooked slots on this date unless covered by an active blocked slot
+    await unblockSlots(closure.closure_date);
   },
 };
 

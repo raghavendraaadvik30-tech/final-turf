@@ -4,7 +4,7 @@ import {
   NotFoundError,
 } from "@/server/lib/errors";
 import { assertTurfOwner } from "@/server/modules/turfs/turf.access";
-import { pool } from "@/server/db/pool";
+import { blockSlots, unblockSlots } from "@/server/modules/time-slots/slot-sync";
 import { blockedSlotRepository } from "./blocked-slot.repository";
 import type { BlockedSlot, PaginatedBlockedSlots } from "./blocked-slot.types";
 import type {
@@ -55,6 +55,22 @@ async function assertNoOverlap(
   }
 }
 
+// After an edit: release the old window, then apply the new one if still active.
+async function resyncAfterChange(
+  before: BlockedSlot,
+  after: BlockedSlot,
+): Promise<void> {
+  await unblockSlots(before.blocked_date, before.start_time, before.end_time);
+  if (after.is_blocked) {
+    await blockSlots(
+      after.reason || "Blocked Slot",
+      after.blocked_date,
+      after.start_time,
+      after.end_time,
+    );
+  }
+}
+
 export const blockedSlotService = {
   // Admin must own the turf. The owner's user_id is saved in created_by.
   async create(
@@ -74,21 +90,13 @@ export const blockedSlotService = {
     const created = await blockedSlotRepository.create(input, owner.user_id);
 
     // Sync: Mark matching slots as unavailable in court_time_slots
-    if (input.is_blocked) {
-      await pool.query(
-        `UPDATE court_time_slots
-         SET is_available = FALSE,
-             blocked_reason = $1,
-             updated_at = CURRENT_TIMESTAMP
-         WHERE slot_date = $2::DATE
-           AND start_time >= $3::TIME AND start_time < $4::TIME
-           AND NOT EXISTS (
-             SELECT 1 FROM bookings b
-             WHERE b.slot_id = court_time_slots.slot_id
-               AND b.booking_status <> 'Cancelled'
-           )`,
-        [input.reason || "Blocked Slot", input.blocked_date, input.start_time, input.end_time],
-      ).catch(() => {});
+    if (created.is_blocked) {
+      await blockSlots(
+        created.reason || "Blocked Slot",
+        created.blocked_date,
+        created.start_time,
+        created.end_time,
+      );
     }
 
     return created;
@@ -136,6 +144,7 @@ export const blockedSlotService = {
 
     const slot = await blockedSlotRepository.update(id, input);
     if (!slot) throw new NotFoundError("Blocked slot not found");
+    await resyncAfterChange(existing, slot);
     return slot;
   },
 
@@ -171,6 +180,7 @@ export const blockedSlotService = {
 
     const slot = await blockedSlotRepository.patch(id, input);
     if (!slot) throw new NotFoundError("Blocked slot not found");
+    await resyncAfterChange(existing, slot);
     return slot;
   },
 
@@ -180,31 +190,7 @@ export const blockedSlotService = {
     if (!deleted) throw new NotFoundError("Blocked slot not found");
 
     // Sync: Restore unbooked slots in this time window unless covered by a closure or another active block
-    await pool.query(
-      `UPDATE court_time_slots
-       SET is_available = TRUE,
-           blocked_reason = NULL,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE slot_date = $1::DATE
-         AND start_time >= $2::TIME AND start_time < $3::TIME
-         AND NOT EXISTS (
-           SELECT 1 FROM bookings b
-           WHERE b.slot_id = court_time_slots.slot_id
-             AND b.booking_status <> 'Cancelled'
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM turf_closures tc
-           WHERE tc.closure_date = court_time_slots.slot_date
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM turf_blocked_slots tbs
-           WHERE tbs.blocked_date = court_time_slots.slot_date
-             AND tbs.is_blocked = TRUE
-             AND court_time_slots.start_time >= tbs.start_time
-             AND court_time_slots.start_time < tbs.end_time
-         )`,
-      [slot.blocked_date, slot.start_time, slot.end_time],
-    ).catch(() => {});
+    await unblockSlots(slot.blocked_date, slot.start_time, slot.end_time);
   },
 };
 
