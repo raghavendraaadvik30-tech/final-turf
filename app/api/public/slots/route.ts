@@ -26,6 +26,26 @@ function getTodayIstYmd(): string {
   }).format(new Date());
 }
 
+// Slots are only auto-generated for this window so anonymous requests cannot
+// insert rows for arbitrary dates.
+const MAX_DAYS_AHEAD = 60;
+
+function addDaysYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+function isRealDate(ymd: string): boolean {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
 /**
  * @swagger
  * /api/public/slots:
@@ -59,7 +79,27 @@ export async function GET(req: NextRequest) {
     const parsed = publicSlotsQuerySchema.parse(
       Object.fromEntries(req.nextUrl.searchParams),
     );
-    const targetDate = parsed.date || parsed.slot_date || getTodayIstYmd();
+    const todayIst = getTodayIstYmd();
+    const targetDate = parsed.date || parsed.slot_date || todayIst;
+
+    if (!isRealDate(targetDate)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid date" },
+        { status: 400 },
+      );
+    }
+
+    // Past dates and dates beyond the booking window have nothing bookable
+    if (targetDate < todayIst || targetDate > addDaysYmd(todayIst, MAX_DAYS_AHEAD)) {
+      return NextResponse.json(
+        {
+          success: true,
+          message: "Date is outside the booking window",
+          data: { date: targetDate, slots: [] },
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
 
     // Run closure check and court ID lookup in parallel
     const closurePromise = pool.query<{ title: string; closure_type: string }>(
@@ -68,7 +108,10 @@ export async function GET(req: NextRequest) {
     );
 
     const courtsPromise = parsed.court_id
-      ? Promise.resolve({ rows: [{ court_id: String(parsed.court_id) }] })
+      ? pool.query<{ court_id: string }>(
+          `SELECT court_id FROM turf_courts WHERE court_id = $1`,
+          [parsed.court_id],
+        )
       : parsed.sport_id
       ? pool.query<{ court_id: string }>(
           `SELECT court_id FROM turf_courts WHERE sport_id = $1 ORDER BY court_id ASC LIMIT 50`,
@@ -144,10 +187,12 @@ export async function GET(req: NextRequest) {
                  SELECT 1 FROM turf_blocked_slots tbs
                  WHERE tbs.blocked_date = ts.slot_date
                    AND tbs.is_blocked = TRUE
-                   AND ts.start_time >= tbs.start_time
-                   AND ts.start_time < tbs.end_time
+                   AND tbs.start_time < ts.end_time
+                   AND tbs.end_time > ts.start_time
                )
              ) AS is_blocked_by_admin,
+             tc.is_available AS court_is_available,
+             ((ts.slot_date + ts.start_time) AT TIME ZONE 'Asia/Kolkata') <= NOW() AS is_past,
              -- Direct booking on this physical court (across any sport)
              (
                CASE
@@ -234,10 +279,13 @@ export async function GET(req: NextRequest) {
       is_booked: boolean;
       is_conflict_unavailable: boolean;
       blocked_reason: string | null;
+      court_is_available: boolean;
+      is_past: boolean;
     }
 
     const availableSlots = (rows as SlotRow[]).map((r) => {
-      const isBlocked = Boolean(r.is_blocked_by_admin);
+      const isPast = Boolean(r.is_past);
+      const isBlocked = Boolean(r.is_blocked_by_admin) || r.court_is_available === false;
       const isBooked = Boolean(r.is_booked);
       const isConflictUnavailable = Boolean(r.is_conflict_unavailable);
       const hasConfiguredPrice =
@@ -255,7 +303,9 @@ export async function GET(req: NextRequest) {
         start_time: r.start_time.slice(0, 5),
         end_time: r.end_time.slice(0, 5),
         amount: hasConfiguredPrice ? Number(r.calculated_amount) : null,
-        is_available: !isBlocked && !isBooked && !isConflictUnavailable && hasConfiguredPrice,
+        is_available:
+          !isPast && !isBlocked && !isBooked && !isConflictUnavailable && hasConfiguredPrice,
+        is_past: isPast,
         is_booked: isBooked,
         is_conflict_unavailable: isConflictUnavailable,
         is_blocked: isBlocked,

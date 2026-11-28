@@ -46,6 +46,29 @@ export function handleApiError(error: unknown) {
     );
   }
 
+  // Postgres input/constraint errors -> client errors instead of a generic 500
+  const pgCode = (error as { code?: unknown } | null)?.code;
+  if (typeof pgCode === "string") {
+    if (["22P02", "22007", "22008", "22003"].includes(pgCode)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid input value" },
+        { status: 400 },
+      );
+    }
+    if (pgCode === "23503") {
+      return NextResponse.json(
+        { success: false, message: "Referenced record does not exist or is still in use" },
+        { status: 409 },
+      );
+    }
+    if (pgCode === "23505") {
+      return NextResponse.json(
+        { success: false, message: "A record with these values already exists" },
+        { status: 409 },
+      );
+    }
+  }
+
   // Unknown error: log it on the server, but never leak details to the client
   console.error("[API ERROR]", error);
   return NextResponse.json(

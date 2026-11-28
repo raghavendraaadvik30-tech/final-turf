@@ -95,7 +95,10 @@ function BookingDetailsContent() {
       try {
         setSlotsLoading(true);
         setSlotsError(null);
-        const res = await fetch(`/api/public/slots?date=${date}`, {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          throw new Error("Invalid booking date. Please select your slots again.");
+        }
+        const res = await fetch(`/api/public/slots?date=${encodeURIComponent(date)}`, {
           cache: "no-store",
         });
         const json = await res.json().catch(() => ({}));
@@ -126,7 +129,21 @@ function BookingDetailsContent() {
               })
               .filter(Boolean);
 
-            setSlotDetails(matched);
+            // Every selected hour must still exist and be bookable; otherwise the
+            // user would be shown (and charged for) fewer hours than selected.
+            const allBookable =
+              matched.length === selectedTimes.length &&
+              matched.every(
+                (s: any) => s.is_available && Number(s.amount) > 0
+              );
+
+            if (!allBookable) {
+              setSlotsError(
+                "One or more selected slots are no longer available. Please re-select your slots."
+              );
+            }
+
+            setSlotDetails(allBookable ? matched : []);
 
             if (matched.length > 0) {
               const avg = Math.round(
@@ -219,7 +236,7 @@ function BookingDetailsContent() {
   function handlePayNow() {
     if (!date || selectedTimes.length === 0 || !court || !sport) {
       alert("Booking details are incomplete. Please select your booking again.");
-      router.push("/bookings");
+      router.push("/dashboard");
       return;
     }
 

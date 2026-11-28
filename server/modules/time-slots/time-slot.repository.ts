@@ -326,7 +326,7 @@ export const timeSlotRepository = {
   ): Promise<number> {
     const conditions: string[] = [
       `ts.court_id = $1`,
-      `ts.slot_date >= CURRENT_DATE`,
+      `ts.slot_date >= (NOW() AT TIME ZONE 'Asia/Kolkata')::DATE`,
       `NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = ts.slot_id AND b.booking_status <> 'Cancelled')`,
     ];
     const values: unknown[] = [courtId];

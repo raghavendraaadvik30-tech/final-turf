@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   X,
   CheckCircle2,
@@ -59,6 +59,9 @@ export default function User_Payment({
   const [customerName, setCustomerName] = useState(payment.userName || "");
   const [customerPhone, setCustomerPhone] = useState(payment.phone || "");
   const [qrImageError, setQrImageError] = useState(false);
+  // Guards against double submission and lets a retry skip slots already booked
+  const submittingRef = useRef(false);
+  const bookedSlotIdsRef = useRef<Map<number, number>>(new Map());
 
   const isPayAtTurf = payment.paymentType === "pay_at_turf";
   const isAdvance = payment.paymentType === "advance";
@@ -80,6 +83,7 @@ export default function User_Payment({
       : "100% Full Payment";
 
   async function handleConfirmBooking() {
+    if (submittingRef.current) return;
     if (!payment.slots || payment.slots.length === 0) {
       setError("No slot selected. Please return and select your slots again.");
       return;
@@ -129,13 +133,16 @@ export default function User_Payment({
     }
 
     try {
+      submittingRef.current = true;
       setLoading(true);
       setError("");
 
-      let firstId: number | null = null;
+      const booked = bookedSlotIdsRef.current;
 
       for (let i = 0; i < payment.slots.length; i++) {
         const slot = payment.slots[i];
+        if (booked.has(slot.slot_id)) continue; // already booked in a previous attempt
+
         const res = await fetch("/api/bookings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -151,16 +158,32 @@ export default function User_Payment({
         const json = await res.json().catch(() => ({}));
 
         if (!res.ok) {
-          throw new Error(json?.message || "Failed to submit booking");
+          const reason = json?.message || "Failed to submit booking";
+          if (booked.size > 0) {
+            throw new Error(
+              `${booked.size} of ${payment.slots.length} slots were booked, but the ${slot.start_time.slice(0, 5)} slot failed: ${reason}. ` +
+                "You can retry (booked slots will not be booked again) or check My Bookings.",
+            );
+          }
+          throw new Error(reason);
         }
 
-        if (json?.data?.booking_id && !firstId) {
-          firstId = Number(json.data.booking_id);
+        if (json?.data?.booking_id) {
+          booked.set(slot.slot_id, Number(json.data.booking_id));
         }
       }
 
+      const firstId = payment.slots
+        .map((s) => booked.get(s.slot_id))
+        .find((id): id is number => typeof id === "number") ?? null;
+
       setCreatedBookingId(firstId);
       setSuccess(true);
+      try {
+        sessionStorage.removeItem("gamespot_terms_accepted");
+      } catch {
+        // sessionStorage unavailable; nothing to clear
+      }
     } catch (err: unknown) {
       setError(
         err instanceof Error
@@ -168,6 +191,7 @@ export default function User_Payment({
           : "Booking submission failed. Please try again.",
       );
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }

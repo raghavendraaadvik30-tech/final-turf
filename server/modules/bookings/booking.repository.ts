@@ -187,7 +187,7 @@ export const bookingRepository = {
     }>(`
       SELECT
         COUNT(*)::INT AS total_bookings,
-        COUNT(*) FILTER (WHERE b.booking_date = CURRENT_DATE)::INT AS today_bookings,
+        COUNT(*) FILTER (WHERE b.booking_date = (NOW() AT TIME ZONE 'Asia/Kolkata')::DATE)::INT AS today_bookings,
         COUNT(*) FILTER (WHERE b.booking_status = 'Pending')::INT AS pending_bookings,
         COUNT(*) FILTER (WHERE b.booking_status = 'Confirmed')::INT AS confirmed_bookings,
         COUNT(*) FILTER (WHERE b.booking_status = 'Cancelled')::INT AS cancelled_bookings,
@@ -256,6 +256,8 @@ export const bookingRepository = {
                  0
                ) AS amount,
                ts.is_available,
+               tc.is_available AS court_is_available,
+               ((ts.slot_date + ts.start_time) AT TIME ZONE 'Asia/Kolkata') <= NOW() AS is_past,
                tc.court_type, tc.sport_id
         FROM court_time_slots ts
         JOIN turf_courts tc ON tc.court_id = ts.court_id
@@ -270,6 +272,8 @@ export const bookingRepository = {
         end_time: string;
         amount: string;
         is_available: boolean;
+        court_is_available: boolean;
+        is_past: boolean;
         court_type: string;
         sport_id: string;
       }>(slotQuery, [input.slot_id]);
@@ -279,6 +283,16 @@ export const bookingRepository = {
       }
 
       const slot = slotRows[0];
+
+      if (slot.is_past) {
+        throw new ConflictError(
+          "This time slot has already started or passed and cannot be booked",
+        );
+      }
+
+      if (!slot.court_is_available) {
+        throw new ConflictError("This court is currently not available for booking");
+      }
 
       if (!slot.is_available) {
         throw new ConflictError(
@@ -302,10 +316,10 @@ export const bookingRepository = {
         `SELECT reason FROM turf_blocked_slots
          WHERE blocked_date = $1::DATE
            AND is_blocked = TRUE
-           AND start_time <= $2::TIME
+           AND start_time < $3::TIME
            AND end_time > $2::TIME
          LIMIT 1`,
-        [slot.slot_date, slot.start_time],
+        [slot.slot_date, slot.start_time, slot.end_time],
       );
       if (blockedSlotCheck.rows.length > 0) {
         throw new ConflictError(
