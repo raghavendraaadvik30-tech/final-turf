@@ -151,14 +151,13 @@ test.describe("design polish layer", () => {
     await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
   });
 
-  test("hero accent word uses a gradient text fill", async ({ page }) => {
+  test("hero accent word is visible and distinct from the body text", async ({ page }) => {
     await page.goto("/");
-    const fill = await page
-      .locator(".home-hero__title span")
-      .first()
-      .evaluate((el) => getComputedStyle(el).webkitTextFillColor || getComputedStyle(el).getPropertyValue("-webkit-text-fill-color"));
-    // Transparent fill means the gradient shows through
-    expect(fill).toMatch(/rgba?\(0, 0, 0, 0\)|transparent/);
+    const accent = page.locator(".home-hero__title span").first();
+    await expect(accent).toBeVisible();
+    // The accent word uses the brand colour, so it differs from plain white text
+    const color = await accent.evaluate((el) => getComputedStyle(el).color);
+    expect(color).not.toBe("rgb(255, 255, 255)");
   });
 
   test("section tag renders as a rounded pill", async ({ page }) => {

@@ -77,25 +77,22 @@ Fixed:
 - Added e2e tests: contact page renders with header/content/footer; Login, Get Started,
   "Login to Book", "Create an account" and the FAQ link resolve; sign-in/sign-up routes load.
 
-## 4. UI polish (`features/polish.css`) — enhanced previously
+## 4. UI polish (`features/polish.css`) — simplified (clean & minimal)
 
-More attractive, still visual-only and additive (one import in `app/layout.tsx`). CSS
-braces/parentheses balanced; all keyframes defined.
+Reworked to be deliberately **simple and clean** (per request): no gradient text, no
+animated sheen, no shine sweeps, no entrance animations, no glow rings, no keyframes.
+Visual-only and additive (one import in `app/layout.tsx`). CSS balanced.
 
-Public home page:
-- Sticky glass header with a centre-growing nav underline.
-- Hero accent word animated gradient; CTA has depth + a shine sweep on hover.
-- Section tags are glowing pills; headings/step numbers use gradient accents.
-- Cards (steps, reviews, venues, sports) rounded with lift + glow; sport cards add an
-  accent radial glow, step cards fade up in a stagger on load.
-- Review avatars and summary figures use brand gradients; footer gets a thin accent line.
+What it keeps (subtle, tasteful):
+- Sticky header with a quiet blur.
+- Consistent 14px card radius; a small, quiet lift + soft shadow on hover (steps,
+  reviews, venues, sport, contact, booking cards).
+- Section tags as simple rounded pills.
+- Clean sans-serif on booking pages (was serif); soft card shadows.
+- Primary buttons: a 1px hover lift. Form fields: a soft green focus ring.
+- Clear keyboard-focus outline; respects `prefers-reduced-motion`.
 
-Customer pages:
-- Clean sans-serif (was serif); softer card shadows; dashboard header accent wash.
-- Pay/Continue/Book buttons: depth, hover lift and shine sweep.
-- Form fields: green focus glow. Booking cards lift on hover.
-
-All animations respect `prefers-reduced-motion`. No component, API, state or logic changed.
+No component, API, state or logic changed.
 
 ## 5. Finish verification locally
 
